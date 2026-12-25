@@ -53,6 +53,9 @@ create trigger persone_email
   before insert or update on public.persone
   for each row execute function public.persone_email();
 
+-- la funzione serve solo al trigger: da fuori non la deve poter richiamare nessuno
+revoke execute on function public.persone_email() from public, anon, authenticated;
+
 -- permessi: prima si toglie tutto, poi si concede colonna per colonna
 alter table public.persone enable row level security;
 
