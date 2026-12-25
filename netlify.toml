@@ -1,0 +1,16 @@
+# Sentài · cosa pubblica Netlify
+# Online vanno solo la pagina e le immagini delle sedie che cadono.
+# Restano fuori: i font Systemia di prova, i dati inventati del prototipo (proto-data.js), il server locale.
+
+[build]
+  command = "rm -rf dist && mkdir -p dist/assets && cp index.html dist/ && cp assets/cade-*.webp dist/assets/"
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    # la pagina parla solo con se stessa e con il database Supabase
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"

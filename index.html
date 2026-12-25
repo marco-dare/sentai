@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentài</title>
+<meta name="description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso, è aperto a chiunque.">
+<style>
+/* ─────────────────────────────────────────────────────────────
+   SENTÀI · prototipo
+   Un solo file, una direzione (la A, Archivio): palette commutabili,
+   tre viste (Lista, Nodi, Insieme) più Home e Info.
+   Nota: i font Systemia Test non hanno i glifi  : / ' ? ! ( ) @
+   quindi i testi del sito sono scritti senza quei caratteri.
+   ───────────────────────────────────────────────────────────── */
+
+:root{
+  --bg:#F4F4EC; --ink:#143C34; --accent:#3C74EC; --chair:#143C34;
+  --mute:color-mix(in srgb,var(--ink) 58%,var(--bg));
+  --rule:color-mix(in srgb,var(--ink) 30%,var(--bg));
+  --sans:"Systemia",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Systemia Mono",ui-monospace,Menlo,monospace;
+  --hh:66px; --lh:52px; --ah:0px; --cs:30px; --pad:28px; --bb:74px; --logo:var(--ink);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.35;overflow:hidden;-webkit-font-smoothing:antialiased;transition:background-color .5s,color .5s;user-select:none;-webkit-user-select:none}
+a{color:inherit;text-decoration:none;cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* grana di carta / tela, solo B e C */
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ── testata ── */
+#nav{position:fixed;inset:0 0 auto 0;height:var(--hh);display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);z-index:40}
+.brand{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+/* la scritta dell'identità 2026 è fatta di tratti sottili: --lh è l'altezza in px, --lp lo spessore del tratto in px, così resta leggibile anche piccola */
+.logo{display:block;aspect-ratio:1318/690;height:calc(var(--lh)*1px);--lh:40;--lp:1.2}
+.logo svg{display:block;width:100%;height:100%;overflow:visible}
+.logo path{fill:none;stroke:var(--logo);stroke-width:calc(690px / var(--lh) * var(--lp) * var(--k,1));stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s}
+body[data-dir=a][data-view=home] .brand{visibility:hidden}
+/* menu a icone: persone, info. I segni seguono i simboli di Systemia: tratto sottile, forme geometriche */
+.ic{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:square;stroke-linejoin:miter;overflow:visible}
+#nav nav{display:flex;gap:24px}
+#mb{display:none}
+.vw a,.lb-add{display:grid;place-items:center;width:36px;height:36px;transition:color .2s}
+#nav nav a{padding:8px 0;white-space:nowrap;transition:color .2s,opacity .2s}
+#nav nav a.on{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+#nav nav a:hover{color:var(--accent)}
+
+/* ── sezioni ── */
+main section{position:fixed;inset:var(--hh) 0 0 0;display:none;z-index:1;animation:fade .5s both}
+#home{inset:0}
+body[data-view=home] #home,body[data-view=list] #list,body[data-view=graph] #graph{display:block}
+body[data-view=split] #graph{display:block;right:50%}
+body[data-view=split] #list{display:block;left:50%;border-left:1px solid var(--rule)}
+#list,#info{overflow:auto}
+#list,#graph{top:calc(var(--hh) + var(--lh) + var(--ah))}
+body[data-view=info] #info{display:block}
+body[data-view=privacy] #privacy{display:block;overflow:auto}
+
+/* ── HOME ── */
+.w{display:inline-block;white-space:nowrap}
+.l{display:inline-block}
+.hint{color:var(--mute)}
+/* campo per scrivere in home: è la stessa domanda della barra dell'archivio */
+.hq{display:flex;align-items:center;border-bottom:1px solid var(--rule);transition:border-color .2s}
+.hq:focus-within{border-color:var(--ink)}
+.hq-i{flex:1;min-width:0;font:inherit;color:var(--ink);background:none;border:0;outline:0;border-radius:0;padding:3px 0;text-overflow:ellipsis;user-select:text;-webkit-user-select:text}
+.hq-i::placeholder{color:var(--mute);opacity:1}
+.hq-go{width:26px;height:26px;margin-right:-6px;display:grid;place-items:center;color:var(--mute);transition:color .2s,opacity .2s}
+.hq-go .ic{width:16px;height:16px}
+.hq-go:hover{color:var(--accent)}
+/* gli esempi nel campo cambiano ogni dieci secondi, con una dissolvenza */
+#q::placeholder,.hq-i::placeholder{transition:opacity .28s}
+body.qex-out #q::placeholder,body.qex-out .hq-i::placeholder{opacity:0}
+.chair{position:fixed;left:0;top:0;width:var(--cs);height:calc(var(--cs)*1.44);margin:calc(var(--cs)*-.72) 0 0 calc(var(--cs)*-.5);color:var(--chair);z-index:10;cursor:grab;touch-action:none;transition:color .5s}
+.chair svg{width:100%;height:100%;display:block;overflow:visible}
+.chair:active{cursor:grabbing}
+/* il contenitore dei volumi: gira nello spazio */
+.chair .c3{position:absolute;inset:0;display:none;transform-style:preserve-3d;pointer-events:none}
+.chair[data-k=off]{display:none}
+/* a fili con i colori delle due sedie: --wb e --wr li sceglie setPal, chiari su fondo scuro. In coppia sono un po' più grandi */
+:root{--wb:#18327C;--wr:#6C0E03}
+.chair[data-k=bluf]{color:var(--wb)} .chair[data-k=rossaf]{color:var(--wr)}
+body[data-chair=duef] .chair{--cs:39px}
+/* le stesse due sedie in volume: scatole con sei facce. La luce cambia mentre girano: --s0…--s5, una per direzione */
+.chair .c3 b{position:absolute;left:50%;top:50%;backface-visibility:hidden;background-color:var(--f)}
+.chair .c3 .f0{filter:brightness(var(--s0,1))} .chair .c3 .f1{filter:brightness(var(--s1,1))} .chair .c3 .f2{filter:brightness(var(--s2,1))}
+.chair .c3 .f3{filter:brightness(var(--s3,1))} .chair .c3 .f4{filter:brightness(var(--s4,1))} .chair .c3 .f5{filter:brightness(var(--s5,1))}
+.chair[data-k$="3"] svg,.chair[data-k=rossa4] svg{display:none}
+.chair[data-k$="3"] .c3,.chair[data-k=rossa4] .c3{display:block}
+.chair[data-k=rossa4]{width:56px;height:63px;margin:-31.5px 0 0 -28px;--f:#7C1709;--j:rgba(255,160,130,.42)}
+.chair[data-k=blu3]{width:46px;height:92px;margin:-46px 0 0 -23px;--f:#1F3C96;--j:rgba(160,178,255,.5)}
+.chair[data-k=fili3],.chair[data-k=bluf3]{width:41px;height:85px;margin:-42.5px 0 0 -20.5px;--f:var(--chair)}
+.chair[data-k=bluf3]{--f:var(--wb)}
+.chair[data-k=rossaf3]{width:46px;height:61px;margin:-30.5px 0 0 -23px;--f:var(--wr)}
+/* le sedie che cadono: una tela sopra il testo della home, sotto il campo per scrivere.
+   Quando cadono il testo sale in alto (di quanto lo calcola measure, in --up), così il mucchio non lo copre */
+#fall{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:none;touch-action:none}
+body[data-chair^=cadono] #fall{display:block}
+.hA .hq{z-index:2}
+body[data-chair^=cadono] .hA .lead,body[data-chair^=cadono] .hA .hq{transform:translateY(calc(var(--up,0px)*-1))}
+#hud{position:fixed;left:0;top:0;z-index:11;pointer-events:none;font:500 9px/1 var(--mono)}
+#hud .box{position:absolute;width:calc(var(--cs)*1.9);height:calc(var(--cs)*1.9);left:calc(var(--cs)*-.95);top:calc(var(--cs)*-.95);border:1px solid var(--mute)}
+#hud .lab{position:absolute;right:calc(var(--cs)*.95);bottom:calc(var(--cs)*.95 - 1px);background:var(--ink);color:var(--bg);padding:2px 4px;white-space:nowrap}
+body:not([data-view=home]) .chair,body:not([data-view=home]) #hud,body[data-dir=a] #hud{display:none}
+
+/* home · il payoff e il campo per scrivere con la freccia (è da lì che si entra), la scritta in fondo */
+.hA .lead{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(24vh + 34px);font-size:clamp(18px,2vw,26px);line-height:1.3;font-weight:400}
+.hA .hq{position:absolute;left:var(--pad);bottom:calc(24vh - 7px);width:min(26em,calc(100vw - var(--pad)*2))}
+.hA .hq-go{color:var(--accent)} .hA .hq-go:hover{color:var(--ink)} .hA .hq-go .ic{width:18px;height:18px}
+.hA .foot{position:absolute;left:var(--pad);right:var(--pad);bottom:var(--bb);display:flex;justify-content:space-between;align-items:flex-end;font-size:12px}
+.hA .foot .logo{--lh:84;--lp:1.35}
+
+/* ── LISTA ── */
+/* barra dell'archivio, uguale nelle tre viste: a sinistra lista, nodi, insieme · al centro la ricerca · a destra quanti sono e il più per aggiungersi */
+#lbar{position:fixed;left:0;right:0;top:var(--hh);height:var(--lh);z-index:5;display:none;grid-template-columns:1fr minmax(0,24em) 1fr;align-items:center;gap:0 18px;padding:0 var(--pad);animation:fade .5s both}
+body[data-view=list] #lbar,body[data-view=graph] #lbar,body[data-view=split] #lbar{display:grid}
+body.has-detail #lbar{right:min(440px,100vw)}
+
+body.has-detail[data-view=split] #lbar{right:50vw}
+.vw{display:flex;gap:2px;margin-left:-8px}
+.vw a,.lb-add{color:var(--mute)}
+.vw a.on,body.adding .lb-add{color:var(--ink)}
+.vw a:hover,.lb-add:hover{color:var(--accent)}
+.lb-r{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-right:-8px;min-width:0}
+.count{font-size:12px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+@media (max-width:1100px){body.has-detail .count{display:none}}
+.st::before,.dot{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;border:1px solid currentColor;margin-right:6px;vertical-align:.05em}
+.st-r::before,.dot.resta{background:currentColor}
+.row.ghost,.row.ghost .n,.row.ghost .sy{color:var(--mute)}
+.row.ghost:hover{color:var(--accent)}
+
+.qw{position:relative;min-width:0}
+#q{font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);display:block;width:100%;min-width:0;text-align:center;padding:3px 26px;outline:0;text-overflow:ellipsis;border-radius:0;user-select:text;-webkit-user-select:text}
+#q::placeholder{color:var(--mute);opacity:1}
+#q:focus{border-color:var(--ink)}
+.q-go{position:absolute;right:-6px;top:50%;width:28px;height:28px;margin-top:-15px;display:none;place-items:center;color:var(--mute);transition:color .2s}
+.q-go .ic{width:16px;height:16px}
+body.q-has .q-go{display:grid}
+.q-go:hover,body.asking .q-go{color:var(--accent)}
+/* risposta a una domanda */
+#ans{position:fixed;left:0;right:0;top:calc(var(--hh) + var(--lh));z-index:4;display:none;padding:4px var(--pad) 18px;animation:fade .4s both}
+body.has-ans[data-view=list] #ans,body.has-ans[data-view=graph] #ans,body.has-ans[data-view=split] #ans{display:block}
+body.has-detail #ans{right:min(440px,100vw)}
+
+body.has-detail[data-view=split] #ans{right:50vw}
+.ans-in{max-width:36em;margin:0 auto;text-align:center}
+#ansT{line-height:1.42;text-wrap:balance;user-select:text;-webkit-user-select:text}
+#ansT a{border-bottom:1px solid var(--rule);transition:color .15s,border-color .15s}
+#ansT a:hover{color:var(--accent);border-color:currentColor}
+body.asking #ansT{color:var(--mute)}
+.ans-m{margin-top:7px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:center;gap:16px}
+.ans-m a:hover{color:var(--accent)}
+body.asking .ans-m{visibility:hidden}
+.dots i{font-style:normal;animation:dot 1.2s infinite both}
+.dots i:nth-child(2){animation-delay:.2s}
+.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,80%,100%{opacity:.15}40%{opacity:1}}
+.rows{max-width:900px;margin:12px auto 130px;padding:0 var(--pad)}
+.row{display:grid;grid-template-columns:52px 1.2fr 1.5fr 1fr 44px;gap:0 16px;align-items:center;height:35px;border-top:1px solid var(--rule);white-space:nowrap;transition:color .12s}
+.row:last-child{border-bottom:1px solid var(--rule)}
+.row .c{overflow:hidden;text-overflow:ellipsis}
+.row .ro.ex{color:var(--mute)}
+.row .sy{display:none}
+.row .nm i{font-style:normal}
+.row .yr{text-align:right}
+.row:hover,.row.hl,.row.sel{color:var(--accent)}
+.row.off{display:none}
+.empty{display:none;padding:40px var(--pad);color:var(--mute);text-align:center}
+body.asking .empty{visibility:hidden}
+
+/* ── NODI ── */
+#graph canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default;touch-action:none}
+.ghint{position:absolute;left:var(--pad);bottom:var(--bb);font-size:11px;color:var(--mute);pointer-events:none}
+
+/* ── INFO ── */
+.inf{max-width:860px;margin:0 auto;padding:44px var(--pad) 150px}
+.inf-t{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:400;text-align:center;margin-bottom:clamp(44px,10vh,104px)}
+.inf-p{font-size:clamp(20px,2.5vw,33px);line-height:1.38;text-indent:1em;text-wrap:pretty}
+.inf-s{margin-top:clamp(40px,8vh,90px);font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+.inf-s a:hover{color:var(--accent)}
+/* informativa: colonna stretta, testo piccolo, si può selezionare */
+.prv{max-width:620px;margin:0 auto;padding:44px var(--pad) 150px;user-select:text;-webkit-user-select:text}
+.prv h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:400;color:var(--mute);margin:26px 0 6px}
+.prv p{font-size:17px;line-height:1.4;text-wrap:pretty}
+.prv .prv-v{margin-top:34px;font-size:12px;color:var(--mute)}
+
+/* ── AGGIUNGITI · dentro la scheda, con la stessa forma della scheda di una persona ── */
+.ad input,.ad textarea{display:block;width:100%;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);padding:5px 0;outline:0;border-radius:0;resize:none;user-select:text;-webkit-user-select:text}
+.ad input:focus,.ad textarea:focus{border-color:currentColor}
+.ad ::placeholder{color:inherit;opacity:.4}
+.ad .d-name{font-size:30px;line-height:1.15;font-weight:500;letter-spacing:-.01em;margin:10px 0 12px}
+.ad-meta{display:grid;grid-template-columns:1fr auto;gap:0 18px;align-items:baseline}
+.ad-seg{display:flex;gap:16px;white-space:nowrap}
+.ad-seg a{opacity:.45}
+.ad-seg a.on{opacity:1}
+.ad .d-desc{font-size:17px;line-height:1.38;margin:0;max-width:none}
+.ad-near i{font-style:normal;color:var(--mute)}
+.ad-go{margin-top:30px;font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.ad-go:hover{color:var(--accent)}
+
+
+#toast{position:fixed;left:50%;bottom:calc(var(--bb) + 8px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:58;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1}
+
+/* ── SCHEDA ── */
+#detail{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--bg);border-left:1px solid var(--rule);z-index:45;transform:translateX(103%);transition:transform .5s cubic-bezier(.2,.85,.2,1),background-color .5s;padding:calc(var(--hh) + 14px) var(--pad) 96px;overflow:auto;user-select:text;-webkit-user-select:text}
+body.has-detail #detail{transform:none}
+body[data-view=split] #detail{width:50vw}
+/* con la scheda aperta, lista e nodi si stringono invece di finire sotto */
+body.has-detail[data-view=list] #list,body.has-detail[data-view=graph] #graph{right:min(440px,100vw)}
+
+.d-name i{font-style:normal}
+.x{position:absolute;top:0;right:calc(var(--pad) - 8px);height:var(--hh);width:36px;display:grid;place-items:center;color:var(--accent)}
+.x:hover{opacity:.6}
+.d-n{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.d-name{font-size:30px;line-height:1.05;font-weight:500;margin:10px 0 8px;letter-spacing:-.01em}
+.d-meta{color:var(--mute)}
+.d-desc{font-size:17px;line-height:1.38;margin:22px 0 26px;max-width:24em}
+.d-h{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:26px 0 8px}
+.d-web{margin:-10px 0 26px;max-width:26em}
+.d-web .d-h{margin:0 0 6px}
+.d-web p{opacity:.72;line-height:1.4}
+.d-src{margin-top:7px;font-size:12px;opacity:.72}
+.d-src a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule)}
+.d-src a:hover{color:var(--accent)}
+.ad-web{display:flex;justify-content:space-between;align-items:baseline;gap:18px;margin-top:16px}
+.ad-note{margin-top:5px;font-size:12px;opacity:.6;max-width:30em}
+/* modulo: la spunta del consenso, e i messaggi dopo l’invio */
+.ad-ok{display:flex;gap:10px;align-items:flex-start;margin-top:26px;font-size:13px;line-height:1.35;cursor:pointer}
+.ad .ad-ok input{flex:none;display:block;width:15px;height:15px;margin-top:1px;padding:0;border:1px solid currentColor;-webkit-appearance:none;appearance:none;cursor:pointer}
+.ad .ad-ok input:checked{background:currentColor;box-shadow:inset 0 0 0 3px var(--bg)}
+.ad-ok a{text-decoration:underline;text-underline-offset:3px}
+.ad-ok + .ad-go{margin-top:20px}
+.ad-msg .d-desc{margin:14px 0 0;max-width:24em}
+.ad-msg .ad-go{display:inline-block;cursor:pointer}
+.ad-msg .ad-note{margin-top:14px}
+.d-links a{display:flex;justify-content:space-between;height:33px;align-items:center;border-top:1px solid var(--rule)}
+.d-links a:last-child{border-bottom:1px solid var(--rule)}
+.d-links a:hover,.d-near a:hover{color:var(--accent)}
+.d-near{display:flex;flex-wrap:wrap;gap:4px 16px}
+.d-near a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule)}
+.d-tags{display:none;flex-wrap:wrap;gap:5px;margin-top:8px}
+.d-tags span{border:1px solid var(--rule);padding:1px 7px;font-size:12px}
+body.show-tags .d-tags,body.show-tags .d-th{display:flex}
+.d-th{display:none}
+/* B */
+
+@media (max-width:720px){body[data-view=split] #detail{width:100vw}}
+
+/* ── barra del prototipo (non fa parte del sito) ── */
+#proto{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;font:11px/1 ui-sans-serif,system-ui,-apple-system,sans-serif;background:rgba(18,18,18,.9);color:#eee;padding:6px 8px 6px 14px;border-radius:999px;backdrop-filter:blur(10px);white-space:nowrap;box-shadow:0 2px 18px rgba(0,0,0,.22)}
+#proto i{font-style:normal;opacity:.5}
+#proto .g{display:flex;gap:3px;align-items:center}
+#proto button{padding:6px 10px;border-radius:999px;color:#eee}
+#proto button:hover{background:rgba(255,255,255,.12)}
+#proto button.on{background:#eee;color:#111}
+#proto .sw{width:16px;height:16px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.4)}
+#proto .sw.on{outline:2px solid #fff;outline-offset:2px}
+/* menu delle sedie: sta fuori dalla barra, sopra il suo pulsante */
+#chMenu{position:fixed;z-index:61;display:none;flex-direction:column;gap:1px;padding:5px;border-radius:12px;font:11px/1 ui-sans-serif,system-ui,-apple-system,sans-serif;background:rgba(18,18,18,.94);box-shadow:0 2px 18px rgba(0,0,0,.22);backdrop-filter:blur(10px)}
+#chMenu.on{display:flex}
+#chMenu button{padding:7px 12px;border-radius:8px;color:#eee;text-align:left;white-space:nowrap}
+#chMenu button:hover{background:rgba(255,255,255,.12)}
+#chMenu button.on{background:#eee;color:#111}
+#chMenu hr{border:0;border-top:1px solid rgba(255,255,255,.16);margin:4px 6px}
+body.embed #chMenu{display:none!important}
+
+/* ── anteprima telefono (strumento del prototipo) ── */
+#phone{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:#141414;padding-bottom:58px}
+body.phone #phone{display:flex}
+.ph-wrap{flex:none;width:414px;height:868px;padding:12px;border-radius:50px;background:#000;box-shadow:0 0 0 1px #3a3a3a,0 30px 90px rgba(0,0,0,.6)}
+#phf{width:390px;height:844px;border:0;border-radius:38px;display:block;background:#222}
+body.embed #proto,body.embed #phone{display:none!important}
+body.embed{--bb:22px}
+/* online: niente barra del prototipo né anteprima telefono */
+body.pub #proto,body.pub #phone,body.pub #chMenu{display:none!important}
+body.pub{--bb:26px}
+
+/* ── TELEFONO ── */
+@media (max-width:640px){
+  :root{--pad:16px;--hh:62px;--lh:84px}
+  .brand .logo{--lh:36}
+  /* menu: su telefono le voci stanno dietro il pulsante e si aprono a tutto schermo. Due righe e non tre, perché tre righe è già l'icona della lista */
+  .brand{position:relative;z-index:2}
+  #mb{display:grid;place-items:center;position:relative;z-index:2;width:44px;height:44px;margin-right:-11px}
+  #mb i{grid-area:1/1;display:block;width:22px;height:1.25px;background:currentColor;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+  #mb i:first-child{transform:translateY(-3.5px)}
+  #mb i:last-child{transform:translateY(3.5px)}
+  body.menu-open #mb i:first-child{transform:rotate(45deg)}
+  body.menu-open #mb i:last-child{transform:rotate(-45deg)}
+  #nav nav{position:fixed;inset:0;z-index:1;flex-direction:column;align-items:flex-start;gap:0;padding:calc(var(--hh) + 8vh) var(--pad) 0;background:var(--bg);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+  body.menu-open #nav nav{opacity:1;visibility:visible;transition:opacity .25s}
+  #nav nav a{padding:5px 0;font-size:34px;line-height:1.2;letter-spacing:-.01em}
+  #nav nav a.on{text-decoration-thickness:1.5px;text-underline-offset:7px}
+  
+  /* insieme: nodi sopra, lista sotto */
+  body[data-view=split] #graph{right:0;bottom:auto;height:36vh}
+  body[data-view=split] #list{left:0;top:calc(var(--hh) + var(--lh) + var(--ah) + 36vh);border-left:0;border-top:1px solid var(--rule)}
+  body[data-view=split] .ghint{display:none}
+  /* home */
+  .hA .lead{right:var(--pad);bottom:calc(21vh + 46px)}
+  .hA .hq{left:var(--pad);right:var(--pad);bottom:calc(21vh - 7px);width:auto}
+  
+  .hA .foot{flex-direction:column-reverse;align-items:flex-start;gap:14px}
+  .hA .foot .logo{--lh:64;--lp:1.25}
+  
+  /* lista */
+  #lbar{grid-template-columns:1fr auto;grid-template-rows:42px 32px;align-content:start;gap:0 10px}
+  .qw{grid-column:1/-1;grid-row:2}
+  #q{text-align:left;padding-left:0}
+  .ans-in{max-width:none;margin:0;text-align:left}
+  .ans-m{justify-content:flex-start;letter-spacing:.08em;gap:12px}
+  #ans{padding-top:8px}
+  body.has-detail #ans,body.has-detail[data-view=split] #ans{right:0}
+  .vw a,.lb-add{width:40px;height:40px}
+  .vw{margin-left:-10px}
+  .lb-r{margin-right:-10px}
+  
+  body.has-detail #lbar,body.has-detail[data-view=split] #lbar{right:0}
+  .rows{margin-top:8px}
+  .row{grid-template-columns:34px 1fr 1fr;gap:0 10px;font-size:13px}
+  .row .ci,.row .yr{display:none}
+  
+  /* scheda dal basso, a tutto schermo */
+  #detail,body[data-view=split] #detail{width:100vw;border-left:0;transform:translateY(103%)}
+  body.has-detail #detail,body.has-detail[data-view=split] #detail{transform:none}
+  body.has-detail[data-view=list] #list,body.has-detail[data-view=graph] #graph{right:0}
+  /* info */
+  .inf,.prv{padding-top:22px}
+  .inf-t{margin-bottom:44px}
+  
+  /* testi: i campi in cui si scrive stanno a 16px, sotto quella misura iOS ingrandisce la pagina appena ci entri */
+  #q,.hq-i,.ad-meta input,.ad input[name=link],.ad input[name=email]{font-size:16px}
+  
+  #proto{max-width:calc(100vw - 12px);overflow-x:auto;gap:8px;padding-left:8px}
+  #proto i{display:none}
+}
+</style>
+<script>
+/* Sul Mac (localhost) questa pagina è il prototipo: font Systemia di prova, persone inventate, barra dei comandi in basso.
+   Online non carica niente di tutto questo: la licenza di prova del font non permette siti pubblici, e le persone sono vere.
+   Quando ci sarà la licenza: mettere i file del font in assets e riportare le due regole @font-face nel foglio di stile qui sopra.
+   Per vedere sul Mac la pagina com’è online: aggiungere ?pub all’indirizzo */
+window.PROTO_ON=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&!/[?&]pub(=|&|$)/.test(location.search);
+if(window.PROTO_ON){ document.title='Sentài · prototipo'; document.write('<style>@font-face{font-family:"Systemia";src:url("fonts/SystemiaVFTest-Sans.ttf") format("truetype");font-weight:100 900;font-stretch:100% 125%;font-display:block}@font-face{font-family:"Systemia Mono";src:url("fonts/SystemiaVFTest-Mono.ttf") format("truetype");font-weight:100 900;font-display:block}</style><script src="proto-data.js"><\/script>'); }
+</script>
+</head>
+<body data-dir="a" data-view="home">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- icone del sito: persone, info · lista, nodi, insieme · aggiungi, chiudi -->
+  <symbol id="i-rows" viewBox="0 0 20 20"><path d="M3 5.5H17M3 10H17M3 14.5H17"/></symbol>
+  <symbol id="i-nodes" viewBox="0 0 20 20"><circle cx="4.6" cy="15.2" r="2.1"/><circle cx="9.2" cy="4.6" r="2.1"/><circle cx="15.6" cy="11.4" r="2.1"/><path d="M5.4 13.3L8.4 6.5M10.6 6.1L14.2 9.9M6.6 14.5L13.6 12.1" stroke-linecap="butt"/></symbol>
+  <symbol id="i-split" viewBox="0 0 20 20"><path d="M2.6 4.5H17.4V15.5H2.6ZM10 4.5V15.5"/></symbol>
+  <symbol id="i-add" viewBox="0 0 20 20"><path d="M10 3.5V16.5M3.5 10H16.5"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 20 20"><path d="M15.5 4.5V11.5H5M8.5 8L5 11.5L8.5 15"/></symbol>
+<symbol id="i-go" viewBox="0 0 20 20"><path d="M5.5 14.5L14.5 5.5M7.5 5.5H14.5V12.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 20 20"><path d="M4.6 4.6L15.4 15.4M15.4 4.6L4.6 15.4" stroke-linecap="butt"/></symbol>
+</svg>
+
+<header id="nav">
+  <a class="brand" data-go="home" aria-label="Sentài, home"><span class="logo"></span></a>
+  <button id="mb" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
+  <nav id="menu">
+    <a data-go="arch">Persone</a><a data-go="info">Info</a>
+  </nav>
+</header>
+
+<!-- l'archivio è uno, con tre viste. La barra resta la stessa in tutte e tre -->
+<div id="lbar">
+  <div class="vw" id="vw"><a data-go="list" title="Lista" aria-label="Vista a lista"><svg class="ic" aria-hidden="true"><use href="#i-rows"/></svg></a><a data-go="graph" title="Nodi" aria-label="Vista a nodi"><svg class="ic" aria-hidden="true"><use href="#i-nodes"/></svg></a><a data-go="split" title="Insieme" aria-label="Lista e nodi insieme"><svg class="ic" aria-hidden="true"><use href="#i-split"/></svg></a></div>
+  <div class="qw"><input id="q" placeholder="Cerca, oppure chiedi e premi invio" title="Cerca, oppure chiedi e premi invio" aria-label="Cerca o chiedi all’archivio" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="300"><a class="q-go" id="qGo" role="button" title="Chiedi all’archivio" aria-label="Chiedi all’archivio"><svg class="ic" aria-hidden="true"><use href="#i-ask"/></svg></a></div>
+  <div class="lb-r"><div class="count"><span id="cnt"></span> persone</div><a class="lb-add" data-add title="Aggiungiti" aria-label="Aggiungiti"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg></a></div>
+</div>
+
+<!-- la risposta a una domanda: poche righe sotto la barra, mentre lista e nodi si riducono alle persone che riguarda -->
+<div id="ans" aria-live="polite"><div class="ans-in"><p id="ansT"></p><div class="ans-m"><span id="ansS"></span><a id="ansX" role="button" title="Chiudi la risposta">Chiudi</a></div></div></div>
+
+<main>
+  <section id="home"><div id="stage"></div><canvas id="fall" aria-hidden="true"></canvas></section>
+
+  <section id="list">
+    <div class="rows" id="rows"></div>
+    <div class="empty" id="empty">Nessuna persona trovata.</div>
+  </section>
+
+  <section id="graph">
+    <canvas id="gc"></canvas>
+    <div class="ghint"></div>
+  </section>
+
+  <!-- INFO · etichetta piccola al centro, testo grande con rientro. Bozza da rivedere insieme -->
+  <section id="info"><div class="inf">
+    <h2 class="inf-t">Info</h2>
+    <p class="inf-p">Sentài è un’occasione di confronto sul perché si resta o si parte. Questa piattaforma è un archivio di persone che ne hanno fatto parte. Nasce a Treviso, è aperto a chiunque.</p>
+    <p class="inf-s"><a data-go="privacy">Privacy</a></p>
+  </div></section>
+
+  <!-- PRIVACY · l’informativa per chi si aggiunge. Il testo sta nello script (PRIV) -->
+  <section id="privacy"><div class="prv">
+    <h2 class="inf-t">Privacy</h2>
+    <div id="prvB"></div>
+  </div></section>
+
+</main>
+
+<div id="chair" class="chair" data-k="fili"><svg viewBox="-50 -72 100 144" aria-hidden="true"><path id="ch3" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="c3"></span></div>
+<div id="chair2" class="chair" data-k="off"><svg viewBox="-50 -72 100 144" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="c3"></span></div>
+<div id="hud"><div class="box"></div><div class="lab" id="hudlab">0.0° · 0 px</div></div>
+<aside id="detail"></aside>
+<div id="toast"></div>
+<div id="phone"><div class="ph-wrap"><iframe id="phf" title="Anteprima telefono"></iframe></div></div>
+
+<div id="chMenu" role="menu"></div>
+<div id="proto">
+  <i>Prototipo</i>
+  <div class="g" id="pals"></div>
+  <div class="g"><button id="btPay" title="Cambia il payoff in home">Payoff 1</button><button id="btChair" title="Scegli la sedia in home" aria-haspopup="true" aria-expanded="false">Sedia · A fili</button><button id="btTags">Tag</button><button id="btAsk" title="Fa una delle domande di prova, con la risposta vera di Claude">Domanda</button><button id="btSnd" title="Il suono si accende solo da qui">Suono off</button><button id="btPhone">Telefono</button></div>
+</div>
+
+<script>
+/* ══════════════ DATI ══════════════ */
+const GROUPS={Design:['design','grafica','tipografia','3d','brand'],Immagine:['foto','video','illustrazione','arte'],Suono:['suono','musica','eventi'],Parola:['scrittura','editoria','ricerca'],Tavola:['cibo','vino','territorio'],Mani:['artigianato','legno','moda'],Spazi:['architettura','spazi'],Codice:['codice','web']};
+/* Le persone. Online arrivano dal database (vedi SITO VERO, più sotto). Sul Mac, nel prototipo, sono inventate e stanno in proto-data.js */
+const PROTO=!!window.PROTO_ON, PD=(PROTO&&window.PROTO_DATA)||{};
+const RAW=PD.RAW||[];
+/* coppie colore campionate dai dorsi e dalla copertina di riferimento */
+const PAIRS=[['#ECD4AC','#7C7C44'],['#143C34','#F4FCC4'],['#94B4E4','#543CAC'],['#5C1C44','#EC5CE4'],['#5C542C','#B4F4AC'],['#542C2C','#3C74EC']];
+const BRIGHT=['#ECD4AC','#F4FCC4','#94B4E4','#EC5CE4','#B4F4AC','#3C74EC'];
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,' ');
+const cut=t=>{ if(t.length<=46) return t.replace(/[.,]+$/,''); const c=t.slice(0,46); return c.slice(0,Math.max(20,c.lastIndexOf(' '))).replace(/[.,]+$/,'')+' ...'; };
+/* DAL WEB. Chi si iscrive può attivare una ricerca online che aggiunge un secondo paragrafo sulle cose recenti. Il testo entra anche nella ricerca
+   e nelle domande. Qui sei schede di fantasia lo hanno già, per vedere come si presenta: testo, poi fonti. Nel sito vero lo scrive il modello. */
+const WEB=PD.WEB||{};
+const VENETO=['treviso','conegliano','venezia','padova','mestre','castelfranco','valdobbiadene','montebelluna','bassano','oderzo','vittorio veneto','asolo','vicenza','verona','belluno','rovigo'];
+const mk=(r,i)=>{ const tags=r[4].split(' ').filter(Boolean), w=r[0].trim().split(/\s+/), sur=w[w.length-1]||'-';
+  const web=WEB[i]||['',''];
+  const st=r[8]||(VENETO.includes(r[2].toLowerCase())?'resta':'via');
+  const groups=Object.keys(GROUPS).filter(g=>GROUPS[g].some(t=>tags.includes(t)));
+  return {i,n:String(i+1).padStart(3,'0'),name:r[0],role:r[1],city:r[2],year:r[3],tags,desc:r[5],links:r[6].split(' ').filter(Boolean),photo:!!r[7],st,
+    sy:(sur[0]||'-').toUpperCase()+(sur[1]||'').toLowerCase(), ini:w.map(x=>x[0]||'').join('').slice(0,2).toUpperCase(), groups, sub:r[1]||cut(r[5]),
+    nh:' '+norm(r[0]+' '+r[1]+' '+r[2]), nd:' '+norm(r[5]), web:web[0], src:web[1].split(' ').filter(Boolean), webOn:!!web[0], nw:' '+norm(web[0]),
+    hay:' '+norm(r[0]+' '+r[1]+' '+r[2]+' '+r[5]+' '+web[0]+' '+r[4]+' '+(st==='via'?'via partito partita partiti fuori lontano':'resta rimasto rimasta rimasti')), pair:PAIRS[i%6], bright:BRIGHT[i%6], nb:new Set()}; };
+const P=RAW.map(mk);
+/* legami: chi condivide almeno due tag, e ognuno almeno quattro vicini */
+const LINKS=[];
+const shared=(a,b)=>a.tags.filter(t=>b.tags.includes(t)).length;
+const link=(a,b,w)=>{ if(a.nb.has(b.i)) return; a.nb.add(b.i); b.nb.add(a.i); LINKS.push([a.i,b.i,w]); };
+for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const s=shared(P[i],P[j]); if(s>=2) link(P[i],P[j],s); }
+function connect(p){ P.forEach(o=>{ if(o!==p){ const s=shared(p,o); if(s>=2) link(p,o,s); } });
+  if(p.nb.size<4) P.filter(o=>o!==p&&!p.nb.has(o.i)).map(o=>[shared(p,o),o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1].nb.size-b[1].nb.size).slice(0,4-p.nb.size).forEach(([s,o])=>link(p,o,s)); }
+/* i tag nascono dalla descrizione: qui con parole chiave, nel sito vero con un modello */
+const KW={design:['design','progett'],grafica:['grafic','logo','identit'],tipografia:['tipograf','caratter','font','lettering'],'3d':['3d','render','modell'],brand:['brand','marchi','marketing','strateg'],foto:['foto'],video:['video','film','regist','montagg','document'],illustrazione:['illustr','disegn','fumett'],arte:['arte ','artist','mostr','curat','galleri'],suono:['suon','audio','registr'],musica:['music','concert','band','canzon','dj '],eventi:['event','festival','serat','organizz'],scrittura:['scriv','scritt','testi','giornal','copy'],editoria:['libr','rivist','editor','stamp','fanzine'],ricerca:['ricerc','studi','universit','dottorat'],cibo:['cibo','cucin','cuoc','ristor','pane','caff'],vino:['vino','cantin','vign','enolog','birr'],territorio:['territor','provincia','paes','collin','montagn','agricol'],artigianato:['artigian','ceramic','laborator','a mano'],legno:['legno','falegn'],moda:['moda','tessut','abiti','stilist','sartor'],architettura:['architett','urban','edific'],spazi:['spazi','intern','arred','allestiment'],codice:['codice','svilupp','software','programm','dati'],web:['web','siti','sito','digital','app ']};
+const tagsFrom=t=>{ t=' '+t.toLowerCase()+' '; return Object.keys(KW).filter(k=>KW[k].some(w=>t.includes(w))).slice(0,5); };
+P.forEach(p=>{ if(p.nb.size>=4) return;
+  P.filter(o=>o!==p&&!p.nb.has(o.i)).map(o=>[shared(p,o),o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1].nb.size-b[1].nb.size)
+   .slice(0,4-p.nb.size).forEach(([s,o])=>link(p,o,s)); });
+
+/* ══════════════ PALETTE ══════════════ */
+const PALS=[
+ {k:'carta',   name:'Carta',     bg:'#F4F4EC',ink:'#143C34',accent:'#3C74EC',chair:'#2C6454'},
+ {k:'cover',   name:'Copertina', bg:'#542C2C',ink:'#FCFCF4',accent:'#3C74EC',chair:'#FCFCF4'},
+ {k:'crema',   name:'Crema',     bg:'#ECD4AC',ink:'#5C542C',accent:'#3C74EC',chair:'#7C7C44'},
+ {k:'bosco',   name:'Bosco',     bg:'#143C34',ink:'#F4FCC4',accent:'#B4F4AC',chair:'#F4FCC4'},
+ {k:'cielo',   name:'Cielo',     bg:'#94B4E4',ink:'#543CAC',accent:'#FCFCF4',chair:'#7434CC'},
+ {k:'prugna',  name:'Prugna',    bg:'#5C1C44',ink:'#EC5CE4',accent:'#FCFCF4',chair:'#FC4CFC'},
+ {k:'oliva',   name:'Oliva',     bg:'#5C542C',ink:'#B4F4AC',accent:'#F4FCC4',chair:'#A4F4A4'},
+ {k:'sentai',  name:'Sentài 2025',bg:'#2C2424',ink:'#E4DCDC',accent:'#7CBCCC',chair:'#B01820',logo:'#7CBCCC'},
+ /* dall'identità 2026: marrone e i due grigi sono quelli dichiarati nel PDF. L'azzurro è il blu della sedia
+    schiarito quanto basta per leggersi sul marrone, il rosso è quello delle luci della sedia rossa */
+ {k:'s26',     name:'Sentài 2026',bg:'#35231F',ink:'#DCDCDC',accent:'#7F97F0',chair:'#D9452F',mute:'#B2B2B2'},
+ /* la versione chiara, dal foglio degli sticker: la crema degli sticker, il bruno della scrittura, il blu e il rosso delle due sedie così come sono */
+ {k:'s26l',    name:'Sentài 2026 chiara',bg:'#F3EADB',ink:'#2B1A17',accent:'#18327C',chair:'#6C0E03'}
+];
+const DIRPAL={a:'carta'}, CHAIRSIZE={a:30};
+
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const B=document.body, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a);
+const DIR='a'; /* una direzione sola: la A */
+let VIEW='home', SEL=null, HOV=null, THEME={}, F={q:''}, PHONE=false, LOADING=false;
+const AD={nome:'',citta:'',desc:'',link:'',st:'resta',web:false,email:'',em:false,ok:false}; /* bozza di chi si sta aggiungendo */
+const QS=new URLSearchParams(location.search), EMBED=QS.has('embed'), NAR=()=>innerWidth<640;
+if(EMBED) B.classList.add('embed');
+if(!PROTO) B.classList.add('pub');
+
+/* ══════════════ SUONO (sintetizzato, sul modello del video) ══════════════
+   tick radi sul passaggio · colpo basso sulla scelta · boato quando tutto si
+   scioglie · un pad sospeso che si apre mentre le lettere galleggiano · scatto
+   e nota quando si ricompone. */
+const Sfx={on:false,ctx:null,out:null,pad:null,lt:0,
+  unlock(){ if(!this.on) return; if(!this.ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; this.ctx=new C(); this.out=this.ctx.createGain(); this.out.gain.value=.8; const k=this.lim=this.ctx.createWaveShaper(), cv=new Float32Array(2049); for(let i=0;i<2049;i++){ const x=i/1024-1, m=Math.abs(x); cv[i]=m<=.7?x:Math.sign(x)*(.7+.3*Math.tanh((m-.7)/.3)); } k.curve=cv; this.out.connect(k).connect(this.ctx.destination); } if(this.ctx.state==='suspended') this.ctx.resume(); },
+  ok(){ return this.on&&this.ctx&&this.ctx.state==='running'; },
+  tone(f,type,peak,a,d,f2){ if(!this.ok()) return; const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+a+d); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(.0001,t+a+d); o.connect(g).connect(this.out); o.start(t); o.stop(t+a+d+.05); },
+  noise(peak,d,fc,type){ if(!this.ok()) return; const c=this.ctx,t=c.currentTime,n=Math.ceil(c.sampleRate*d),buf=c.createBuffer(1,n,c.sampleRate),ch=buf.getChannelData(0); for(let i=0;i<n;i++) ch[i]=Math.random()*2-1; const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(); s.buffer=buf; f.type=type||'lowpass'; f.frequency.value=fc; g.gain.setValueAtTime(peak,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(f).connect(g).connect(this.out); s.start(t); },
+  tick(v=1){ const n=performance.now(); if(n-this.lt<32) return; this.lt=n; this.tone(1050,'sine',.17*v,.001,.05); this.tone(2100,'sine',.07*v,.001,.032); this.tone(94,'sine',.11*v,.001,.05); this.noise(.07*v,.012,3200,'highpass'); },
+  thump(){ this.tone(118,'sine',.5,.002,.28,56); this.tone(236,'triangle',.2,.002,.22,112); this.tone(211,'sine',.2,.002,.14); this.tone(352,'sine',.11,.002,.11); this.noise(.06,.01,2400,'highpass'); },
+  boom(){ this.tone(185,'sine',.75,.004,.8,42); this.tone(370,'triangle',.2,.004,.6,84); this.tone(92,'triangle',.25,.004,.5,46); this.noise(.26,.6,520); },
+  snap(){ this.tick(1.5); setTimeout(()=>{ this.tone(92,'sine',.5,.002,.32,46); this.tone(184,'triangle',.16,.002,.26,92); this.tone(352,'triangle',.16,.004,.45); },430); },
+  padOn(){ if(!this.ok()||this.pad) return; const c=this.ctx,t=c.currentTime,g=c.createGain(),f=c.createBiquadFilter(); g.gain.value=.0001; f.type='lowpass'; f.frequency.value=360; f.Q.value=.6;
+    const os=[140,187,257,351,514].map((hz,i)=>{ const o=c.createOscillator(),og=c.createGain(); o.type=i<2?'sine':'triangle'; o.frequency.value=hz; o.detune.value=i%2?7:-7; og.gain.value=[.5,.4,.3,.2,.08][i]; o.connect(og).connect(f); o.start(); return o; });
+    const lfo=c.createOscillator(),lg=c.createGain(); lfo.frequency.value=.07; lg.gain.value=170; lfo.connect(lg).connect(f.frequency); lfo.start(); os.push(lfo);
+    f.connect(g).connect(this.out); g.gain.exponentialRampToValueAtTime(.13,t+3.5); f.frequency.linearRampToValueAtTime(920,t+14); this.pad={g,os}; },
+  padOff(){ const p=this.pad; if(!p) return; this.pad=null; const t=this.ctx.currentTime; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(Math.max(.0001,p.g.gain.value),t); p.g.gain.exponentialRampToValueAtTime(.0001,t+1.1); setTimeout(()=>p.os.forEach(o=>{try{o.stop()}catch(e){}}),1300); }
+};
+addEventListener('pointerdown',()=>Sfx.unlock(),true);
+addEventListener('keydown',()=>Sfx.unlock(),true);
+
+/* ══════════════ TEMA ══════════════ */
+function setPal(k){ const p=PALS.find(x=>x.k===k); const s=document.documentElement.style;
+  s.setProperty('--bg',p.bg); s.setProperty('--ink',p.ink); s.setProperty('--accent',p.accent); s.setProperty('--chair',p.chair); p.mute?s.setProperty('--mute',p.mute):s.removeProperty('--mute'); s.setProperty('--logo',p.logo||p.ink);
+  const dk=parseInt(p.bg.slice(1,3),16)*.3+parseInt(p.bg.slice(3,5),16)*.59+parseInt(p.bg.slice(5,7),16)*.11<128; s.setProperty('--wb',dk?'#7F97F0':'#18327C'); s.setProperty('--wr',dk?'#D9452F':'#6C0E03'); tell({t:'pal',v:k});
+  THEME=p; $$('#pals .sw').forEach(b=>b.classList.toggle('on',b.dataset.pal===k)); }
+function initDir(){ document.documentElement.style.setProperty('--cs',CHAIRSIZE[DIR]+'px'); setPal(DIRPAL[DIR]); closeDetail(); buildHome(); if(VIEW==='home') enterHome(); requestAnimationFrame(gResize); }
+/* l'archivio è uno solo, con tre viste: lista, nodi, insieme. Dal menu si torna all'ultima vista usata */
+const ARCH=['list','graph','split']; let LASTV='list';
+function go(v){ if(v==='arch') v=LASTV; if(v===VIEW&&v!=='home') return; VIEW=v; if(ARCH.includes(v)) LASTV=v; B.dataset.view=v; closeDetail();
+  $$('#nav nav a').forEach(a=>a.classList.toggle('on',a.dataset.go===v||(a.dataset.go==='arch'&&ARCH.includes(v))));
+  $$('#vw a').forEach(a=>a.classList.toggle('on',a.dataset.go===v));
+  if(v==='home') enterHome(); else { Sfx.padOff(); }
+  if(v==='graph'||v==='split'){ gBloom(); requestAnimationFrame(gResize); }
+  Sfx.tick(1.2); }
+
+/* ══════════════ LISTA ══════════════ */
+function buildList(){
+  const nx=String(P.length+1).padStart(3,'0');
+  $('#rows').innerHTML=P.map(p=>`<a class="row" data-open="${p.i}"><span class="c n">${p.n}</span><span class="c sy">${p.sy}</span><span class="c nm"><i>${p.name}</i></span><span class="c ro">${p.sub}</span><span class="c ci">${p.city}</span><span class="c yr">${p.year}</span></a>`).join('')
+    +`<a class="row ghost" data-add><span class="c n">${nx}</span><span class="c sy">··</span><span class="c nm"><i>Il tuo nome</i></span><span class="c ro">Aggiungiti »</span><span class="c ci"></span><span class="c yr"></span></a>`;
+  $$('#rows .row[data-open]').forEach(el=>{
+    el.addEventListener('pointerenter',()=>{ setHov(+el.dataset.open,false); Sfx.tick(.7); });
+    el.addEventListener('pointerleave',()=>setHov(null,false));
+  });
+  applyFilter();
+}
+/* ricerca: ogni parola deve trovarsi in nome, mestiere, luogo o descrizione, oppure nei tag nascosti che la parola richiama.
+   Questo filtro resta locale e immediato, lavora mentre si scrive. Le domande, con invio, vanno al modello: vedi DOMANDE. */
+const STOP=new Set('a ad al alla alle allo ai agli che chi ci con da dal dalla dei del della delle di e ed fa gli ha i il in la le lo ma nel nella nei o per piu se si su tra un una uno cerco cerca cercare voglio vorrei persona persone qualcuno qualcuna gente'.split(' '));
+const stem=w=>w.length>6?w.slice(0,-2):w.length>4?w.slice(0,-1):w;
+let Q=[];
+function setQuery(v){ F.q=v.trim(); B.classList.toggle('q-has',!!F.q); Q=norm(F.q).split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(w=>{ const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; }); applyFilter(); } /* i tag richiamati servono solo se la parola non compare da nessuna parte */
+const ASK={on:false,set:null,hist:[],ctl:null}; /* quando c'è una risposta, lista e nodi mostrano le persone che riguarda */
+const match=p=>ASK.on?(!ASK.set||ASK.set.has(p.i)):Q.every(t=>p.hay.includes(t.s)||t.tags.some(x=>p.tags.includes(x)));
+/* se la parola sta solo nella descrizione, la riga mostra il pezzo di frase che la contiene */
+function why(p){ for(const t of Q){ if(p.nh.includes(t.s)) continue; let i=p.nd.indexOf(t.s), d=p.desc; if(i<0){ i=p.nw.indexOf(t.s); d=p.web; } if(i<0) continue;
+    let a=Math.max(0,i-20), b=Math.min(d.length,i+44); if(a>0){ const sp=d.indexOf(' ',a); a=sp>-1&&sp<i?sp+1:i; } if(b<d.length){ const sp=d.lastIndexOf(' ',b); if(sp>i) b=sp; }
+    return (a>0?'... ':'')+d.slice(a,b).replace(/[.,]+$/,'')+(b<d.length?' ...':''); } return null; }
+function applyFilter(){ let n=0; P.forEach(p=>{ const m=match(p); n+=m; $$(`[data-open="${p.i}"].row`).forEach(e=>e.classList.toggle('off',!m));
+    const ro=$(`#rows [data-open="${p.i}"] .ro`); if(ro){ const x=m&&Q.length&&!ASK.on?why(p):null; ro.textContent=x||p.sub; ro.classList.toggle('ex',!!x); } });
+  $('#cnt').textContent=n; $('#empty').style.display=n?'none':'block'; $('#empty').textContent=Q.length&&!ASK.on?'Nessuna corrispondenza diretta. Premi invio per chiedere.':P.length?'Nessuna persona trovata.':LOADING?'':'L’archivio è ancora vuoto. Comincia tu.'; G.aT=0; G.alpha=Math.max(G.alpha,.08); }
+$('#q').addEventListener('input',e=>{ askOff(!e.target.value.trim()); setQuery(e.target.value); });
+
+/* ══════════════ DOMANDE ══════════════
+   Invio nel campo di ricerca manda la domanda al server, che la passa al modello insieme alle schede. Torna una risposta breve
+   e l'elenco delle persone che riguarda. Se il modello non è collegato risponde la ricerca locale, e lo dice.
+   La chiave del modello sta nel server, mai in questa pagina. */
+const askRow=p=>({n:p.i+1,nome:p.name,ruolo:p.role,citta:p.city,stato:p.st,dal:p.year,su_di_se:p.desc,dal_web:p.web||undefined,link:p.links,tag:p.tags,vicini:[...p.nb].map(i=>i+1).sort((a,b)=>a-b)});
+function ansSize(){ B.style.setProperty('--ah',(B.classList.contains('has-ans')?$('#ans').offsetHeight:0)+'px'); }
+new ResizeObserver(ansSize).observe($('#ans'));
+function askOff(reset){ if(ASK.ctl){ ASK.ctl.abort(); ASK.ctl=null; } if(reset) ASK.hist=[]; ASK.on=false; ASK.set=null;
+  if(B.classList.contains('has-ans')){ B.classList.remove('has-ans','asking'); ansSize(); } }
+const ASKAPI=PROTO; /* online la domanda al modello è spenta: risponde la ricerca nell'archivio */
+async function ask(){ const q=$('#q').value.trim(); if(q.length<2) return;
+  if(ASK.ctl) ASK.ctl.abort(); const ctl=ASK.ctl=new AbortController();
+  B.classList.add('has-ans','asking'); $('#ansT').innerHTML='Leggo le schede<span class="dots"><i>.</i><i>.</i><i>.</i></span>'; ansSize(); Sfx.tick(1.1);
+  let r=null, err='off';
+  if(ASKAPI) try{ const res=await fetch('api/ask',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
+      body:JSON.stringify({q,history:ASK.hist.slice(-2),people:P.map(askRow)})});
+    const j=await res.json().catch(()=>null); if(res.ok&&j&&j.answer) r=j; else if(j&&j.error) err=j.error; }
+  catch(e){ if(ctl.signal.aborted) return; }
+  if(ASK.ctl!==ctl) return; ASK.ctl=null;
+  if(!r) r=recFind(q)||askLocal(q,err);
+  const ids=(r.people||[]).map(n=>n-1).filter(i=>P[i]);
+  ASK.on=true; ASK.set=ids.length?new Set(ids):null; ASK.hist.push({q,a:r.answer,people:r.people||[]}); if(ASK.hist.length>3) ASK.hist.shift();
+  B.classList.remove('asking'); $('#ansT').innerHTML=ansHtml(r.answer,ids);
+  $('#ansS').textContent=r.source==='claude'?'Risposta di Claude':r.source==='rec'?'Risposta di Claude, registrata':!ASKAPI?'Ricerca in archivio':'Ricerca locale, '+(err==='off'||err==='no_credentials'?'modello non collegato':'il modello non ha risposto');
+  applyFilter(); ansSize(); $('#list').scrollTop=0; Sfx.tick(1.4); }
+/* il carattere ha pochi segni: quelli che mancano diventano virgole o punti. I nomi delle persone citate diventano collegamenti alla scheda */
+const ansEsc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ansHtml(t,ids){ let h=ansEsc(t.replace(/[;:]/g,',').replace(/[()«»"“”]/g,'').replace(/[!?]+/g,'.').replace(/'/g,'’').replace(/\s+/g,' ').replace(/ ([,.])/g,'$1').replace(/([,.])[,.]+/g,'$1').trim());
+  ids.map(i=>P[i]).sort((a,b)=>b.name.length-a.name.length).forEach(p=>{ const n=ansEsc(p.name), k=h.indexOf(n);
+    if(k>-1&&!/data-open="\d+">[^<]*$/.test(h.slice(0,k))) h=h.slice(0,k)+`<a data-open="${p.i}">${n}</a>`+h.slice(k+n.length); });
+  return h; }
+/* senza modello: le stesse radici e parole chiave della ricerca, più chi resta e chi è via, in una frase */
+/* PROVA. Risposte vere di Claude Opus, con le stesse istruzioni e le stesse 32 schede che manda il server, registrate il 17 dicembre 2026
+   passando dall'app e non dal server. Servono a vedere tono e lunghezza finché il modello non è collegato: valgono solo per queste domande.
+   Il quarto valore segna una domanda che continua la precedente. Il pulsante Domanda nella barra del prototipo le scorre. */
+const REC=PD.REC||[];
+/* esempi nel campo di ricerca: ogni dieci secondi una domanda diversa, scelte tra quelle che hanno una risposta vera registrata */
+const QEX=PROTO?REC.filter(r=>!r[3]&&r[2].length&&!r[0].includes('’')).map(r=>r[0]):['chi lavora il legno','chi è via','chi fa musica','chi resta a Treviso','chi scrive','chi fa foto']; let QEXI=0;
+function qexShow(){ const L=innerWidth<640?QEX.filter(x=>x.length<=24):QEX; $$('#q,.hq-i').forEach(f=>f.placeholder=L[QEXI%L.length]); }
+function qexNext(){ QEXI++; B.classList.add('qex-out'); setTimeout(()=>{ qexShow(); B.classList.remove('qex-out'); },300); }
+qexShow(); setInterval(qexNext,10000);
+const recKey=q=>norm(q).replace(/\s+/g,' ').trim();
+const recFind=q=>{ const k=recKey(q), r=REC.find(x=>recKey(x[0])===k); return r?{answer:r[1],people:r[2],source:'rec'}:null; };
+let RECI=-1;
+function askDemo(i){ RECI=((i%REC.length)+REC.length)%REC.length; $('#btAsk').textContent='Domanda '+(RECI+1); tell({t:'ask',v:RECI}); if(PHONE) return;
+  if(!ARCH.includes(VIEW)) go('arch'); closeDetail(); askOff(!REC[RECI][3]); $('#q').value=REC[RECI][0]; setQuery(REC[RECI][0]); ask(); }
+const QSTOP=new Set('quanti quante quale quali dove come quando cosa sono siete siamo lavora lavorano vive vivono abita abitano sta stanno fanno occupa occupano potrebbe potrebbero aiutarmi aiutare aiuto serve servirebbe conosce conoscono sa sanno archivio qui ora oggi anche tutti tutte mi ti me ce ne qualche esiste esistono avete abbiamo mestiere'.split(' '));
+const QST=/^(via|partit.|andat.|fuori|lontan.|estero|altrove|rest.|restano|restat.|rimast.|rimane|rimangono)$/;
+function askLocal(q){ const ws=norm(q).split(' ').filter(w=>w.length>1&&!STOP.has(w)&&!QSTOP.has(w));
+  const st=ws.some(w=>QST.test(w)&&!/^r/.test(w))?'via':ws.some(w=>QST.test(w))?'resta':null;
+  const T=ws.filter(w=>!QST.test(w)).map(w=>{ const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; });
+  const pool=P.filter(p=>!st||p.st===st), hit=(p,t)=>p.hay.includes(t.s)||t.tags.some(x=>p.tags.includes(x));
+  let found=pool.filter(p=>T.every(t=>hit(p,t))), near=false;
+  if(!found.length&&T.length>1){ const sc=pool.map(p=>[T.filter(t=>hit(p,t)).length,p]).filter(x=>x[0]), mx=Math.max(0,...sc.map(x=>x[0])); found=sc.filter(x=>x[0]===mx).map(x=>x[1]); near=found.length>0; }
+  const n=found.length, nm=found.slice(0,3).map(p=>p.name), names=nm.length>1?nm.slice(0,-1).join(', ')+' e '+nm[nm.length-1]:nm[0];
+  let a;
+  if(!T.length&&!st){ const v=P.filter(p=>p.st==='via').length; a=`In archivio ci sono ${P.length} persone, ${P.length-v} restano e ${v} sono via.`; found=[]; }
+  else if(!n) a='Nessuna scheda corrisponde.';
+  else if(near) a=`Nessuna corrispondenza piena. ${n===1?'La più vicina è':'Le più vicine sono'} ${names}${n>3?' e altre '+(n-3):''}.`;
+  else if(n===1) a=`${found[0].name}, ${found[0].sub.replace(/[ .]+$/,'')}, ${found[0].city}.`;
+  else a=`${n} persone${st==='via'?' sono via':st==='resta'?' restano':''}, ${n>3?'tra cui ':''}${names}.`;
+  return {answer:a,people:found.map(p=>p.i+1),source:'local'}; }
+$('#q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); ask(); } });
+$('#qGo').addEventListener('click',e=>{ e.preventDefault(); ask(); });
+$('#ansX').addEventListener('click',e=>{ e.preventDefault(); askOff(true); $('#q').value=''; setQuery(''); });
+function setHov(i,fromGraph){ if(HOV===i) return; HOV=i; $$('.hl').forEach(e=>e.classList.remove('hl'));
+  if(i!=null&&fromGraph){ $$(`[data-open="${i}"].row`).forEach(e=>{ e.classList.add('hl'); if(VIEW==='split') e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }); } }
+
+/* ══════════════ SCHEDA ══════════════ */
+const D=$('#detail'), XBT='<button class="x" data-close title="Chiudi" aria-label="Chiudi"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>';
+function webHtml(p){ if(!p.webOn) return '';
+  return `<div class="d-web"><div class="d-h">Dal web · ricerca automatica</div><p>${p.web||'La ricerca online parte quando il modello è collegato. Qui comparirà un secondo paragrafo sulle cose recenti, con le fonti.'}</p>${p.src.length?`<div class="d-src">Fonti · ${p.src.map(x=>`<a data-link>${x}</a>`).join(', ')}</div>`:''}</div>`; }
+function openDetail(i){ const p=P[i]; SEL=i; B.classList.remove('adding'); ghostText();
+  D.style.setProperty('--dbg',p.pair[0]); D.style.setProperty('--dink',p.pair[1]);
+  D.innerHTML=`${XBT}
+   <div class="d-n">N° ${p.n} · ${p.sy}</div>
+   <h2 class="d-name"><i>${p.name}</i></h2>
+   <div class="d-meta">${[p.role,p.city,p.st==='via'?'è via':'resta','dal '+p.year].filter(Boolean).join(' · ')}</div>
+   <p class="d-desc">${p.desc}</p>${webHtml(p)}
+   <div class="d-links">${p.urls?p.urls.map(u=>`<a href="${u.h}" target="_blank" rel="noopener noreferrer nofollow"><span>${u.l}</span><span>»</span></a>`).join('')+(p.mail?`<a href="mailto:${p.mail}"><span>${p.mail}</span><span>»</span></a>`:''):p.links.map(l=>`<a data-link><span>${l}</span><span>»</span></a>`).join('')}</div>
+   <div class="d-h d-th">Tag</div><div class="d-tags">${p.tags.map(t=>`<span>${t}</span>`).join('')}</div>
+   <div class="d-h">Vicino a</div><div class="d-near">${[...p.nb].map(j=>`<a data-open="${j}">${P[j].name}</a>`).join('')}</div>`;
+  D.scrollTop=0; B.classList.add('has-detail');
+  $$('.sel').forEach(e=>e.classList.remove('sel')); $$(`[data-open="${i}"].row`).forEach(e=>e.classList.add('sel'));
+  Sfx.thump(); }
+function closeDetail(){ if(SEL==null) return; SEL=null; B.classList.remove('has-detail','adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText(); }
+
+/* ══════════════ HOME · sedia e lettere ══════════════ */
+const stage=$('#stage'), chairEl=$('#chair'), hudEl=$('#hud'), hudLab=$('#hudlab');
+const Lt=t=>t.split(' ').map(w=>`<span class="w">${[...w].map(c=>`<span class="l">${c}</span>`).join('')}</span>`).join(' ');
+/* payoff segnaposto: frasi brevi e dichiarative, da riscrivere. Il pulsante Payoff nella barra li fa scorrere */
+/* dialetto trevigiano, variante di città (femo, ciàcoe). È una bozza: parole, grafia e accenti da far controllare a chi lo parla. La barra | manda a capo */
+/* da 2 a 9: proverbi veneti presi dalla Raccolta di Cristoforo Pasqualigo (Treviso, 1882), capitolo «Mutar paese, viaggiare» e dintorni.
+   La grafia è quella della raccolta: da adattare al trevigiano di oggi */
+const PAY=['Sentémose e femo do ciàcoe.|Su chi che va via e chi che torna.',
+ 'Chi va e torna fa bon viazo.','Chi sta a ca, gnente sa.','Chi sta ben, no se mova.','Tuto el mondo xe paese.','In cento ani e cento mesi,|l’aqua torna ai so paesi.','A sentarse su do careghe,|el cul se sbrega.','Chi cambia paese, cambia fortuna.','Aqua e ciàcole no fa fritole.',
+ 'Sèntate e femo do ciàcoe.','Sèntate zo che femo do ciàcoe.','Ghe xe chi che resta, ghe xe chi che va via.','Do ciàcoe su chi che va via e chi che torna.'];
+const LtB=t=>t.split('|').map(Lt).join('<br>');
+/* la scritta dell'identità 2026: le linee centrali dei tratti di Anna, ricavate dal disegno, nell'ordine in cui si scrivono
+   (S, e, n, t, a, i, poi il taglio della t, l'accento e il puntino). Ogni voce è [spessore relativo, lunghezza, percorso] */
+const LGV=[31,29,1318,690], LG=[[1,1425,'M450 136L445 120L439 106L425 88L415 80L394 70L376 64L348 59L327 59L302 63L281 70L260 79L237 95L228 104L220 117L210 143L207 155L208 175L210 184L213 194L219 205L223 213L238 229L252 242L275 258L291 267L369 308L387 320L405 333L428 354L444 372L454 387L465 408L470 422L474 436L476 449L478 470L476 493L469 522L461 545L452 561L444 575L431 593L406 619L396 628L376 643L351 658L331 668L315 675L284 684L269 687L257 688L248 689L234 688L202 683L172 674L145 662L126 651L113 642L101 631L89 618L81 609L74 597L68 584L65 574L62 560L62 550L63 537L66 525L69 513L77 495'],[1,548,'M545 467L569 469L585 469L599 465L615 458L621 455L626 450L634 439L636 434L637 428L636 420L632 414L627 408L621 402L615 400L610 399L603 399L595 400L587 404L580 409L572 416L558 433L549 452L541 475L539 490L539 503L542 518L549 539L558 554L568 564L580 573L590 576L604 577L622 574L642 566L662 556L675 546L690 533L701 520L713 502L720 496'],[1,149,'M727 395L729 404L731 417L730 451L728 460L721 492L731 542'],[1,227,'M731 449L743 443L759 426L772 416L778 413L783 412L789 412L792 414L796 417L800 425L803 434L805 445L806 459L802 503L802 511L804 516L807 522L811 525L816 528L822 529L827 529L832 528L836 525L841 520'],[1,390,'M879 174L884 185L887 199L889 228L890 264L886 361L878 458L878 500L880 510L884 521L887 526L891 528L896 529L902 527L908 521L915 514'],[1,644,'M1095 471L1108 413L1108 400L1107 395L1105 393L1092 385L1085 381L1076 378L1067 378L1058 380L1049 383L1029 394L1021 400L1008 411L996 426L988 441L984 453L982 468L984 483L989 497L996 508L1004 514L1012 516L1021 516L1032 513L1045 507L1060 499L1072 490L1085 477L1089 475L1093 474L1095 475L1097 477L1102 494L1108 504L1114 509L1118 511L1124 512L1131 512L1140 511L1148 508L1160 501L1169 494L1181 482L1197 458L1207 448L1210 438L1214 407L1214 392L1212 377'],[1,212,'M1212 377L1214 386L1215 398L1209 447L1216 477L1221 488L1226 494L1234 501L1241 504L1252 505L1264 504L1274 502L1284 497L1307 481'],[1,135,'M849 333L874 334L901 331L952 329L967 327L983 323'],[1,83,'M1073 310L1143 265'],[2.3,17,'M1257 267L1259 267L1265 264L1273 263']];
+const LOGO=`<svg viewBox="${LGV.join(' ')}" aria-hidden="true">${LG.map(s=>`<path d="${s[2]}"${s[0]!==1?` style="--k:${s[0]}"`:''}/>`).join('')}</svg>`;
+function fillLogos(root){ $$('.logo',root||document).forEach(e=>{ if(!e.firstChild) e.innerHTML=LOGO; }); }
+/* si scrive da sola: la penna va a velocità costante, un tratto dopo l'altro, e rallenta solo all'inizio e alla fine della parola.
+   LGS è il punto di partenza di ogni tratto lungo il percorso */
+const LGS=[0]; LG.forEach((s,i)=>LGS.push(LGS[i]+s[1]));
+let LGA=[], LGT=[];
+function logoDraw(){ LGA.forEach(a=>a.cancel()); LGT.forEach(clearTimeout); LGA=[]; LGT=[]; B.classList.remove('lg-draw');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const V=LGS[LG.length], T=1400, at=x=>70+T*(.5*x/V+.5*Math.acos(1-2*clamp(x/V,0,1))/Math.PI), ls=$$('.logo'); B.classList.add('lg-draw');
+  LG.forEach((s,i)=>{ const L=s[1], a=at(LGS[i]), b=at(LGS[i]+L);
+    for(const l of ls){ const el=l.firstChild&&l.firstChild.children[i]; if(!el) continue; el.style.strokeDasharray=L+' '+(L+90);
+      LGA.push(el.animate([{strokeDashoffset:L,opacity:0},{strokeDashoffset:L,opacity:1,offset:.03},{strokeDashoffset:0,opacity:1}],{delay:a,duration:Math.max(1,b-a),fill:'both',easing:'linear'})); } });
+  LGT.push(setTimeout(()=>{ B.classList.remove('lg-draw'); LGA.forEach(a=>a.cancel()); LGA=[]; $$('.logo path').forEach(el=>{ el.style.strokeDasharray=''; }); },T+190)); }
+addEventListener('pointerover',e=>{ const l=e.target.closest&&e.target.closest('.logo'); if(l&&!l.contains(e.relatedTarget)&&!B.classList.contains('lg-draw')) logoDraw(); });
+let PAYI=0, PAYQ=false; /* PAYQ: mentre si cambia payoff la scritta non si ridisegna */
+const HQ=`<form class="hq" autocomplete="off"><input class="hq-i" placeholder="Scrivi qui chi cerchi" spellcheck="false" enterkeyhint="search" maxlength="300" aria-label="Scrivi chi cerchi, oppure entra nell’archivio"><button class="hq-go" type="submit" title="Entra" aria-label="Entra nell’archivio"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></form>`;
+const TPL={
+ a:()=>`<div class="hA"><p class="lead">${LtB(PAY[PAYI])}</p>
+   ${HQ}
+   <div class="foot"><span class="logo"></span><span class="hint"></span></div></div>`
+};
+const H={L:[],mode:'rest',mx:-999,my:-999,voidT:0,t:0,hudT:0,c:{x:0,y:0,vx:60,vy:-30,a:.4,va:.35,turn:0,drag:false,r:18,ry:.7,wy:.9,t3:0,k:'fili'},
+  c2:{x:0,y:0,vx:-46,vy:38,a:-.7,va:-.3,turn:0,drag:false,r:17,ry:2.2,wy:-.8,t3:1.9,k:'off'}};
+H.c.el=chairEl; H.c2.el=$('#chair2'); H.c.c3=$('.c3',chairEl); H.c2.c3=$('.c3',H.c2.el); H.c.wire=$('path',chairEl); H.c2.wire=$('path',H.c2.el);
+/* le sedie in home sono varianti da confrontare, si scelgono dal menu Sedia nella barra del prototipo:
+   a fili (il disegno in prospettiva che girando diventa un volume) · a fili in volume (i fili diventano listelli) ·
+   le due dell'identità 2026 in volume, fatte di tasselli · e le prove in cui cadono e si ammucchiano in fondo.
+   CKK dice quale sedia va nel primo e nel secondo posto */
+const CK=[['fili','A fili'],['rossaf','Rossa a fili'],['duef','Blu e rossa a fili'],['fili3','A fili in volume'],['duef3','Blu e rossa a fili in volume'],['due4','Blu e rossa in volume'],['cadono','Cadono'],['cadono2','Cadono · grandi'],['cadono3','Cadono · giganti']];
+const CKG=[3,5,6];   /* dove il menu mette una riga tra un gruppo e l'altro */
+const CKK={fili:['fili','off'],rossaf:['rossaf','off'],duef:['bluf','rossaf'],fili3:['fili3','off'],duef3:['bluf3','rossaf3'],due4:['blu3','rossa4'],cadono:['off','off'],cadono2:['off','off'],cadono3:['off','off']};
+/* le tre misure della prova in cui cadono: [quante volte la prima, quante su telefono, ogni quanti px di schermo una sedia, minimo, massimo] */
+const FALLK={cadono:[1,6,160,7,10],cadono2:[2,5,230,5,8],cadono3:[3,4,320,4,6]};
+const CR={fili:18.6,bluf:18.6,rossaf:17,fili3:34,bluf3:34,rossaf3:27,blu3:36,rossa4:32,off:0};
+/* i volumi: scatole [centro x,y,z, lati x,y,z] in unità del modello, u è la scala, t la lunghezza di un tassello (0 = tinta unita).
+   La blu è la sedia in prospettiva dell'identità (due montanti con la traversa, il sedile, due gambe davanti).
+   rossa4 è la seggiolina letta come sedia vera: il disegno piatto è la sua vista di fronte, rovesciata. In alto le gambe (quattro, due
+   dietro le due che si vedono), poi il sedile, sotto lo schienale: un montante e la traversa, sul filo dietro. Misure prese dal disegno.
+   fili3 è la sedia a fili con i fili diventati listelli, bluf3 la stessa in blu, rossaf3 la seggiolina a fili fatta allo stesso modo */
+const SOLID={
+ fili3:{u:.66,t:0,box:[[-27,0,-25,7.5,128,7.5],[27,0,-25,7.5,128,7.5],[0,-60.25,-25,46.5,7.5,7.5],[0,-32,-25,46.5,7.5,7.5],[0,4,3.75,61.5,7.5,50],[-27,35.9,25,7.5,56.25,7.5],[27,35.9,25,7.5,56.25,7.5]]},
+ rossa4:{u:.72,t:20,box:[[-28.85,-32.75,21,20.2,21.5,20],[26.35,-32.75,21,19.6,21.5,20],[-28.85,-32.75,-21,20.2,21.5,20],[26.35,-32.75,-21,19.6,21.5,20],[-1.4,-12,0,75.1,20,62],[6.65,15.7,-21,20,35.3,20],[9.05,38.4,-21,59.8,10.15,20]]},
+ blu3:{u:.72,t:20,box:[[-21.5,0,-19.5,11,128,11],[21.5,0,-19.5,11,128,11],[0,-57,-19.5,32,14,11],[0,6.5,5.5,54,9,39],[-21.5,37.5,19.5,11,53,11],[21.5,37.5,19.5,11,53,11]]},
+ rossaf3:{u:.66,t:0,box:[[-31,-31.1,-23,7.5,27.75,7.5],[31,-31.1,-23,7.5,27.75,7.5],[-31,-31.1,23,7.5,27.75,7.5],[31,-31.1,23,7.5,27.75,7.5],[0,-13.5,0,69.5,7.5,53.5],[9,14.75,-23,7.5,49,7.5],[12,43,-23,63.5,7.5,7.5]]}};
+SOLID.bluf3=SOLID.fili3;
+function chairBuild(c){ if(c.built===c.k) return; c.built=c.k; const S=SOLID[c.k];
+  if(!S){ c.c3.innerHTML=''; return; }
+  const u=S.u, T=+(S.t*u).toFixed(1), jt=d=>`repeating-linear-gradient(${d},transparent 0 calc(${T}px - .8px),var(--j) calc(${T}px - .8px) ${T}px)`; let h='';
+  for(const q of S.box){ const [X,Y,Z,a,b,d]=q.map(v=>+(v*u).toFixed(2));
+    /* sei facce: [direzione per la luce, larghezza, altezza, dove sta] */
+    const fs=[[4,a,b,`translate3d(${X}px,${Y}px,${Z+d/2}px)`],[5,a,b,`translate3d(${X}px,${Y}px,${Z-d/2}px) rotateY(180deg)`],
+      [0,d,b,`translate3d(${X+a/2}px,${Y}px,${Z}px) rotateY(90deg)`],[1,d,b,`translate3d(${X-a/2}px,${Y}px,${Z}px) rotateY(-90deg)`],
+      [3,a,d,`translate3d(${X}px,${Y-b/2}px,${Z}px) rotateX(90deg)`],[2,a,d,`translate3d(${X}px,${Y+b/2}px,${Z}px) rotateX(-90deg)`]];
+    for(const [f,w,hh,tr] of fs){ const g=[]; if(T&&hh>=T*1.5) g.push(jt('to bottom')); if(T&&w>=T*1.5) g.push(jt('to right'));
+      h+=`<b class="f${f}" style="width:${w}px;height:${hh}px;margin:${-hh/2}px 0 0 ${-w/2}px;transform:${tr}${g.length?';background-image:'+g.join(','):''}"></b>`; } }
+  c.c3.innerHTML=h; }
+/* luce da in alto a sinistra, verso chi guarda: a ogni fotogramma quanta ne prende ognuna delle sei direzioni */
+function solidLight(c,rx){ const cy=Math.cos(c.ry), sy=Math.sin(c.ry), cx=Math.cos(rx), sx=Math.sin(rx), ca=Math.cos(c.a), sa=Math.sin(c.a), st=c.c3.style;
+  [[cy,sy*sx,-sy*cx],[0,cx,sx],[sy,-cy*sx,cy*cx]].forEach((v,i)=>{ const d=(v[0]*ca-v[1]*sa)*-.4+(v[0]*sa+v[1]*ca)*-.62+v[2]*.67;
+    st.setProperty('--s'+i*2,(.6+.62*Math.max(0,d)).toFixed(2)); st.setProperty('--s'+(i*2+1),(.6+.62*Math.max(0,-d)).toFixed(2)); }); }
+let CHAIR='fili';
+function setChair(v){ if(!CKK[v]) v='fili'; CHAIR=v; B.dataset.chair=v; const a=H.c, b=H.c2; a.k=CKK[v][0]; b.k=CKK[v][1];
+  for(const c of [a,b]){ c.el.dataset.k=c.k; c.r=CR[c.k]*(v==='duef'?1.3:1); chairBuild(c); }
+  if(!b.x){ b.x=innerWidth*.72; b.y=innerHeight*.3; }
+  $('#btChair').textContent='Sedia · '+CK.find(q=>q[0]===v)[1]; $$('#chMenu button').forEach(q=>q.classList.toggle('on',q.dataset.k===v));
+  setHint(); if(FALLK[v]) fallReset(); requestAnimationFrame(measure); tell({t:'chair',v}); }
+/* la sedia che vaga è un modello a fili, non un disegno piatto: due montanti con lo schienale, il sedile, due gambe davanti.
+   Ogni fotogramma viene ruotata nello spazio (ry attorno all'asse verticale, rx avanti e indietro) e proiettata con un filo di prospettiva */
+const CH3=(()=>{ const w=27,d=25,s=4,t=-64,f=64; return [
+  [[-w,t,-d],[-w,f,-d]], [[w,t,-d],[w,f,-d]], [[-w,t,-d],[w,t,-d]], [[-w,-32,-d],[w,-32,-d]],
+  [[-w,s,-d],[w,s,-d],[w,s,d],[-w,s,d],[-w,s,-d]], [[-w,s,d],[-w,f,d]], [[w,s,d],[w,f,d]] ]; })();
+/* la seggiolina rossa a fili, stessa lettura del volume (rossa4): rovesciata, quattro gambe corte in alto, il sedile, sotto il montante e la traversa dello schienale */
+const CH3R=(()=>{ const w=31,d=23,s=-13.5,t=-45,r=43; return [
+  [[-w,s,-d],[-w,t,-d]], [[w,s,-d],[w,t,-d]], [[-w,s,d],[-w,t,d]], [[w,s,d],[w,t,d]],
+  [[-w,s,-d],[w,s,-d],[w,s,d],[-w,s,d],[-w,s,-d]], [[9,s,-d],[9,r,-d]], [[-16,r,-d],[40,r,-d]] ]; })();
+const WIRE={fili:CH3,bluf:CH3,rossaf:CH3R};
+const ch3El=$('#ch3');
+function chairDraw(ry,rx,M=CH3,el=ch3El){ const cy=Math.cos(ry), sy=Math.sin(ry), cx=Math.cos(rx), sx=Math.sin(rx); let d='';
+  for(const L of M) for(let i=0;i<L.length;i++){ const q=L[i], x=q[0]*cy+q[2]*sy, z0=q[2]*cy-q[0]*sy, y=q[1]*cx-z0*sx, z=q[1]*sx+z0*cx, k=440/(440+z);
+    d+=(i?'L':'M')+(x*k).toFixed(1)+' '+(y*k).toFixed(1); }
+  el.setAttribute('d',d); }
+chairDraw(.7,.45);
+/* menu su telefono */
+function setMenu(on){ B.classList.toggle('menu-open',on); $('#mb').setAttribute('aria-expanded',on?'true':'false'); }
+$('#mb').onclick=e=>{ e.stopPropagation(); setMenu(!B.classList.contains('menu-open')); Sfx.tick(1); };
+function buildHome(){ stage.innerHTML=TPL[DIR](); fillLogos(stage); H.L=$$('.l',stage).map(el=>({el,hx:0,hy:0,r:6,dx:0,dy:0,rot:0,vx:0,vy:0,vr:0,st:0,wait:0,heal:0})); H.mode='rest'; setHint(); qexShow(); }
+function setHint(){ const h=$('.hint',stage); if(!h) return; const drag=CKK[CHAIR][1]==='off'?'Trascina la sedia':'Trascina le sedie';
+  h.textContent=FALLK[CHAIR]?(NAR()?'Trascina le sedie · Tocca · ricadono':'Trascina le sedie · Clic · ricadono')
+    :H.mode==='rest'?(NAR()?'Tocca · sciogli le lettere':'Clic · sciogli le lettere · '+drag):(NAR()?'Tocca · ricomponi':'Clic · ricomponi'); }
+/* dove sta di casa ogni lettera. Con le sedie che cadono prima alza il testo: il payoff va poco sotto il menu */
+function measure(){ if(VIEW!=='home') return; const ld=$('.lead',stage);
+  stage.style.setProperty('--up','0px'); if(ld&&FALLK[CHAIR]) stage.style.setProperty('--up',Math.max(0,Math.round(ld.getBoundingClientRect().top-$('#nav').offsetHeight-innerHeight*.05))+'px');
+  for(const L of H.L){ const tr=L.el.style.transform; L.el.style.transform=''; const r=L.el.getBoundingClientRect(); L.hx=r.left+r.width/2; L.hy=r.top+r.height/2; L.r=Math.max(4,Math.min(r.width,r.height)*.55); L.el.style.transform=tr; } }
+function enterHome(){ if(!PAYQ){ logoDraw(); if(FALLK[CHAIR]) fallReset(); } const c=H.c; if(!c.x){ c.x=innerWidth*.5; c.y=innerHeight*.42; }
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(measure)); if(H.mode==='void') Sfx.padOn(); }
+/* il testo si spacca e si ricompone da solo. Una lettera urtata da una sedia si stacca e dopo un paio di secondi torna al suo posto.
+   Un clic nel vuoto le stacca tutte: tornano dopo qualche secondo, o subito con un altro clic */
+function free(L,vx,vy){ L.st=1; L.vx=vx; L.vy=vy; L.vr=rnd(-2.2,2.2); L.cruise=rnd(12,64); L.heal=rnd(1.4,2.6); L.el.style.willChange='transform'; }
+function explode(x,y){ H.mode='void'; H.voidT=3.4; setHint(); for(const L of H.L){ const dx=L.hx+L.dx-x, dy=L.hy+L.dy-y, d=Math.hypot(dx,dy)||1, s=clamp(11000/d,70,320)*rnd(.4,1.3), an=Math.atan2(dy,dx)+rnd(-1.7,1.7); free(L,Math.cos(an)*s,Math.sin(an)*s); L.heal=1e9; } Sfx.boom(); setTimeout(()=>{ if(H.mode==='void'&&VIEW==='home') Sfx.padOn(); },350); }
+function gather(){ H.mode='rest'; setHint(); H.L.forEach((L,i)=>{ if(L.st){ L.st=2; L.wait=i*.0016; L.rot=((L.rot+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; } }); Sfx.padOff(); }
+/* chi tocca una lettera in x,y: una sedia che vaga, oppure una che cade (solo mentre si muove: ferma sul testo lo copre e basta).
+   Rende [direzione x, y, velocità x, y] dell'urto */
+function letterHit(ax,ay,r){
+  if(FALLK[CHAIR]){ for(const b of FA.b){ const dx=ax-b.x, dy=ay-b.y, R=b.R+r; if(dx*dx+dy*dy>R*R||(b.vx*b.vx+b.vy*b.vy<3600&&Math.abs(b.w*b.R)<60)) continue;
+      for(let i=0;i<b.n;i++){ const ex=ax-b.wx[i], ey=ay-b.wy[i], rr=b.lr[i]+r; if(ex*ex+ey*ey<rr*rr){ const d=Math.hypot(ex,ey)||1; let vx=b.vx-b.w*dy, vy=b.vy+b.w*dx; const sp=Math.hypot(vx,vy); if(sp>420){ vx*=420/sp; vy*=420/sp; } return [ex/d,ey/d,vx,vy]; } } }
+    return null; }
+  for(let k=0;k<2;k++){ const q=k?H.c2:H.c; if(q.k==='off') continue; const dx=ax-q.x, dy=ay-q.y, rr=q.r+r; if(dx*dx+dy*dy<rr*rr){ const d=Math.hypot(dx,dy)||1; return [dx/d,dy/d,q.vx,q.vy]; } }
+  return null; }
+/* una sedia: vaga, rimbalza sui bordi e gira nello spazio. Quella a fili si ridisegna, i volumi ruotano */
+function chairMove(c,dt,W,Hh){
+  const m=c.r+6, top=54+m, bot=Hh-(EMBED?20:70)-m;
+  if(!c.drag){
+    c.turn+=rnd(-1,1)*dt*2.2; c.turn*=.985; const sp=Math.hypot(c.vx,c.vy)||1, ns=sp+(68-sp)*dt*.9, an=c.turn*dt*.9, cs=Math.cos(an), sn=Math.sin(an);
+    const vx=(c.vx*cs-c.vy*sn)*ns/sp, vy=(c.vx*sn+c.vy*cs)*ns/sp; c.vx=vx; c.vy=vy; c.x+=vx*dt; c.y+=vy*dt;
+    if(c.x<m){c.x=m;c.vx=Math.abs(c.vx)} if(c.x>W-m){c.x=W-m;c.vx=-Math.abs(c.vx)} if(c.y<top){c.y=top;c.vy=Math.abs(c.vy)} if(c.y>bot){c.y=bot;c.vy=-Math.abs(c.vy)}
+    c.va+=((c.vx>0?.42:-.42)-c.va)*dt*.4; c.a+=c.va*dt;
+    /* giro nello spazio: più va veloce, più gira. Lanciandola prende velocità e poi rallenta da sola */
+    c.wy+=((c.vx>0?1:-1)*(.55+sp/140)-c.wy)*dt*1.2; c.ry+=c.wy*dt; c.t3+=dt;
+  }
+  if(WIRE[c.k]) chairDraw(c.ry,.45+.42*Math.sin(c.t3*.55),WIRE[c.k],c.wire);
+  else if(SOLID[c.k]){ const rx=-.42-.4*Math.sin(c.t3*.55); c.c3.style.transform=`perspective(340px) rotateX(${rx.toFixed(3)}rad) rotateY(${c.ry.toFixed(3)}rad)`; solidLight(c,rx); }
+  c.el.style.transform=`translate(${c.x}px,${c.y}px) rotate(${c.a}rad)`; }
+/* due sedie che si toccano si separano e si scambiano la spinta */
+function chairsBump(a,b){ const dx=b.x-a.x, dy=b.y-a.y, rr=a.r+b.r, d2=dx*dx+dy*dy; if(d2>=rr*rr||!d2) return;
+  const d=Math.sqrt(d2), nx=dx/d, ny=dy/d, o=(rr-d)/2;
+  if(!a.drag){ a.x-=nx*o; a.y-=ny*o; } if(!b.drag){ b.x+=nx*o; b.y+=ny*o; }
+  const va=a.vx*nx+a.vy*ny, vb=b.vx*nx+b.vy*ny; if(va-vb<=0) return;
+  if(!a.drag){ a.vx+=(vb-va)*nx; a.vy+=(vb-va)*ny; } if(!b.drag){ b.vx+=(va-vb)*nx; b.vy+=(va-vb)*ny; } Sfx.tick(.6); }
+function homeStep(dt){
+  const c=H.c, W=innerWidth, Hh=innerHeight;
+  if(FALLK[CHAIR]) fallStep(dt);
+  else { const CS=H.c2.k==='off'?[c]:[c,H.c2];
+    for(const q of CS) chairMove(q,dt,W,Hh);
+    if(CS.length>1) chairsBump(c,H.c2);
+    hudEl.style.transform=`translate(${c.x}px,${c.y}px)`;
+    H.hudT+=dt; if(H.hudT>.11){ H.hudT=0; const sp=Math.hypot(c.vx,c.vy); let ang=Math.atan2(-c.vy,c.vx)*180/Math.PI; if(ang<0) ang+=360; hudLab.textContent=ang.toFixed(1)+'° · '+Math.round(sp)+' px'; } }
+  /* le lettere: 0 al loro posto, 1 libere, 2 stanno tornando */
+  if(H.mode==='void'&&(H.voidT-=dt)<0) gather();
+  let tk=0;
+  for(const L of H.L){
+    const ax=L.hx+L.dx, ay=L.hy+L.dy;
+    if(L.st===0){ const q=letterHit(ax,ay,L.r); if(q){ const s=rnd(30,70)+Math.hypot(q[2],q[3])*.5; free(L,q[0]*s+q[2]*.35,q[1]*s+q[3]*.35); if(!tk++) Sfx.tick(.8); } continue; }
+    if(L.st===1){
+      const dx=ax-H.mx, dy=ay-H.my, d2=dx*dx+dy*dy; if(d2<8100){ const d=Math.sqrt(d2)||1, f=(90-d)*9*dt; L.vx+=dx/d*f; L.vy+=dy/d*f; }
+      const q=letterHit(ax,ay,L.r); if(q){ L.vx+=q[0]*40+q[2]*.2; L.vy+=q[1]*40+q[3]*.2; }
+      const sp=Math.hypot(L.vx,L.vy); if(sp>L.cruise){ const k=1-dt*(sp>300?2.6:.7); L.vx*=k; L.vy*=k; }
+      L.dx+=L.vx*dt; L.dy+=L.vy*dt; L.rot+=L.vr*dt;
+      if(ax<4&&L.vx<0) L.vx=-L.vx; if(ax>W-4&&L.vx>0) L.vx=-L.vx; if(ay<4&&L.vy<0) L.vy=-L.vy; if(ay>Hh-4&&L.vy>0) L.vy=-L.vy;
+      if((L.heal-=dt)<0){ L.st=2; L.wait=0; L.rot=((L.rot+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; }
+    } else {
+      if(L.wait>0){ L.wait-=dt; L.dx+=L.vx*dt; L.dy+=L.vy*dt; L.rot+=L.vr*dt; }
+      else { const k=64, cd=13; L.vx+=(-k*L.dx-cd*L.vx)*dt; L.vy+=(-k*L.dy-cd*L.vy)*dt; L.vr+=(-k*L.rot-cd*L.vr)*dt; L.dx+=L.vx*dt; L.dy+=L.vy*dt; L.rot+=L.vr*dt;
+        if(Math.abs(L.dx)+Math.abs(L.dy)<.35&&Math.abs(L.vx)+Math.abs(L.vy)<4&&Math.abs(L.rot)<.01){ L.st=0; L.dx=L.dy=L.rot=L.vx=L.vy=L.vr=0; L.el.style.transform=''; L.el.style.willChange=''; continue; } }
+    }
+    L.el.style.transform=`translate(${L.dx.toFixed(1)}px,${L.dy.toFixed(1)}px) rotate(${L.rot.toFixed(3)}rad)`;
+  }
+}
+addEventListener('pointermove',e=>{ H.mx=e.clientX; H.my=e.clientY; });
+/* la sedia si prende e si lancia */
+let dragMoved=false;
+function bindChair(c){ const el=c.el;
+  el.addEventListener('pointerdown',e=>{ c.drag=true; dragMoved=false; c.px=e.clientX; c.py=e.clientY; c.pt=performance.now(); el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener('pointermove',e=>{ if(!c.drag) return; const n=performance.now(), dt=Math.max(.008,(n-c.pt)/1000); const vx=(e.clientX-c.px)/dt, vy=(e.clientY-c.py)/dt; c.vx+=(vx-c.vx)*.4; c.vy+=(vy-c.vy)*.4; c.x=e.clientX; c.y=e.clientY; c.px=e.clientX; c.py=e.clientY; c.pt=n; dragMoved=true; });
+  const drop=()=>{ if(!c.drag) return; c.drag=false; const sp=Math.hypot(c.vx,c.vy); if(sp>900){ c.vx*=900/sp; c.vy*=900/sp; } if(sp<20){ c.vx=rnd(-50,50); c.vy=rnd(-50,50); } c.va=clamp(c.vx/160,-4,4); };
+  el.addEventListener('pointerup',drop); el.addEventListener('pointercancel',drop); }
+bindChair(H.c); bindChair(H.c2);
+/* scrivere in home: invio porta in archivio con la domanda già fatta. Il campo sta nello stage, che si ricostruisce, quindi l'ascolto è sullo stage */
+stage.addEventListener('submit',e=>{ e.preventDefault(); const v=$('.hq-i',stage).value.trim(); go('arch'); if(!v) return; askOff(true); $('#q').value=v; setQuery(v); ask(); });
+/* un clic nel vuoto della home spacca il testo, un altro lo ricompone subito. Con le sedie che cadono il clic le fa ricadere, e sono loro a spaccarlo */
+$('#home').addEventListener('click',e=>{ if(e.target.closest('a,[data-go],.hq')||FALLK[CHAIR]) return; H.mode==='rest'?explode(e.clientX,e.clientY):gather(); });
+
+/* ══════════════ LE SEDIE CHE CADONO ══════════════
+   Variante di prova, in tre misure (la prima, doppia, tripla): le sedie dell'identità piovono dall'alto, si urtano e si ammucchiano in fondo alla home.
+   Si prendono e si lanciano, un clic nel vuoto le fa ricadere. Ogni sedia è un corpo rigido fatto di cerchi che ne seguono la sagoma.
+   FS, una voce per disegno: z grandezza, w larghezza, cx cy baricentro, ar area, k inerzia, R raggio, c i cerchi (x,y,r) · tutto in altezze di sedia */
+const FS=[
+ {src:'assets/cade-blu.webp',z:1,w:0.7533,cx:0.3713,cy:0.5135,ar:0.2422,k:0.0817,R:0.507,c:[-0.113,-0.090,0.084,-0.031,-0.044,0.078,0.037,-0.004,0.077,0.097,0.045,0.066,-0.173,-0.149,0.058,0.177,0.121,0.049,-0.308,0.240,0.046,0.007,0.421,0.046,0.144,-0.002,0.045,-0.178,-0.209,0.040,-0.038,-0.454,0.039,-0.063,-0.410,0.039,-0.100,-0.347,0.039,-0.125,-0.304,0.039,-0.006,-0.299,0.039,0.300,-0.265,0.039,-0.150,-0.260,0.039,-0.031,-0.255,0.039,0.275,-0.222,0.039,-0.068,-0.192,0.039,0.239,-0.159,0.039,0.219,-0.124,0.039,0.325,-0.114,0.039,0.305,-0.079,0.039,0.189,-0.072,0.039,0.282,-0.039,0.039,-0.168,-0.019,0.039,0.250,0.016,0.039,-0.193,0.025,0.039,0.225,0.060,0.039,-0.230,0.088,0.039,-0.255,0.131,0.039,-0.280,0.175,0.039,0.157,0.178,0.039,0.132,0.221,0.039,-0.263,0.275,0.039,0.089,0.296,0.039,-0.208,0.306,0.039,-0.165,0.331,0.039,0.064,0.340,0.039,-0.121,0.356,0.039,0.039,0.383,0.039,-0.066,0.388,0.039,0.112,0.256,0.039,0.132,0.101,0.035,0.175,-0.035,0.032,-0.040,0.418,0.027,-0.095,-0.387,0.024,-0.068,-0.370,0.024,-0.063,-0.232,0.024,-0.036,-0.215,0.024,0.244,-0.199,0.024,0.270,-0.182,0.024,-0.225,0.048,0.024,-0.198,0.065,0.024,0.222,0.100,0.022,-0.026,0.390,0.021,-0.103,-0.174,0.019,0.109,-0.032,0.018,-0.215,-0.190,0.018,-0.315,0.193,0.018,-0.041,-0.485,0.020,-0.223,-0.170,0.020,-0.343,0.251,0.019,0.017,0.458,0.020,0.352,-0.124,0.020,0.320,-0.142,0.020,0.325,-0.274,0.020,0.294,-0.290,0.020,0.024,-0.314,0.020,-0.010,-0.332,0.020,-0.008,-0.467,0.020]},
+ {src:'assets/cade-rossa.webp',z:0.78,w:0.8150,cx:0.3769,cy:0.4847,ar:0.2798,k:0.0825,R:0.511,c:[0.061,-0.025,0.110,-0.165,-0.208,0.104,0.215,0.020,0.102,-0.084,-0.140,0.088,-0.097,-0.360,0.087,-0.125,0.292,0.087,0.005,0.074,0.086,-0.055,0.175,0.086,0.320,-0.120,0.084,0.001,-0.118,0.062,0.301,-0.036,0.058,-0.172,-0.313,0.047,-0.214,0.292,0.046,-0.084,0.370,0.045,-0.315,0.234,0.045,-0.270,0.260,0.045,-0.037,0.399,0.045,0.016,0.430,0.045,0.055,0.454,0.044,0.246,-0.078,0.043,-0.044,-0.061,0.043,-0.044,0.262,0.033,-0.137,0.205,0.033,-0.084,-0.273,0.032,0.240,0.120,0.031,-0.267,-0.183,0.030,-0.115,-0.446,0.028,-0.012,-0.385,0.027,0.401,-0.141,0.026,0.298,-0.201,0.025,-0.080,0.092,0.024,0.030,0.157,0.024,0.163,-0.068,0.023,0.123,0.067,0.018,-0.280,-0.176,0.019,-0.325,0.200,0.020,-0.350,0.242,0.020,0.063,0.487,0.020,0.088,0.445,0.020]},
+ {src:'assets/cade-rossa-grande.webp',z:1,w:0.7867,cx:0.3947,cy:0.5146,ar:0.2419,k:0.0813,R:0.506,c:[-0.105,-0.101,0.084,-0.026,-0.046,0.079,0.059,0.015,0.078,-0.158,-0.168,0.057,0.100,0.082,0.049,0.137,0.017,0.047,0.160,0.137,0.047,-0.330,0.207,0.046,-0.036,0.419,0.046,-0.155,-0.226,0.040,-0.133,0.359,0.039,0.012,-0.458,0.039,-0.011,-0.426,0.039,-0.036,-0.391,0.039,-0.071,-0.343,0.039,-0.095,-0.311,0.039,0.029,-0.303,0.039,-0.118,-0.278,0.039,0.004,-0.268,0.039,-0.020,-0.236,0.039,0.324,-0.230,0.039,-0.045,-0.201,0.039,0.300,-0.198,0.039,0.275,-0.163,0.039,0.240,-0.115,0.039,0.217,-0.083,0.039,0.334,-0.078,0.039,0.194,-0.050,0.039,0.310,-0.046,0.039,-0.163,-0.038,0.039,0.170,-0.018,0.039,0.285,-0.011,0.039,-0.186,-0.005,0.039,-0.210,0.027,0.039,0.250,0.037,0.039,0.225,0.072,0.039,-0.243,0.074,0.039,0.202,0.104,0.039,-0.266,0.105,0.039,-0.291,0.140,0.039,0.145,0.182,0.039,0.120,0.217,0.039,-0.296,0.240,0.039,0.097,0.249,0.039,-0.265,0.264,0.039,-0.225,0.292,0.039,0.064,0.295,0.039,-0.193,0.315,0.039,0.040,0.327,0.039,0.017,0.360,0.039,-0.098,0.384,0.039,0.005,0.399,0.026,-0.155,0.325,0.025,-0.171,0.349,0.025,-0.326,0.160,0.023,-0.080,-0.183,0.022,-0.018,0.032,0.020,-0.020,0.375,0.019,-0.083,0.420,0.018,0.114,0.130,0.018,0.010,-0.486,0.020,-0.205,-0.191,0.020,-0.366,0.212,0.020,-0.031,0.455,0.020,0.360,-0.085,0.020,0.332,-0.106,0.020,0.352,-0.238,0.020,0.324,-0.260,0.020,0.055,-0.308,0.020,0.025,-0.328,0.020,0.039,-0.465,0.020]}];
+const FA={b:[],drag:null,gx:0,gy:0,px:0,py:0,down:null,cv:$('#fall'),W:0,H:0,dpr:0,idle:0,loud:0};
+FA.cx=FA.cv.getContext('2d');
+function fallWake(){ FA.idle=0; for(const b of FA.b) b.still=0; }
+function fallSize(){ const d=Math.min(2,devicePixelRatio||1), W=innerWidth, Hh=innerHeight; if(FA.W===W&&FA.H===Hh&&FA.dpr===d) return;
+  FA.W=W; FA.H=Hh; FA.dpr=d; FA.cv.width=Math.round(W*d); FA.cv.height=Math.round(Hh*d); fallWake(); }
+function fallReset(){ fallSize(); const W=FA.W, Hh=FA.H, q=FALLK[CHAIR]||FALLK.cadono, base=clamp(Math.min(W,Hh)*.27*q[0],104*q[0],215*q[0]), n=W<640?q[1]:clamp(Math.round(W/q[2]),q[3],q[4]); FA.b=[]; FA.drag=null;
+  for(let i=0;i<n;i++){ const s=FS[i%FS.length], h=base*s.z*rnd(.82,1.12), m=s.ar*h*h, N=s.c.length/3;
+    if(!s.img){ s.img=new Image(); s.img.onload=fallWake; s.img.src=s.src; }
+    const b={s,h,n:N,m,im:1/m,iI:1/(m*s.k*h*h),R:s.R*h,lx:new Float32Array(N),ly:new Float32Array(N),lr:new Float32Array(N),wx:new Float32Array(N),wy:new Float32Array(N),
+      x:0,y:0,a:rnd(0,6.283),vx:rnd(-60,60),vy:rnd(0,120),w:rnd(-2.4,2.4),still:0,sx:0,sy:0,sa:0};
+    for(let j=0;j<N;j++){ b.lx[j]=s.c[j*3]*h; b.ly[j]=s.c[j*3+1]*h; b.lr[j]=s.c[j*3+2]*h; }
+    b.x=rnd(b.R,Math.max(b.R+1,W-b.R)); b.y=-b.R-20-i*base*.8; FA.b.push(b); }
+  fallWake(); }
+function fallPose(b){ const c=Math.cos(b.a), s=Math.sin(b.a); for(let i=0;i<b.n;i++){ b.wx[i]=b.x+b.lx[i]*c-b.ly[i]*s; b.wy[i]=b.y+b.lx[i]*s+b.ly[i]*c; } }
+function fallShift(b,dx,dy){ b.x+=dx; b.y+=dy; for(let i=0;i<b.n;i++){ b.wx[i]+=dx; b.wy[i]+=dy; } }
+/* un contatto: b tocca a (o una parete, se a manca) nel punto p. n è la direzione che allontana b, pen quanto si compenetrano.
+   Prima li separa, poi toglie la velocità con cui si vengono incontro (con un po' di rimbalzo se l'urto è forte) e mette l'attrito */
+function fallHit(b,a,px,py,nx,ny,pen){
+  const rbx=px-b.x, rby=py-b.y, imb=b.im, iIb=b.iI; let rax=0, ray=0, ima=0, iIa=0, vax=0, vay=0;
+  if(a){ rax=px-a.x; ray=py-a.y; ima=a.im; iIa=a.iI; vax=a.vx-a.w*ray; vay=a.vy+a.w*rax; }
+  const ims=ima+imb, co=Math.max(0,pen-.5)*.4/ims; if(co){ fallShift(b,nx*co*imb,ny*co*imb); if(a) fallShift(a,-nx*co*ima,-ny*co*ima); }
+  const rvx=b.vx-b.w*rby-vax, rvy=b.vy+b.w*rbx-vay, vn=rvx*nx+rvy*ny; if(vn>=0) return;
+  const rbn=rbx*ny-rby*nx, ran=rax*ny-ray*nx, jn=-(vn<-240?1.2:1)*vn/(ims+rbn*rbn*iIb+ran*ran*iIa);
+  const tx=-ny, ty=nx, vt=rvx*tx+rvy*ty, rbt=rbx*ty-rby*tx, rat=rax*ty-ray*tx, jt=clamp(-vt/(ims+rbt*rbt*iIb+rat*rat*iIa),-.6*jn,.6*jn);
+  const ix=jn*nx+jt*tx, iy=jn*ny+jt*ty;
+  b.vx+=ix*imb; b.vy+=iy*imb; b.w+=(rbx*iy-rby*ix)*iIb;
+  if(a){ a.vx-=ix*ima; a.vy-=iy*ima; a.w-=(rax*iy-ray*ix)*iIa; }
+  if(-vn>FA.loud) FA.loud=-vn; }
+function fallStep(dt){ fallSize(); const Bs=FA.b, n=Bs.length; if(!n||(FA.idle>.7&&!FA.drag)) return;
+  const SUB=8, h=dt/SUB, W=FA.W, fl=FA.H; FA.loud=0;
+  for(let s=0;s<SUB;s++){
+    for(const b of Bs){
+      if(b===FA.drag){ /* presa: una molla tira il punto afferrato verso il puntatore */
+        const c=Math.cos(b.a), sn=Math.sin(b.a), rx=FA.gx*c-FA.gy*sn, ry=FA.gx*sn+FA.gy*c;
+        let fx=(FA.px-b.x-rx)*300-(b.vx-b.w*ry)*30, fy=(FA.py-b.y-ry)*300-(b.vy+b.w*rx)*30; const fm=Math.hypot(fx,fy); if(fm>60000){ fx*=60000/fm; fy*=60000/fm; }
+        b.vx+=fx*h; b.vy+=fy*h; b.w+=(rx*fy-ry*fx)*b.m*b.iI*h; b.w*=1-3*h; }
+      else b.vy+=2400*h;
+      b.w*=1-.5*h; const sp=Math.hypot(b.vx,b.vy); if(sp>2600){ b.vx*=2600/sp; b.vy*=2600/sp; } b.w=clamp(b.w,-14,14);
+      b.x+=b.vx*h; b.y+=b.vy*h; b.a+=b.w*h; fallPose(b); }
+    for(const b of Bs){ if(b.y+b.R<fl&&b.x-b.R>0&&b.x+b.R<W) continue;
+      for(let i=0;i<b.n;i++){ const r=b.lr[i];
+        if(b.wy[i]+r>fl) fallHit(b,null,b.wx[i],fl,0,-1,b.wy[i]+r-fl);
+        if(b.wx[i]-r<0) fallHit(b,null,0,b.wy[i],1,0,r-b.wx[i]);
+        if(b.wx[i]+r>W) fallHit(b,null,W,b.wy[i],-1,0,b.wx[i]+r-W); } }
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ const a=Bs[i], b=Bs[j], dx=b.x-a.x, dy=b.y-a.y, rr=a.R+b.R; if(dx*dx+dy*dy>rr*rr) continue;
+      for(let p=0;p<a.n;p++){ const ar=a.lr[p], ex=a.wx[p]-b.x, ey=a.wy[p]-b.y, er=ar+b.R; if(ex*ex+ey*ey>er*er) continue;
+        for(let q=0;q<b.n;q++){ const qx=b.wx[q]-a.wx[p], qy=b.wy[q]-a.wy[p], qr=ar+b.lr[q], d2=qx*qx+qy*qy; if(d2>=qr*qr||d2<1e-4) continue;
+          const d=Math.sqrt(d2), nx=qx/d, ny=qy/d; fallHit(b,a,a.wx[p]+nx*ar,a.wy[p]+ny*ar,nx,ny,qr-d); } } }
+  }
+  /* una sedia è ferma se va piano, oppure se trema senza spostarsi davvero (sx, sy, sa è dov'era). Chi è fermo da un po' viene smorzato,
+     così il mucchio non trema. Quando sono tutte ferme si smette di calcolare */
+  let calm=true;
+  for(const b of Bs){ const wr=b.w*b.R, fast=b.vx*b.vx+b.vy*b.vy>=180||wr*wr>=180, moved=Math.abs(b.x-b.sx)+Math.abs(b.y-b.sy)+Math.abs(b.a-b.sa)*b.R>1.6;
+    if(moved){ b.sx=b.x; b.sy=b.y; b.sa=b.a; }
+    if(b===FA.drag||(moved&&fast)) b.still=0; else { b.still+=dt; if(b.still>.35){ b.vx*=.6; b.vy*=.6; b.w*=.6; } }
+    if(b.still<.6) calm=false; }
+  FA.idle=calm?FA.idle+dt:0;
+  if(FA.loud>170) Sfx.tick(clamp(FA.loud/900,.3,1.5));
+  fallDraw(); }
+function fallDraw(){ const x=FA.cx, d=FA.dpr; x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,FA.W,FA.H);
+  for(const b of FA.b){ const s=b.s, im=s.img; if(!im||!im.complete||!im.naturalWidth||b.y+b.R<0) continue;
+    x.setTransform(d,0,0,d,b.x*d,b.y*d); x.rotate(b.a); x.drawImage(im,-s.cx*b.h,-s.cy*b.h,s.w*b.h,b.h); } }
+function fallAt(x,y){ for(let k=FA.b.length-1;k>=0;k--){ const b=FA.b[k], dx=x-b.x, dy=y-b.y; if(dx*dx+dy*dy>b.R*b.R) continue;
+    for(let i=0;i<b.n;i++){ const ex=x-b.wx[i], ey=y-b.wy[i], r=b.lr[i]+5; if(ex*ex+ey*ey<r*r) return b; } } return null; }
+FA.cv.addEventListener('pointerdown',e=>{ const b=fallAt(e.clientX,e.clientY); FA.down={x:e.clientX,y:e.clientY,b}; if(!b) return;
+  const dx=e.clientX-b.x, dy=e.clientY-b.y, c=Math.cos(b.a), s=Math.sin(b.a); FA.gx=dx*c+dy*s; FA.gy=-dx*s+dy*c; FA.px=e.clientX; FA.py=e.clientY;
+  FA.drag=b; FA.b.splice(FA.b.indexOf(b),1); FA.b.push(b); fallWake(); FA.cv.style.cursor='grabbing'; FA.cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+FA.cv.addEventListener('pointermove',e=>{ if(FA.drag){ FA.px=e.clientX; FA.py=e.clientY; } else FA.cv.style.cursor=fallAt(e.clientX,e.clientY)?'grab':''; });
+const fallUp=e=>{ const d=FA.down; FA.down=null; if(FA.drag){ FA.drag=null; FA.cv.style.cursor=''; fallWake(); return; }
+  if(d&&!d.b&&e.type==='pointerup'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<8){ fallReset(); Sfx.tick(1.2); } };
+FA.cv.addEventListener('pointerup',fallUp); FA.cv.addEventListener('pointercancel',fallUp);
+
+/* ══════════════ NODI · simulazione di forze ══════════════ */
+const cv=$('#gc'), cx=cv.getContext('2d');
+const G={n:[],l:[],alpha:0,aT:0,tx:0,ty:0,k:1,hover:null,drag:null,pan:null,w:0,h:0,auto:true,dpr:1};
+G.n=P.map(p=>({p,x:0,y:0,vx:0,vy:0,fx:null,a:1,la:0,rr:0,r:1.6+p.nb.size*.62}));
+G.l=LINKS.map(([a,b,w])=>({s:G.n[a],t:G.n[b],w,a:0}));
+function gBloom(){ G.n.forEach(n=>{ n.x=rnd(-14,14); n.y=rnd(-14,14); n.vx=n.vy=0; n.fx=null; n.rr=0; }); G.alpha=1; G.aT=0; G.auto=true; G.tx=G.ty=0; G.k=.6; G.hover=null; }
+function gResize(){ const r=$('#graph').getBoundingClientRect(); if(!r.width) return; G.dpr=Math.min(2,devicePixelRatio||1); G.w=r.width; G.h=r.height; cv.width=Math.round(r.width*G.dpr); cv.height=Math.round(r.height*G.dpr); }
+new ResizeObserver(gResize).observe($('#graph'));
+function gTick(){
+  G.alpha+=(G.aT-G.alpha)*.0228; const a=G.alpha, N=G.n; if(a<.003) return;
+  for(const l of G.l){ let dx=l.t.x+l.t.vx-l.s.x-l.s.vx, dy=l.t.y+l.t.vy-l.s.y-l.s.vy; const d=Math.hypot(dx,dy)||1e-6, f=(d-(74-l.w*12))/d*a*(l.w>1?.5:.22); dx*=f; dy*=f; const ds=l.s.p.nb.size, dt=l.t.p.nb.size, b=ds/(ds+dt); l.t.vx-=dx*b; l.t.vy-=dy*b; l.s.vx+=dx*(1-b); l.s.vy+=dy*(1-b); }
+  for(let i=0;i<N.length;i++) for(let j=i+1;j<N.length;j++){ let dx=N[j].x-N[i].x, dy=N[j].y-N[i].y, d2=dx*dx+dy*dy; if(d2<1){ dx=rnd(-1,1); dy=rnd(-1,1); d2=1; } if(d2>250000) continue; const f=260*a/d2; N[j].vx+=dx*f; N[j].vy+=dy*f; N[i].vx-=dx*f; N[i].vy-=dy*f; }
+  for(const n of N){ n.vx-=n.x*.045*a; n.vy-=n.y*.045*a; if(n.fx!=null){ n.x=n.fx; n.y=n.fy; n.vx=n.vy=0; } else { n.x+=n.vx*=.6; n.y+=n.vy*=.6; } }
+}
+function gDraw(){
+  const {w,h,dpr}=G; if(!w) return; const T=THEME;
+  if(G.auto){ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const n of G.n){ x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y); }
+    const k=clamp(Math.min((w-110)/Math.max(60,x1-x0),(h-190)/Math.max(60,y1-y0)),.35,1.25); G.k+=(k-G.k)*.06; G.tx+=(-(x0+x1)/2*G.k-G.tx)*.06; G.ty+=(-(y0+y1)/2*G.k-14-G.ty)*.06; }
+  cx.setTransform(dpr,0,0,dpr,0,0); cx.clearRect(0,0,w,h); cx.translate(w/2+G.tx,h/2+G.ty); cx.scale(G.k,G.k);
+  const foc=G.hover||(HOV!=null?G.n[HOV]:null)||(SEL!=null?G.n[SEL]:null), lb=clamp((G.k-.55)/.55,0,1)*.62;
+  for(const l of G.l){ const hi=foc&&(l.s===foc||l.t===foc), mm=match(l.s.p)&&match(l.t.p); const tg=!mm?.04:foc?(hi?.95:.06):.3; l.a+=(tg-l.a)*.16;
+    cx.globalAlpha=l.a; cx.strokeStyle=hi?T.accent:T.ink; cx.lineWidth=(hi?1.5:1)/G.k; cx.beginPath(); cx.moveTo(l.s.x,l.s.y); cx.lineTo(l.t.x,l.t.y); cx.stroke(); }
+  cx.textAlign='center'; cx.textBaseline='top';
+  for(const n of G.n){ const near=foc&&(n===foc||foc.p.nb.has(n.p.i)), m=match(n.p); const tg=!m?.09:foc?(near?1:.14):1; n.a+=(tg-n.a)*.16; n.la+=((!m?0:foc?(near?1:0):lb)-n.la)*.16; n.rr+=((n===foc?n.r*1.55:n.r)-n.rr)*.2;
+    cx.globalAlpha=n.a; cx.fillStyle=n===foc?T.accent:T.ink; cx.beginPath(); cx.arc(n.x,n.y,n.rr,0,6.2832); cx.fill();
+    if(n.la>.02){ cx.globalAlpha=n.la*n.a; cx.fillStyle=n===foc?T.accent:T.ink; cx.font=`500 ${11/G.k}px "Systemia",sans-serif`; cx.fillText(n.p.name,n.x,n.y+n.rr+5/G.k); } }
+  cx.globalAlpha=1;
+}
+const gPt=e=>{ const r=cv.getBoundingClientRect(); return {sx:e.clientX-r.left,sy:e.clientY-r.top,x:(e.clientX-r.left-G.w/2-G.tx)/G.k,y:(e.clientY-r.top-G.h/2-G.ty)/G.k}; };
+const gHit=p=>{ let best=null,bd=1e9; for(const n of G.n){ const d=Math.hypot(n.x-p.x,n.y-p.y); if(d<n.r+9/G.k&&d<bd){ bd=d; best=n; } } return best; };
+const GP=new Map();
+const gPinch=()=>{ const [a,b]=[...GP.values()]; return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2-G.w/2,my:(a.y+b.y)/2-G.h/2}; };
+cv.addEventListener('pointerdown',e=>{ const p=gPt(e), n=gHit(p); cv.setPointerCapture(e.pointerId); GP.set(e.pointerId,{x:p.sx,y:p.sy});
+  if(GP.size===2){ if(G.drag){ G.drag.n.fx=null; G.drag=null; G.aT=0; } G.pan=null; G.pinch={d:gPinch().d,k:G.k}; return; }
+  if(n){ G.drag={n,sx:p.sx,sy:p.sy,moved:false}; n.fx=n.x; n.fy=n.y; G.aT=.3; } else G.pan={sx:p.sx,sy:p.sy,tx:G.tx,ty:G.ty,moved:false}; });
+cv.addEventListener('pointermove',e=>{ const p=gPt(e); if(GP.has(e.pointerId)) GP.set(e.pointerId,{x:p.sx,y:p.sy});
+  if(G.pinch&&GP.size>=2){ const q=gPinch(), k2=clamp(G.pinch.k*q.d/G.pinch.d,.3,4); G.tx=q.mx-(q.mx-G.tx)*k2/G.k; G.ty=q.my-(q.my-G.ty)*k2/G.k; G.k=k2; G.auto=false; return; }
+  if(G.drag){ const d=G.drag; if(Math.hypot(p.sx-d.sx,p.sy-d.sy)>4) d.moved=true; if(d.moved){ d.n.fx=p.x; d.n.fy=p.y; } return; }
+  if(G.pan){ const d=G.pan; if(Math.hypot(p.sx-d.sx,p.sy-d.sy)>4){ d.moved=true; G.auto=false; } if(d.moved){ G.tx=d.tx+p.sx-d.sx; G.ty=d.ty+p.sy-d.sy; } return; }
+  const n=gHit(p); if(n!==G.hover){ G.hover=n; cv.style.cursor=n?'pointer':'default'; setHov(n?n.p.i:null,true); if(n) Sfx.tick(.8); } });
+const gUp=e=>{ GP.delete(e.pointerId); if(G.pinch){ if(GP.size<2) G.pinch=null; return; } if(G.drag){ const d=G.drag; d.n.fx=null; G.aT=0; G.drag=null; if(!d.moved) openDetail(d.n.p.i); } else if(G.pan){ const d=G.pan; G.pan=null; if(!d.moved) closeDetail(); } };
+cv.addEventListener('pointerup',gUp); cv.addEventListener('pointercancel',gUp);
+cv.addEventListener('pointerleave',()=>{ if(!G.drag){ G.hover=null; setHov(null,true); } });
+cv.addEventListener('wheel',e=>{ e.preventDefault(); const p=gPt(e), k2=clamp(G.k*Math.exp(-e.deltaY*.0016),.3,4), mx=p.sx-G.w/2, my=p.sy-G.h/2; G.tx=mx-(mx-G.tx)*k2/G.k; G.ty=my-(my-G.ty)*k2/G.k; G.k=k2; G.auto=false; },{passive:false});
+
+/* ══════════════ CICLO ══════════════ */
+let last=performance.now();
+function frame(t){ const dt=Math.min(.034,(t-last)/1000); last=t; if(PHONE){ requestAnimationFrame(frame); return; }
+  if(VIEW==='home') homeStep(dt); else if(VIEW==='graph'||VIEW==='split'){ gTick(); gDraw(); }
+  requestAnimationFrame(frame); }
+
+/* ══════════════ COMANDI ══════════════ */
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-add]')){ e.preventDefault(); e.stopPropagation(); openAdd(); return; }
+  const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); e.stopPropagation(); setMenu(false); go(g.dataset.go); return; }
+  const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDetail(+o.dataset.open); return; }
+  if(e.target.closest('[data-close]')){ closeDetail(); return; }
+  if(e.target.closest('[data-link]')){ e.preventDefault(); Sfx.tick(1); return; }
+  const sw=e.target.closest('.ad-seg [data-web]'); if(sw){ setWeb(sw.dataset.web==='1'); Sfx.tick(1); return; }
+  const sg=e.target.closest('.ad-seg [data-st]'); if(sg){ setSt(sg.dataset.st); adPreview(); Sfx.tick(1); return; }
+  const em=e.target.closest('.ad-seg [data-em]'); if(em){ setEm(em.dataset.em==='1'); Sfx.tick(1); return; }
+  if(e.target.closest('[data-sim]')){ confAsk('sim'); return; }
+  if(e.target.closest('[data-conf]')){ confGo(); return; }
+  const s=e.target.closest('[data-pal]'); if(s){ setPal(s.dataset.pal); return; }
+},true);
+$('#pals').innerHTML=PALS.map(p=>`<button class="sw" data-pal="${p.k}" title="${p.name}" style="background:linear-gradient(135deg,${p.bg} 50%,${p.ink} 50%)"></button>`).join('');
+$('#btAsk').onclick=()=>askDemo(RECI+1);
+$('#btTags').onclick=e=>{ const on=B.classList.toggle('show-tags'); e.currentTarget.classList.toggle('on',on); tell({t:'tags',v:on}); };
+$('#btPhone').onclick=()=>setPhone(!PHONE);
+function setPay(i){ PAYI=((i%PAY.length)+PAY.length)%PAY.length; $('#btPay').textContent='Payoff '+(PAYI+1); tell({t:'pay',v:PAYI}); PAYQ=true; buildHome(); if(VIEW==='home') enterHome(); PAYQ=false; }
+$('#btPay').onclick=()=>{ setPay(PAYI+1); if(!PHONE&&VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } };
+/* il menu delle sedie: mentre le proviamo, tutte le varianti restano lì da scegliere */
+const chMenu=$('#chMenu'), btChair=$('#btChair');
+chMenu.innerHTML=CK.map(([k,n],i)=>(CKG.includes(i)?'<hr>':'')+`<button role="menuitemradio" data-k="${k}">${n}</button>`).join('');
+function chOpen(on){ chMenu.classList.toggle('on',on); btChair.classList.toggle('on',on); btChair.setAttribute('aria-expanded',on?'true':'false'); if(!on) return;
+  const r=btChair.getBoundingClientRect(); chMenu.style.left=clamp(r.left,8,innerWidth-chMenu.offsetWidth-8)+'px'; chMenu.style.bottom=(innerHeight-r.top+10)+'px'; }
+btChair.onclick=()=>chOpen(!chMenu.classList.contains('on'));
+chMenu.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; chOpen(false); setChair(b.dataset.k); if(!PHONE&&VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } };
+addEventListener('pointerdown',e=>{ if(chMenu.classList.contains('on')&&!e.target.closest('#chMenu,#btChair')) chOpen(false); });
+
+/* suono: per ora si comanda solo dalla barra del prototipo. Spento finché non lo accendi; quando lo accendi senti subito un colpo di conferma */
+function setSound(on,quiet){ Sfx.on=on; const b=$('#btSnd'); b.textContent=on?'Suono on':'Suono off'; b.classList.toggle('on',on); tell({t:'snd',v:on});
+  if(!on){ Sfx.padOff(); return; } if(quiet||PHONE) return;
+  Sfx.unlock(); const c=Sfx.ctx; if(!c) return;
+  const hello=()=>{ Sfx.thump(); setTimeout(()=>{ Sfx.tick(1.6); Sfx.tone(352,'triangle',.16,.004,.5); Sfx.tone(528,'sine',.07,.004,.4); },170); if(VIEW==='home'&&H.mode==='void') Sfx.padOn(); };
+  c.state==='running'?hello():c.resume().then(hello); }
+$('#btSnd').onclick=()=>setSound(!Sfx.on);
+let toastT=0;
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600); }
+function setHints(){ $('.ghint').textContent=NAR()?'Tocca un nodo per aprire · Pizzica per zoomare':'Trascina un nodo · Scorri per zoomare · Clic per aprire'; }
+
+/* aggiungiti: si apre nella scheda, accanto alla lista. Mentre scrivi, l'ultima riga della lista prende il tuo nome.
+   Nel prototipo la persona entra solo in memoria, fino al ricaricamento. Online passa dalla conferma via email: vedi SITO VERO */
+const clean=t=>t.replace(/[<>&"`$\\]/g,'').replace(/\s+/g,' ').trim();
+const fld=n=>$('#addForm').elements[n], ADK=['nome','citta','desc','link','email'];
+function setWeb(v){ AD.web=!!v; $$('.ad-seg [data-web]').forEach(a=>a.classList.toggle('on',(a.dataset.web==='1')===AD.web)); }
+function setSt(v){ AD.st=v; $$('.ad-seg [data-st]').forEach(a=>a.classList.toggle('on',a.dataset.st===v)); }
+function openAdd(){ if(SEL==='add') return; if(!ARCH.includes(VIEW)) go('arch'); SEL='add'; $$('.sel').forEach(e=>e.classList.remove('sel'));
+  D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
+  D.innerHTML=`${XBT}<form class="ad" id="addForm" novalidate autocomplete="off">
+   <div class="d-n">N° ${String(P.length+1).padStart(3,'0')} · Aggiungiti</div>
+   <input class="d-name" name="nome" maxlength="60" placeholder="Il tuo nome">
+   <div class="ad-meta"><input name="citta" maxlength="40" placeholder="Dove sei ora"><span class="ad-seg"><a data-st="resta" class="st st-r">Resto</a><a data-st="via" class="st st-v">Sono via</a></span></div>
+   <div class="d-h">Su di te</div><textarea class="d-desc" name="desc" rows="5" maxlength="400"></textarea>
+   ${PROTO?`<div class="ad-web"><span>Ricerca online</span><span class="ad-seg"><a data-web="0">No</a><a data-web="1">Sì</a></span></div>
+   <p class="ad-note">Aggiunge un secondo paragrafo sulle cose recenti che trova su di te. Lo rivedi prima che esca.</p>`:''}
+   <div class="d-h">Link</div><input name="link" maxlength="160" placeholder="instagram.com/tu, iltuosito.it">
+   <div class="d-h">Email</div><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="per confermare che sei tu">
+   <div class="ad-web"><span>Email visibile nella scheda</span><span class="ad-seg"><a data-em="0">No</a><a data-em="1">Sì</a></span></div>
+   <div class="d-h">Vicino a</div><div class="d-near ad-near" id="adNear"></div>
+   <div class="d-h d-th">Tag</div><div class="d-tags" id="adTags"></div>
+   <label class="ad-ok"><input type="checkbox" name="ok"><span>Ho letto l’<a href="${privUrl()}" target="_blank" rel="noopener">informativa sulla privacy</a> e voglio che la mia scheda sia pubblica</span></label>
+   <button type="submit" class="ad-go">Entra in archivio »</button></form>`;
+  ADK.forEach(k=>fld(k).value=AD[k]); setSt(AD.st); setWeb(AD.web); setEm(AD.em); fld('ok').checked=AD.ok;
+  D.scrollTop=0; B.classList.add('has-detail','adding'); adPreview();
+  $$('.ghost').forEach(e=>{ e.classList.add('sel'); e.scrollIntoView({block:'center',inline:'center'}); });
+  Sfx.thump(); if(!NAR()) setTimeout(()=>{ if(SEL==='add') fld('nome').focus({preventScroll:true}); },420); }
+function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); AD.ok=fld('ok').checked;
+  const tags=tagsFrom(AD.desc);
+  const near=P.map(o=>[o.tags.filter(x=>tags.includes(x)).length,o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1].name);
+  $('#adNear').innerHTML=near.length?near.map(n=>`<span>${n}</span>`).join(''):'<i>Scrivi qualcosa su di te, ti diciamo a chi sarai vicino</i>';
+  $('#adTags').innerHTML=tags.map(t=>`<span>${t}</span>`).join(''); ghostText(); }
+/* la riga segnaposto in fondo alla lista: «Il tuo nome», oppure quello che stai scrivendo */
+function ghostText(){ const on=SEL==='add', n=on?clean(AD.nome):'', d=on?clean(AD.desc):'', c=on?clean(AD.citta):'';
+  const r=$('#rows .ghost'); if(r){ $('.nm i',r).textContent=n||'Il tuo nome'; $('.ro',r).textContent=d?cut(d):'Aggiungiti »'; $('.ci',r).textContent=c; }
+  }
+D.addEventListener('input',e=>{ if(e.target.closest('#addForm')) adPreview(); });
+D.addEventListener('submit',e=>{ e.preventDefault(); if(SEL==='add') adSend(); });
+
+/* ══════════════ SITO VERO ══════════════
+   Le persone stanno in un database Supabase (tabella persone, vedi supabase/schema.sql). Chiunque le legge, ma solo quelle approvate.
+   Per aggiungersi serve confermare la propria email: si lascia l'indirizzo, arriva un link, si torna qui e si conferma con un clic.
+   Solo allora la scheda viene salvata, e compare in archivio quando viene approvata. L'email resta riservata, a meno che la persona
+   scelga di mostrarla. SB.key è la chiave pubblica del progetto («publishable» o «anon»), fatta per stare in una pagina.
+   Quella segreta qui non va mai. Con SB vuoto il sito è online ma le iscrizioni sono chiuse */
+const SB={url:'',key:''};
+const LIVE=!PROTO&&!!(SB.url&&SB.key);
+/* chi risponde dei dati, per l'informativa e per i messaggi */
+const CHI={nome:'',mail:''};
+async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
+  const r=await fetch(SB.url+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}); let j=null; try{ j=await r.json(); }catch(x){}
+  if(!r.ok){ const er=new Error((j&&(j.msg||j.message||j.error_description))||('HTTP '+r.status)); er.status=r.status; throw er; } return j; }
+const EMRX=/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* i link scritti a mano diventano indirizzi veri: solo http e https, al massimo quattro. Una chiocciola davanti è un profilo Instagram */
+function urls(t){ const out=[]; for(let w of String(t).split(/[,\s]+/)){ if(out.length>=4) break; w=w.trim(); if(!w) continue;
+    if(/^@[\w.]{2,30}$/.test(w)){ out.push({l:esc(w),h:'https://instagram.com/'+encodeURIComponent(w.slice(1))}); continue; }
+    if(w.includes('@')) continue;
+    try{ const u=new URL(/^https?:\/\//i.test(w)?w:'https://'+w); if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.')) continue;
+      out.push({l:esc((u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/+$/,'')).slice(0,34)),h:esc(u.href)}); }catch(x){} }
+  return out; }
+/* una persona entra in archivio: scheda, legami, nodo */
+function addP(r,more){ const p=Object.assign(mk(r,P.length),more||{}); P.push(p); connect(p);
+  G.n.push({p,x:rnd(-20,20),y:rnd(-20,20),vx:0,vy:0,fx:null,a:1,la:0,rr:0,r:3}); return p; }
+function relink(){ G.l=LINKS.map(([a,b,w])=>({s:G.n[a],t:G.n[b],w,a:0})); G.n.forEach(n=>n.r=1.6+n.p.nb.size*.62); }
+function rowIn(x){ const name=clean(x.nome||''); if(name.length<2) return;
+  const desc=clean(x.descrizione||''), U=urls(x.link||''), mail=EMRX.test(x.email_pubblica||'')?esc(x.email_pubblica):'';
+  addP([name,'',clean(x.citta||''),new Date(x.creata||Date.now()).getFullYear()||new Date().getFullYear(),tagsFrom(desc).join(' '),desc,U.map(u=>u.l).concat(mail?['Email']:[]).join(' '),0,x.stato==='via'?'via':'resta'],{urls:U,mail}); }
+async function loadPeople(){ LOADING=true; applyFilter();
+  try{ const rows=await sb('/rest/v1/persone?select=nome,citta,stato,descrizione,link,email_pubblica,creata&order=n.asc'); rows.forEach(rowIn); relink(); }
+  catch(x){ toast('L’archivio non risponde. Riprova tra poco'); }
+  LOADING=false; buildList(); if(VIEW==='graph'||VIEW==='split') gBloom(); }
+
+function setEm(v){ AD.em=!!v; $$('.ad-seg [data-em]').forEach(a=>a.classList.toggle('on',(a.dataset.em==='1')===AD.em)); }
+const privUrl=()=>'?view=privacy&pal='+THEME.k+(QS.has('pub')?'&pub':'');
+/* un messaggio al posto del modulo, nella stessa scheda */
+function panel(n,t,x,more){ SEL='msg'; B.classList.remove('adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
+  D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
+  D.innerHTML=`${XBT}<div class="ad ad-msg"><div class="d-n">${n}</div><h2 class="d-name">${t}</h2><p class="d-desc">${x}</p>${more||''}</div>`;
+  D.scrollTop=0; B.classList.add('has-detail'); Sfx.thump(); }
+let SENDING=false, CONF=null, SIM=null;
+function adReset(){ Object.assign(AD,{nome:'',citta:'',desc:'',link:'',st:'resta',web:false,email:'',em:false,ok:false}); }
+async function adSend(){ adPreview(); const name=clean(AD.nome), email=AD.email.trim();
+  if(name.length<2){ toast('Scrivi almeno il tuo nome'); fld('nome').focus(); return; }
+  if(!EMRX.test(email)){ toast('Scrivi la tua email, serve per la conferma'); fld('email').focus(); return; }
+  if(!AD.ok){ toast('Manca la spunta sull’informativa'); return; }
+  const data={nome:name,citta:clean(AD.citta),stato:AD.st,descrizione:clean(AD.desc),link:AD.link.trim().slice(0,160),email_visibile:AD.em};
+  if(PROTO){ SIM=Object.assign({web:AD.web},data); adReset(); adSent(email); return; }
+  if(!LIVE){ toast('Le iscrizioni aprono a breve'); return; }
+  if(SENDING) return; SENDING=true; const bt=$('.ad-go',D), was=bt.textContent; bt.textContent='Un momento ...';
+  try{ await sb('/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+'/'),{method:'POST',body:{email,create_user:true,data}}); adReset(); adSent(email); }
+  catch(x){ bt.textContent=was; toast(x.status===429?'Troppe richieste. Riprova tra un minuto':'Non siamo riusciti a scriverti. Riprova'); }
+  SENDING=false; }
+function adSent(email){ panel('Aggiungiti · conferma','Guarda la posta',`Ti abbiamo scritto a ${esc(email)}. Apri il link nella mail per confermare che sei tu. La scheda entra in archivio dopo la conferma e una nostra lettura.`,
+  '<p class="ad-note">Il link vale un’ora. Se la mail non arriva guarda nello spam, oppure riprova tra un minuto.</p>'+(PROTO?'<a class="ad-go" data-sim>Nel prototipo · fai finta di aprire il link »</a>':'')); }
+/* il ritorno dal link nella mail. La conferma parte con un clic e non da sola: certi servizi di posta aprono i link per controllarli,
+   e brucerebbero il codice, che vale una volta sola */
+function confAsk(hash,token){ CONF={hash,token,busy:false}; if(!ARCH.includes(VIEW)) go('arch');
+  panel('Aggiungiti · conferma','Conferma la tua email','Con un clic la tua scheda arriva a Sentài.','<a class="ad-go" data-conf>Conferma »</a>'); }
+function confBad(){ CONF=null; history.replaceState(null,'',location.pathname+(QS.has('pub')?'?pub':''));
+  panel('Aggiungiti','Link scaduto','Il link è scaduto oppure è già stato usato. Riapri il modulo e rimanda la richiesta con la stessa email.','<a class="ad-go" data-add>Riapri il modulo »</a>'); }
+async function confGo(){ if(!CONF||CONF.busy) return; CONF.busy=true; const bt=$('[data-conf]',D); if(bt) bt.textContent='Un momento ...';
+  if(PROTO){ const m=SIM; SIM=null; CONF=null; if(!m){ confBad(); return; }
+    const p=addP([m.nome,'',m.citta||'Treviso',new Date().getFullYear(),tagsFrom(m.descrizione).join(' '),m.descrizione,urls(m.link).map(u=>u.l).concat(m.email_visibile?['Email']:[]).join(' '),0,m.stato],{webOn:m.web}); relink();
+    askOff(true); F.q=''; Q=[]; $('#q').value=''; B.classList.remove('q-has'); SEL=null; buildList();
+    openDetail(p.i); const row=$(`#rows [data-open="${p.i}"]`); if(row) row.scrollIntoView({block:'center'}); toast(`Benvenuto in archivio · N° ${p.n}`); return; }
+  try{ let t=CONF.token, u=null;
+    if(!t){ const v=await sb('/auth/v1/verify',{method:'POST',body:{type:'email',token_hash:CONF.hash}}); t=v.access_token; u=v.user; }
+    if(!u) u=await sb('/auth/v1/user',{token:t});
+    const m=u.user_metadata||{}, S=(v,n)=>String(v||'').slice(0,n);
+    try{ await sb('/rest/v1/persone',{method:'POST',token:t,prefer:'return=minimal',body:{nome:S(m.nome,60),citta:S(m.citta,40),stato:m.stato==='via'?'via':'resta',descrizione:S(m.descrizione,400),link:S(m.link,160),email_visibile:m.email_visibile===true}}); }
+    catch(x){ if(x.status!==409) throw x; }   /* 409: la scheda c'è già */
+    const me=await sb('/rest/v1/persone?select=approvata&id=eq.'+encodeURIComponent(u.id),{token:t});
+    history.replaceState(null,'',location.pathname); CONF=null;
+    if(me&&me[0]&&me[0].approvata){ location.reload(); return; }
+    panel('Aggiungiti · fatto','Email confermata','La tua scheda è arrivata. Entra in archivio appena la leggiamo.'+(CHI.mail?` Per correggerla o toglierla scrivi a ${esc(CHI.mail)}.`:''));
+  }catch(x){ confBad(); } }
+
+/* informativa: testo breve, una bozza da far rileggere a chi lo fa di mestiere */
+const PRIV=[
+ ['Chi tratta i dati',`${esc(CHI.nome)||'[da completare · chi risponde dei dati]'}. Per ogni richiesta scrivi a ${esc(CHI.mail)||'[da completare · email di contatto]'}.`],
+ ['Quali dati','Quelli che scrivi nel modulo: nome, luogo, se resti o sei via, descrizione, link, email. Il sito non usa cookie di profilazione né strumenti di tracciamento. I fornitori tecnici registrano l’indirizzo da cui ti colleghi, per la sicurezza del servizio.'],
+ ['Perché','Per pubblicare la tua scheda nell’archivio di Sentài e per verificare, con una mail di conferma, che la richiesta sia tua. La base è il tuo consenso, che puoi ritirare quando vuoi.'],
+ ['Cosa è pubblico','Nome, luogo, descrizione e link sono visibili a chiunque apra il sito. L’email resta riservata, a meno che tu scelga di mostrarla nella scheda. La usiamo solo per la conferma e per scriverti della tua scheda.'],
+ ['Dove stanno','In un database Supabase, su server nell’Unione Europea. Il sito è servito da Netlify e le mail di conferma partono da un servizio di posta. Sono fornitori che lavorano per conto di Sentài. Alcuni hanno sede negli Stati Uniti: in quel caso il trasferimento avviene con le garanzie previste dal regolamento europeo.'],
+ ['Per quanto','Finché la scheda resta in archivio. Le richieste mai confermate vengono cancellate dopo trenta giorni.'],
+ ['I tuoi diritti','Puoi chiedere in ogni momento di vedere, correggere o cancellare i tuoi dati, e ritirare il consenso, scrivendo all’indirizzo qui sopra. Puoi anche presentare reclamo al Garante per la protezione dei dati personali.'],
+ ['Età','L’archivio è per persone maggiorenni.']
+];
+$('#prvB').innerHTML=PRIV.map(([h,t])=>`<h3>${h}</h3><p>${t}</p>`).join('')+'<p class="prv-v">Versione del 25 dicembre 2026</p>';
+
+/* anteprima telefono: la stessa pagina dentro una cornice 390 × 844 */
+const phf=$('#phf');
+function tell(m){ if(PHONE&&phf.contentWindow) phf.contentWindow.postMessage(m,'*'); }
+function fitPhone(){ const s=Math.min(1,(innerHeight-82)/868,(innerWidth-20)/414), w=$('.ph-wrap'); w.style.transform=`scale(${s})`; w.style.margin=`${-868*(1-s)/2}px ${-414*(1-s)/2}px`; }
+function setPhone(on){ if(EMBED) return; PHONE=on; B.classList.toggle('phone',on); $('#btPhone').classList.toggle('on',on);
+  if(on){ Sfx.padOff(); closeDetail(); phf.src=location.pathname+`?embed=1&pal=${THEME.k}&view=${VIEW}&pay=${PAYI}&chair=${CHAIR}${B.classList.contains('show-tags')?'&tags=1':''}${Sfx.on?'&snd=1':''}`; fitPhone(); }
+  else { phf.src='about:blank'; if(VIEW==='home') enterHome(); requestAnimationFrame(gResize); } }
+addEventListener('message',e=>{ const m=e.data||{}; if(m.t==='pal'){ if(PALS.some(p=>p.k===m.v)&&m.v!==THEME.k) setPal(m.v); } else if(m.t==='tags') B.classList.toggle('show-tags',!!m.v); else if(m.t==='snd') setSound(!!m.v); else if(m.t==='ask') askDemo(+m.v||0); else if(m.t==='chair'){ setChair(m.v); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } else if(m.t==='pay'){ setPay(+m.v||0); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } });
+addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA/.test(e.target.tagName)){ if(e.key==='Escape') e.target.blur(); return; }
+  /* in home basta cominciare a scrivere: la prima lettera porta nel campo */
+  if(VIEW==='home'&&!PHONE&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^[a-zà-ÿ]$/i.test(e.key)){ const f=$('.hq-i',stage); if(f){ f.focus(); return; } }
+  if(e.key==='Escape'){ setMenu(false); closeDetail(); } });
+let wasNar=NAR();
+addEventListener('resize',()=>{ if(NAR()!==wasNar){ wasNar=NAR(); buildHome(); setHints(); if(VIEW==='home') enterHome(); } measure(); gResize(); if(PHONE) fitPhone(); });
+
+fillLogos(); buildList(); setHints(); initDir();
+if(PALS.some(p=>p.k===QS.get('pal'))) setPal(QS.get('pal')); else if(!PROTO) setPal('s26l');
+if(QS.has('tags')) B.classList.add('show-tags');
+if(QS.has('snd')) setSound(true,true);
+if(QS.has('pay')) setPay(+QS.get('pay')||0);
+setChair(QS.get('chair')||(PROTO?null:'duef'));
+go(['home','list','graph','split','info','privacy'].includes(QS.get('view'))?QS.get('view'):'home'); requestAnimationFrame(frame);
+if(LIVE) loadPeople();
+{ const c=QS.get('conferma'), hp=new URLSearchParams(location.hash.slice(1));   /* si torna dal link nella mail */
+  if(c&&(LIVE||(PROTO&&c==='sim'))) confAsk(c); else if(LIVE&&hp.get('access_token')) confAsk(null,hp.get('access_token')); else if(LIVE&&hp.get('error_description')) confBad(); }
+if(location.hash==='#telefono') setPhone(true);
+</script>
+</body>
+</html>

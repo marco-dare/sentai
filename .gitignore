@@ -1,0 +1,12 @@
+# font Systemia di prova: licenza di sola valutazione, restano sul Mac
+fonts/
+
+# quello che Netlify costruisce
+dist/
+.netlify/
+
+# vecchie esportazioni e file di sistema
+*.zip
+.DS_Store
+__pycache__/
+.claude/settings.local.json

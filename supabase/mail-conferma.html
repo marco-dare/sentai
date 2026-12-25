@@ -1,0 +1,14 @@
+<!--
+  Sentài · la mail di conferma.
+  Va incollata in Supabase → Authentication → Emails, in DUE modelli: «Confirm sign up» e «Magic link»
+  (il primo parte per un'email nuova, il secondo per una già confermata). Oggetto: Conferma la tua scheda su Sentài
+
+  Il link porta sul sito, non direttamente a Supabase: la conferma avviene lì, con un clic della persona.
+  Così i servizi di posta che aprono i link per controllarli non consumano il codice.
+  {{ .RedirectTo }} è l'indirizzo del sito da cui è partita la richiesta: deve stare tra i Redirect URLs del progetto.
+-->
+<p>Ciao,</p>
+<p>qualcuno, speriamo tu, ha chiesto di entrare nell'archivio di Sentài con questo indirizzo.</p>
+<p><a href="{{ .RedirectTo }}?conferma={{ .TokenHash }}">Conferma e manda la tua scheda</a></p>
+<p>Il link vale un'ora e funziona una volta sola. Se non sei stato tu, lascia perdere questa mail: senza conferma non succede niente.</p>
+<p>Sentài</p>
