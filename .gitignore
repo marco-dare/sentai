@@ -1,9 +1,9 @@
 # font Systemia di prova: licenza di sola valutazione, restano sul Mac
 fonts/
 
-# quello che Netlify costruisce
-dist/
-.netlify/
+# registro interno della privacy: non deve entrare nell'archivio da cui GitHub Pages pubblica.
+# Un file escluso non ha copia su GitHub: ne va tenuta una altrove
+PRIVACY.md
 
 # vecchie esportazioni e file di sistema
 *.zip

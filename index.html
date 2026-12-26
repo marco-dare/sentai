@@ -3,8 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Il sito sta su GitHub Pages, che non permette di mandare intestazioni di sicurezza: le regole stanno qui dentro.
+     La pagina carica solo file suoi e parla solo con il database (lo stesso indirizzo scritto in SB, più sotto: se cambia lì, cambia qui). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cvhdhqjcsxaplzylhdww.supabase.co; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Sentài</title>
 <meta name="description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso, è aperto a chiunque.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="it_IT">
+<meta property="og:title" content="Sentài">
+<meta property="og:description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso, è aperto a chiunque.">
+<meta name="twitter:card" content="summary">
+<!-- icona provvisoria: una sedia a fili, disegnata qui dentro per non dipendere da un altro file -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3EADB'/%3E%3Cpath d='M10 5v22M10 17h12v10' fill='none' stroke='%2318327C' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /* ─────────────────────────────────────────────────────────────
    SENTÀI · prototipo
@@ -191,7 +202,12 @@ body.asking .empty{visibility:hidden}
 .prv{max-width:620px;margin:0 auto;padding:44px var(--pad) 150px;user-select:text;-webkit-user-select:text}
 .prv h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:400;color:var(--mute);margin:26px 0 6px}
 .prv p{font-size:17px;line-height:1.4;text-wrap:pretty}
-.prv p a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.prv p + p,.prv ul + p{margin-top:.7em}
+.prv ul{list-style:none;margin-top:.5em}
+.prv li{font-size:17px;line-height:1.4;text-wrap:pretty;padding-left:1.1em;text-indent:-1.1em}
+.prv li + li{margin-top:.35em}
+.prv li::before{content:'– '}
+.prv p a,.prv li a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .prv .prv-v{margin-top:34px;font-size:12px;color:var(--mute)}
 
 /* ── AGGIUNGITI · dentro la scheda, con la stessa forma della scheda di una persona ── */
@@ -235,14 +251,19 @@ body.has-detail[data-view=list] #list,body.has-detail[data-view=graph] #graph{ri
 .d-src a:hover{color:var(--accent)}
 .ad-web{display:flex;justify-content:space-between;align-items:baseline;gap:18px;margin-top:16px}
 .ad-note{margin-top:5px;font-size:12px;opacity:.6;max-width:30em}
+/* dopo la conferma dell'email il modulo torna compilato: una riga dice cosa fare, e l'email non si cambia più */
+.ad-rev{margin-top:12px;font-size:13px;line-height:1.35;max-width:30em}
+.ad input[readonly]{opacity:.7;cursor:default}
 /* modulo: la spunta del consenso, e i messaggi dopo l’invio */
 .ad-ok{display:flex;gap:10px;align-items:flex-start;margin-top:26px;font-size:13px;line-height:1.35;cursor:pointer}
 .ad .ad-ok input{flex:none;display:block;width:15px;height:15px;margin-top:1px;padding:0;border:1px solid currentColor;-webkit-appearance:none;appearance:none;cursor:pointer}
 .ad .ad-ok input:checked{background:currentColor;box-shadow:inset 0 0 0 3px var(--bg)}
 .ad-ok a{text-decoration:underline;text-underline-offset:3px}
+.ad-ok + .ad-ok{margin-top:10px}
 .ad-ok + .ad-go{margin-top:20px}
 .ad-msg .d-desc{margin:14px 0 0;max-width:24em}
-.ad-msg .ad-go{display:inline-block;cursor:pointer}
+.ad-msg .ad-go{display:inline-block;cursor:pointer;padding:0;text-align:left}
+.ad-msg .d-name{outline:0}
 .ad-msg .ad-note{margin-top:14px}
 .d-links a{display:flex;justify-content:space-between;height:33px;align-items:center;border-top:1px solid var(--rule)}
 .d-links a:last-child{border-bottom:1px solid var(--rule)}
@@ -276,6 +297,8 @@ body.embed{--bb:22px}
 /* online: niente barra del prototipo né anteprima telefono */
 body.pub #proto,body.pub #phone{display:none!important}
 body.pub{--bb:26px}
+/* fuori dal prototipo la barra e l'anteprima non esistono, nemmeno prima che lo script sia partito */
+html:not(.proto) #proto,html:not(.proto) #phone{display:none!important}
 
 /* ── TELEFONO ── */
 @media (max-width:640px){
@@ -342,9 +365,13 @@ body.pub{--bb:26px}
 /* Sul Mac (localhost) questa pagina è il prototipo: font Systemia di prova, persone inventate, barra dei comandi in basso.
    Online non carica niente di tutto questo: la licenza di prova del font non permette siti pubblici, e le persone sono vere.
    Quando ci sarà la licenza: mettere i file del font in assets e riportare le due regole @font-face nel foglio di stile qui sopra.
-   Per vedere sul Mac la pagina com’è online: aggiungere ?pub all’indirizzo */
-window.PROTO_ON=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&!/[?&]pub(=|&|$)/.test(location.search);
-if(window.PROTO_ON){ document.title='Sentài · prototipo'; document.write('<style>@font-face{font-family:"Systemia";src:url("fonts/SystemiaVFTest-Sans.ttf") format("truetype");font-weight:100 900;font-stretch:100% 125%;font-display:block}@font-face{font-family:"Systemia Mono";src:url("fonts/SystemiaVFTest-Mono.ttf") format("truetype");font-weight:100 900;font-display:block}</style><script src="proto-data.js"><\/script>'); }
+   Per vedere sul Mac la pagina com’è online: aggiungere ?pub all’indirizzo. Anche il ritorno dal link di una mail vera
+   (?conferma=, #access_token) apre la pagina com’è online, altrimenti la prova dal Mac non si chiude */
+window.PROTO_ON=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&!/[?&](pub(=|&|$)|conferma=(?!sim(&|$)))/.test(location.search)&&!/^#(access_token|error)/.test(location.hash);
+/* nessun altro sito può mostrare questa pagina dentro una sua cornice: se succede, la pagina resta vuota.
+   L'anteprima telefono del prototipo è la pagina stessa, e passa */
+if(self!==top){ let mine=false; try{ mine=top.location.origin===location.origin; }catch(x){} if(!mine) document.documentElement.style.display='none'; }
+if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.title='Sentài · prototipo'; document.write('<style>@font-face{font-family:"Systemia";src:url("fonts/SystemiaVFTest-Sans.ttf") format("truetype");font-weight:100 900;font-stretch:100% 125%;font-display:block}@font-face{font-family:"Systemia Mono";src:url("fonts/SystemiaVFTest-Mono.ttf") format("truetype");font-weight:100 900;font-display:block}</style><script src="proto-data.js"><\/script>'); }
 </script>
 </head>
 <body data-dir="a" data-view="home">
@@ -412,7 +439,7 @@ if(window.PROTO_ON){ document.title='Sentài · prototipo'; document.write('<sty
 <div id="chair2" class="chair" data-k="off"><svg viewBox="-50 -72 100 144" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="c3"></span></div>
 <div id="hud"><div class="box"></div><div class="lab" id="hudlab">0.0° · 0 px</div></div>
 <aside id="detail"></aside>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <div id="phone"><div class="ph-wrap"><iframe id="phf" title="Anteprima telefono"></iframe></div></div>
 
 <div id="proto">
@@ -472,8 +499,9 @@ const DIRPAL={a:'s26l'}, CHAIRSIZE={a:30};
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const B=document.body, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a);
 const DIR='a'; /* una direzione sola: la A */
-let VIEW='home', SEL=null, HOV=null, THEME={}, F={q:''}, PHONE=false, LOADING=false;
-const AD={nome:'',citta:'',desc:'',link:'',st:'resta',web:false,email:'',em:false,ok:false}; /* bozza di chi si sta aggiungendo */
+let VIEW='home', SEL=null, HOV=null, THEME={}, F={q:''}, PHONE=false, LOADING=false, LOADERR=false;
+const NOLOAD='L’archivio non risponde in questo momento. Riprova tra poco.'; /* niente persone perché il database non risponde, non perché è vuoto */
+const AD={nome:'',citta:'',desc:'',link:'',st:'resta',web:false,email:'',em:false,ok:false,pub:false,inv:false}; /* bozza di chi si sta aggiungendo */
 const QS=new URLSearchParams(location.search), EMBED=QS.has('embed'), NAR=()=>innerWidth<640;
 if(EMBED) B.classList.add('embed');
 if(!PROTO) B.classList.add('pub');
@@ -517,7 +545,7 @@ function why(p){ for(const t of Q){ if(p.nh.includes(t.s)) continue; let i=p.nd.
     return (a>0?'... ':'')+d.slice(a,b).replace(/[.,]+$/,'')+(b<d.length?' ...':''); } return null; }
 function applyFilter(){ let n=0; P.forEach(p=>{ const m=match(p); n+=m; $$(`[data-open="${p.i}"].row`).forEach(e=>e.classList.toggle('off',!m));
     const ro=$(`#rows [data-open="${p.i}"] .ro`); if(ro){ const x=m&&Q.length&&!ASK.on?why(p):null; ro.textContent=x||p.sub; ro.classList.toggle('ex',!!x); } });
-  $('#cnt').textContent=n; $('#empty').style.display=n?'none':'block'; $('#empty').textContent=Q.length&&!ASK.on?'Nessuna corrispondenza diretta. Premi invio per chiedere.':P.length?'Nessuna persona trovata.':LOADING?'':'L’archivio è ancora vuoto. Comincia tu.'; G.aT=0; G.alpha=Math.max(G.alpha,.08); }
+  $('#cnt').textContent=n; $('#empty').style.display=n?'none':'block'; $('#empty').textContent=LOADERR&&!P.length?NOLOAD:Q.length&&!ASK.on?'Nessuna corrispondenza diretta. Premi invio per chiedere.':P.length?'Nessuna persona trovata.':LOADING?'':LOADERR?NOLOAD:'L’archivio è ancora vuoto. Comincia tu.'; G.aT=0; G.alpha=Math.max(G.alpha,.08); }
 $('#q').addEventListener('input',e=>{ askOff(!e.target.value.trim()); setQuery(e.target.value); });
 
 /* ══════════════ DOMANDE ══════════════
@@ -539,6 +567,7 @@ async function ask(){ const q=$('#q').value.trim(); if(q.length<2) return;
     const j=await res.json().catch(()=>null); if(res.ok&&j&&j.answer) r=j; else if(j&&j.error) err=j.error; }
   catch(e){ if(ctl.signal.aborted) return; }
   if(ASK.ctl!==ctl) return; ASK.ctl=null;
+  if(!r&&LOADERR&&!P.length) r={answer:NOLOAD,people:[]};   /* archivio non letto: non si risponde «nessuna scheda» */
   if(!r) r=recFind(q)||askLocal(q,err);
   const ids=(r.people||[]).map(n=>n-1).filter(i=>P[i]);
   ASK.on=true; ASK.set=ids.length?new Set(ids):null; ASK.hist.push({q,a:r.answer,people:r.people||[]}); if(ASK.hist.length>3) ASK.hist.shift();
@@ -996,35 +1025,43 @@ $('#sun').onclick=()=>setPal(THEME.k==='s26l'?'s26':'s26l');
 function setPay(i){ PAYI=((i%PAY.length)+PAY.length)%PAY.length; tell({t:'pay',v:PAYI}); PAYQ=true; buildHome(); if(VIEW==='home') enterHome(); PAYQ=false; }
 let toastT=0;
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600); }
-function setHints(){ $('.ghint').textContent=NAR()?'Tocca un nodo per aprire · Pizzica per zoomare':'Trascina un nodo · Scorri per zoomare · Clic per aprire'; }
+/* la riga sotto i nodi: come si usano, oppure perché non ce ne sono */
+function setHints(){ $('.ghint').textContent=P.length?(NAR()?'Tocca un nodo per aprire · Pizzica per zoomare':'Trascina un nodo · Scorri per zoomare · Clic per aprire'):LOADING?'':LOADERR?NOLOAD:'L’archivio è ancora vuoto. Comincia tu.'; }
 
 /* aggiungiti: si apre nella scheda, accanto alla lista. Mentre scrivi, l'ultima riga della lista prende il tuo nome.
    Nel prototipo la persona entra solo in memoria, fino al ricaricamento. Online passa dalla conferma via email: vedi SITO VERO */
 const clean=t=>t.replace(/[<>&"`$\\]/g,'').replace(/\s+/g,' ').trim();
-const fld=n=>$('#addForm').elements[n], ADK=['nome','citta','desc','link','email'];
+/* le tre spunte in fondo al modulo. ok: ha 18 anni e ha letto l'informativa. pub: consenso a pubblicare la scheda.
+   inv: consenso a ricevere gli inviti, facoltativo. Nessuna parte già messa: il consenso deve essere un gesto di chi scrive */
+const fld=n=>$('#addForm').elements[n], ADK=['nome','citta','desc','link','email'], ADC=['ok','pub','inv'];
 function setWeb(v){ AD.web=!!v; $$('.ad-seg [data-web]').forEach(a=>a.classList.toggle('on',(a.dataset.web==='1')===AD.web)); }
 function setSt(v){ AD.st=v; $$('.ad-seg [data-st]').forEach(a=>a.classList.toggle('on',a.dataset.st===v)); }
-function openAdd(){ if(SEL==='add') return; if(!ARCH.includes(VIEW)) go('arch'); SEL='add'; $$('.sel').forEach(e=>e.classList.remove('sel'));
+function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); return; }   /* conferma in sospeso: prima quella */
+  if(!ARCH.includes(VIEW)) go('arch'); SEL='add'; $$('.sel').forEach(e=>e.classList.remove('sel'));
+  const rev=!!(CONF&&CONF.rev);   /* email già confermata: il modulo torna compilato, da controllare e mandare (vedi confReview) */
   D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
   D.innerHTML=`${XBT}<form class="ad" id="addForm" novalidate autocomplete="off">
-   <div class="d-n">N° ${String(P.length+1).padStart(3,'0')} · Aggiungiti</div>
+   <div class="d-n">N° ${String(P.length+1).padStart(3,'0')} · ${rev?'Controlla e manda':'Aggiungiti'}</div>
+   ${rev?'<p class="ad-rev">Email confermata. Controlla la scheda, correggi quello che vuoi, scegli se mostrare l’email, metti le spunte e mandala.</p>':''}
    <input class="d-name" name="nome" maxlength="60" placeholder="Il tuo nome">
    <div class="ad-meta"><input name="citta" maxlength="40" placeholder="Dove sei ora"><span class="ad-seg"><a data-st="resta" class="st st-r">Resto</a><a data-st="via" class="st st-v">Sono via</a></span></div>
    <div class="d-h">Su di te</div><textarea class="d-desc" name="desc" rows="5" maxlength="400"></textarea>
    ${PROTO?`<div class="ad-web"><span>Ricerca online</span><span class="ad-seg"><a data-web="0">No</a><a data-web="1">Sì</a></span></div>
    <p class="ad-note">Aggiunge un secondo paragrafo sulle cose recenti che trova su di te. Lo rivedi prima che esca.</p>`:''}
    <div class="d-h">Link</div><input name="link" maxlength="160" placeholder="instagram.com/tu, iltuosito.it">
-   <div class="d-h">Email</div><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="per confermare che sei tu">
+   <div class="d-h">Email</div><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="per confermare che sei tu"${rev?' readonly aria-label="Email confermata, non si può cambiare"':''}>
    <div class="ad-web"><span>Email visibile nella scheda</span><span class="ad-seg"><a data-em="0">No</a><a data-em="1">Sì</a></span></div>
    <div class="d-h">Vicino a</div><div class="d-near ad-near" id="adNear"></div>
    <div class="d-h d-th">Tag</div><div class="d-tags" id="adTags"></div>
-   <label class="ad-ok"><input type="checkbox" name="ok"><span>Ho letto l’<a href="${privUrl()}" target="_blank" rel="noopener">informativa sulla privacy</a> e voglio che la mia scheda sia pubblica</span></label>
+   <label class="ad-ok"><input type="checkbox" name="ok"><span>Ho almeno 18 anni e ho letto l’<a href="${privUrl()}" target="_blank" rel="noopener">informativa sulla privacy</a></span></label>
+   <label class="ad-ok"><input type="checkbox" name="pub"><span>Acconsento a pubblicare la mia scheda nell’archivio, visibile a chiunque</span></label>
+   <label class="ad-ok"><input type="checkbox" name="inv"><span>Voglio ricevere per email gli inviti ai prossimi incontri di Sentài. Facoltativo</span></label>
    <button type="submit" class="ad-go">Entra in archivio »</button></form>`;
-  ADK.forEach(k=>fld(k).value=AD[k]); setSt(AD.st); setWeb(AD.web); setEm(AD.em); fld('ok').checked=AD.ok;
+  ADK.forEach(k=>fld(k).value=AD[k]); setSt(AD.st); setWeb(AD.web); setEm(AD.em); ADC.forEach(k=>fld(k).checked=AD[k]);
   D.scrollTop=0; B.classList.add('has-detail','adding'); adPreview();
   $$('.ghost').forEach(e=>{ e.classList.add('sel'); e.scrollIntoView({block:'center',inline:'center'}); });
   if(!NAR()) setTimeout(()=>{ if(SEL==='add') fld('nome').focus({preventScroll:true}); },420); }
-function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); AD.ok=fld('ok').checked;
+function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); ADC.forEach(k=>AD[k]=fld(k).checked);
   const tags=tagsFrom(AD.desc);
   const near=P.map(o=>[o.tags.filter(x=>tags.includes(x)).length,o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1].name);
   $('#adNear').innerHTML=near.length?near.map(n=>`<span>${n}</span>`).join(''):'<i>Scrivi qualcosa su di te, ti diciamo a chi sarai vicino</i>';
@@ -1038,17 +1075,25 @@ D.addEventListener('submit',e=>{ e.preventDefault(); if(SEL==='add') adSend(); }
 
 /* ══════════════ SITO VERO ══════════════
    Le persone stanno in un database Supabase (tabella persone, vedi supabase/schema.sql). Chiunque le legge, ma solo quelle approvate.
-   Per aggiungersi serve confermare la propria email: si lascia l'indirizzo, arriva un link, si torna qui e si conferma con un clic.
-   Solo allora la scheda viene salvata, e compare in archivio quando viene approvata. L'email resta riservata, a meno che la persona
+   Per aggiungersi serve confermare la propria email: si lascia l'indirizzo, arriva un link, si torna qui, si conferma con un clic,
+   si ricontrolla la scheda e la si manda. Solo allora la scheda viene salvata, e compare in archivio quando viene approvata. L'email resta riservata, a meno che la persona
    scelga di mostrarla. SB.key è la chiave pubblica del progetto («publishable» o «anon»), fatta per stare in una pagina.
    Quella segreta qui non va mai. Con SB vuoto il sito è online ma le iscrizioni sono chiuse */
 const SB={url:'https://cvhdhqjcsxaplzylhdww.supabase.co',key:'sb_publishable_0Ugc2v98MYUW3BIWI_VtQw_okLjWzk0'};
 const LIVE=!PROTO&&!!(SB.url&&SB.key);
-/* chi risponde dei dati, per l'informativa e per i messaggi */
-const CHI={nome:'Sentài',mail:'info@marcodare.com'};
+/* chi risponde dei dati, per l'informativa e per i messaggi. titolare è il titolare del trattamento: una persona con nome e cognome
+   (o un ente), perché «Sentài» da solo per la legge non è nessuno. mail è l'indirizzo per ogni richiesta sui dati */
+const CHI={nome:'Sentài',titolare:'Marco Da Re',mail:'info@marcodare.com'};
+/* la versione dell'informativa (anno-mese-giorno). Viaggia con ogni iscrizione e resta nel database accanto al consenso:
+   va cambiata ogni volta che cambia il testo in PRIV. La stessa data sta in carica.html */
+const PRIV_V='2026-12-25';
 async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
-  const r=await fetch(SB.url+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}); let j=null; try{ j=await r.json(); }catch(x){}
-  if(!r.ok){ const er=new Error((j&&(j.msg||j.message||j.error_description))||('HTTP '+r.status)); er.status=r.status; throw er; } return j; }
+  /* tempo massimo (o.wait, di norma 15 secondi): una richiesta rimasta appesa finisce come un errore di rete, e si può riprovare */
+  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),o.wait||15000); let r, j=null;
+  try{ r=await fetch(SB.url+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined,signal:ac.signal});
+    try{ j=await r.json(); }catch(x){ if(ac.signal.aborted) throw x; } }
+  finally{ clearTimeout(tm); }
+  if(!r.ok){ const er=new Error((j&&(j.msg||j.message||j.error_description))||('HTTP '+r.status)); er.status=r.status; er.code=String((j&&(j.error_code||j.code))||''); throw er; } return j; }
 const EMRX=/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* i link scritti a mano diventano indirizzi veri: solo http e https, al massimo quattro. Una chiocciola davanti è un profilo Instagram */
@@ -1065,77 +1110,184 @@ function relink(){ G.l=LINKS.map(([a,b,w])=>({s:G.n[a],t:G.n[b],w,a:0})); G.n.fo
 function rowIn(x){ const name=clean(x.nome||''); if(name.length<2) return;
   const desc=clean(x.descrizione||''), U=urls(x.link||''), mail=EMRX.test(x.email_pubblica||'')?esc(x.email_pubblica):'';
   addP([name,'',clean(x.citta||''),new Date(x.creata||Date.now()).getFullYear()||new Date().getFullYear(),tagsFrom(desc).join(' '),desc,U.map(u=>u.l).concat(mail?['Email']:[]).join(' '),0,x.stato==='via'?'via':'resta'],{urls:U,mail}); }
-async function loadPeople(){ LOADING=true; applyFilter();
+async function loadPeople(){ LOADING=true; LOADERR=false; applyFilter(); setHints();
   try{ const rows=await sb('/rest/v1/persone?select=nome,citta,stato,descrizione,link,email_pubblica,creata&order=n.asc'); rows.forEach(rowIn); relink(); }
-  catch(x){ toast('L’archivio non risponde. Riprova tra poco'); }
-  LOADING=false; buildList(); if(VIEW==='graph'||VIEW==='split') gBloom(); }
+  catch(x){ LOADERR=true; toast('L’archivio non risponde. Riprova tra poco'); }   /* niente persone perché non risponde, non perché è vuoto */
+  LOADING=false; buildList(); setHints(); if(VIEW==='graph'||VIEW==='split') gBloom(); }
 
 function setEm(v){ AD.em=!!v; $$('.ad-seg [data-em]').forEach(a=>a.classList.toggle('on',(a.dataset.em==='1')===AD.em)); }
-const privUrl=()=>'?view=privacy&pal='+THEME.k+(QS.has('pub')?'&pub':'');
+/* l'indirizzo di questa pagina, senza codici: è dove torna il link della mail, e dove si resta a conferma finita.
+   Sul Mac, in modalità pubblica, tiene ?pub. HERE è sempre la cartella del sito con la barra in fondo (https://sentai.it/ oppure,
+   su GitHub Pages prima del dominio, https://nome.github.io/cartella/): in Supabase, tra i Redirect URLs, deve esserci scritto uguale,
+   barra compresa, altrimenti il link della mail porta al Site URL */
+const LOCALPUB=!PROTO&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const HERE=location.origin+location.pathname.replace(/[^\/]*$/,''), BACK=location.pathname+(LOCALPUB?'?pub':'');
+const privUrl=()=>'?view=privacy&pal='+THEME.k+(LOCALPUB?'&pub':'');
 /* un messaggio al posto del modulo, nella stessa scheda */
 function panel(n,t,x,more){ SEL='msg'; B.classList.remove('adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
   D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
-  D.innerHTML=`${XBT}<div class="ad ad-msg"><div class="d-n">${n}</div><h2 class="d-name">${t}</h2><p class="d-desc">${x}</p>${more||''}</div>`;
-  D.scrollTop=0; B.classList.add('has-detail'); }
+  D.innerHTML=`${XBT}<div class="ad ad-msg"><div class="d-n">${n}</div><h2 class="d-name" tabindex="-1">${t}</h2><p class="d-desc">${x}</p>${more||''}</div>`;
+  D.scrollTop=0; B.classList.add('has-detail'); $('.d-name',D).focus({preventScroll:true}); }   /* il titolo prende il fuoco: chi usa la tastiera o un lettore di schermo sa che il pannello è cambiato */
 let SENDING=false, CONF=null, SIM=null;
-function adReset(){ Object.assign(AD,{nome:'',citta:'',desc:'',link:'',st:'resta',web:false,email:'',em:false,ok:false}); }
-async function adSend(){ adPreview(); const name=clean(AD.nome), email=AD.email.trim();
-  if(name.length<2){ toast('Scrivi almeno il tuo nome'); fld('nome').focus(); return; }
-  if(!EMRX.test(email)){ toast('Scrivi la tua email, serve per la conferma'); fld('email').focus(); return; }
-  if(!AD.ok){ toast('Manca la spunta sull’informativa'); return; }
-  const data={nome:name,citta:clean(AD.citta),stato:AD.st,descrizione:clean(AD.desc),link:AD.link.trim().slice(0,160),email_visibile:AD.em};
-  if(PROTO){ SIM=Object.assign({web:AD.web},data); adReset(); adSent(email); return; }
+function adReset(){ Object.assign(AD,{nome:'',citta:'',desc:'',link:'',st:'resta',web:false,email:'',em:false,ok:false,pub:false,inv:false}); }
+/* i rifiuti di Supabase alla richiesta della mail, detti per quello che sono */
+function sendErr(x){ if(!x.status) return 'Non riusciamo a collegarci. Controlla la rete e riprova';
+  /* tre limiti diversi con lo stesso stato: una mail al minuto per indirizzo, il tetto orario delle mail, le troppe richieste dalla stessa rete */
+  if(x.status===429) return /seconds/i.test(String(x.message||''))?'Hai appena chiesto una mail a questo indirizzo. Aspetta un minuto':x.code==='over_email_send_rate_limit'?'Abbiamo mandato troppe mail in poco tempo. Riprova più tardi':'Troppe richieste. Riprova tra qualche minuto';
+  if(x.code==='email_address_invalid'||x.code==='validation_failed') return 'Questo indirizzo non sembra valido';
+  if(x.code==='email_address_not_authorized') return 'Per ora non riusciamo a scrivere a questo indirizzo';
+  if(x.code==='signup_disabled') return 'Le iscrizioni sono chiuse in questo momento';
+  return 'Non siamo riusciti a scriverti. Riprova'; }
+async function adSend(){ adPreview(); const name=clean(AD.nome), email=AD.email.trim(), rev=!!(CONF&&CONF.rev);
+  if([...name].length<2){ toast('Scrivi almeno il tuo nome'); fld('nome').focus(); return; }   /* contati come li conta il database: una faccina da sola è un carattere */
+  if(!rev&&!EMRX.test(email)){ toast('Scrivi la tua email, serve per la conferma'); fld('email').focus(); return; }
+  if(!AD.ok){ toast('Manca la spunta su età e informativa'); fld('ok').focus(); return; }
+  if(!AD.pub){ toast('Manca il consenso a pubblicare la scheda'); fld('pub').focus(); return; }
+  const data={nome:name,citta:clean(AD.citta),stato:AD.st,descrizione:clean(AD.desc),link:AD.link.trim().slice(0,160),email_visibile:AD.em,inviti:AD.inv,informativa:PRIV_V};
+  if(rev){ confSave(data); return; }   /* email già confermata: la scheda si salva adesso, senza un'altra mail */
+  if(PROTO){ SIM=Object.assign({web:AD.web,email},data); adReset(); adSent(email); return; }
   if(!LIVE){ toast('Le iscrizioni aprono a breve'); return; }
-  if(SENDING) return; SENDING=true; const bt=$('.ad-go',D), was=bt.textContent; bt.textContent='Un momento ...';
-  try{ await sb('/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+'/'),{method:'POST',body:{email,create_user:true,data}}); adReset(); adSent(email); }
-  catch(x){ bt.textContent=was; toast(x.status===429?'Troppe richieste. Riprova tra un minuto':'Non siamo riusciti a scriverti. Riprova'); }
+  if(SENDING){ toast('Un momento, la stiamo mandando'); return; } SENDING=true; const bt=$('.ad-go',D), was=bt.textContent; bt.textContent='Un momento ...';
+  try{ await sb('/auth/v1/otp?redirect_to='+encodeURIComponent(HERE),{method:'POST',wait:45000,
+      /* con la prima richiesta partono solo i testi: «email visibile» e inviti si scelgono al secondo passo, quindi qui non servono */
+      body:{email,create_user:true,data:{nome:data.nome,citta:data.citta,stato:data.stato,descrizione:data.descrizione,link:data.link,informativa:data.informativa}}}); adReset(); adSent(email); }
+  catch(x){ console.error('Sentài · mail:',x.status||'rete',x.code||''); const b=$('#addForm .ad-go',D); if(b) b.textContent=was; toast(sendErr(x)); }
   SENDING=false; }
-function adSent(email){ panel('Aggiungiti · conferma','Guarda la posta',`Ti abbiamo scritto a ${esc(email)}. Apri il link nella mail per confermare che sei tu. La scheda entra in archivio dopo la conferma e una nostra lettura.`,
-  '<p class="ad-note">Il link vale un’ora. Se la mail non arriva guarda nello spam, oppure riprova tra un minuto.</p>'+(PROTO?'<a class="ad-go" data-sim>Nel prototipo · fai finta di aprire il link »</a>':'')); }
-/* il ritorno dal link nella mail. La conferma parte con un clic e non da sola: certi servizi di posta aprono i link per controllarli,
-   e brucerebbero il codice, che vale una volta sola */
-function confAsk(hash,token){ CONF={hash,token,busy:false}; if(!ARCH.includes(VIEW)) go('arch');
-  panel('Aggiungiti · conferma','Conferma la tua email','Con un clic la tua scheda arriva a Sentài.','<a class="ad-go" data-conf>Conferma »</a>'); }
-function confBad(){ CONF=null; history.replaceState(null,'',location.pathname+(QS.has('pub')?'?pub':''));
-  panel('Aggiungiti','Link scaduto','Il link è scaduto oppure è già stato usato. Riapri il modulo e rimanda la richiesta con la stessa email.','<a class="ad-go" data-add>Riapri il modulo »</a>'); }
+function adSent(email){ panel('Aggiungiti · conferma','Guarda la posta',`Ti abbiamo scritto a ${esc(email)}. Apri il link nella mail per confermare che sei tu: poi ricontrolli la scheda e la mandi. Entra in archivio dopo una nostra lettura.`,
+  '<p class="ad-note">Il link vale un’ora. Se la mail non arriva guarda nello spam. Se dopo qualche minuto non c’è, rimanda la richiesta.</p>'+(PROTO?'<button type="button" class="ad-go" data-sim>Nel prototipo · fai finta di aprire il link »</button>':'')); }
+/* il ritorno dal link nella mail, in due passi.
+   Uno: un clic conferma l'email. Parte con un clic e non da solo: certi servizi di posta aprono i link per controllarli,
+   e brucerebbero il codice, che vale una volta sola.
+   Due: la scheda torna nel modulo, già compilata, da controllare e mandare. Serve perché Supabase tiene i dati della PRIMA
+   richiesta fatta con quell'email: chi ha corretto e rimandato il modulo, o si è visto scrivere l'indirizzo da un altro,
+   qui vede che cosa sta per entrare in archivio e può cambiarlo. La scheda viene salvata solo a quel punto.
+   Il permesso ottenuto con la conferma (CONF.token, vale un'ora) resta solo in memoria: la pagina non salva niente sul dispositivo,
+   quindi se viene ricaricata a metà serve un'altra mail. A scheda salvata il permesso viene chiuso */
+function confAsk(hash,token){ CONF={hash,token:token||null,user:null,rev:false,busy:false};
+  if(token) history.replaceState(null,'',BACK);   /* il permesso non resta scritto nell'indirizzo */
+  confShow(); }
+/* il pannello della conferma in sospeso. Finché c'è, il «+» e la riga «Aggiungiti» riportano qui (vedi openAdd): chi lo chiude
+   non resta senza il pulsante, e a metà conferma non si apre un modulo vuoto. A email già confermata resta solo da riprendere la scheda */
+function confShow(){ if(!ARCH.includes(VIEW)) go('arch'); const ok=!!CONF.token, bt=`<button type="button" class="ad-go" data-conf>${CONF.busy?'Un momento ...':ok?'Riprendi la scheda »':'Conferma »'}</button>`;
+  if(ok) panel('Aggiungiti · conferma','Email confermata','Manca l’ultimo passo: riprendi la scheda, controllala e mandala.',bt);
+  else panel('Aggiungiti · conferma','Conferma la tua email','Con un clic confermi che sei tu. Poi controlli la scheda e la mandi.',bt); }
+function confBad(){ CONF=null; history.replaceState(null,'',BACK);
+  panel('Aggiungiti','Link scaduto','Questo link non vale più: è scaduto, è già stato usato, oppure dopo ne hai chiesto un altro e vale solo l’ultimo. Se avevi già visto «Scheda arrivata» o «Hai già una scheda», è tutto a posto. Altrimenti riapri il modulo e rimanda la richiesta con la stessa email: se la scheda c’era già, te lo diciamo.','<button type="button" class="ad-go" data-add>Riapri il modulo »</button>'); }
+/* non era il link: non rispondeva la rete o il database. Si riprova con lo stesso clic, di solito senza un'altra mail
+   (serve solo se la conferma era arrivata a Supabase e la risposta si è persa: il codice vale una volta) */
+function confWait(x){ console.error('Sentài · conferma:',(x&&x.status)||'rete',(x&&x.code)||''); if(CONF) CONF.busy=false;
+  panel('Aggiungiti · conferma','Non riusciamo a collegarci','Riprova tra poco, senza chiudere né ricaricare la pagina. Di solito non serve un’altra mail.','<button type="button" class="ad-go" data-conf>Riprova »</button>'); }
 async function confGo(){ if(!CONF||CONF.busy) return; CONF.busy=true; const bt=$('[data-conf]',D); if(bt) bt.textContent='Un momento ...';
-  if(PROTO){ const m=SIM; SIM=null; CONF=null; if(!m){ confBad(); return; }
-    const p=addP([m.nome,'',m.citta||'Treviso',new Date().getFullYear(),tagsFrom(m.descrizione).join(' '),m.descrizione,urls(m.link).map(u=>u.l).concat(m.email_visibile?['Email']:[]).join(' '),0,m.stato],{webOn:m.web}); relink();
+  if(PROTO){ if(!SIM){ confBad(); return; } CONF.token='sim'; CONF.user={id:'sim',email:SIM.email,user_metadata:SIM}; confReview(); return; }
+  let at='link';
+  try{ if(!CONF.token){ const v=await sb('/auth/v1/verify',{method:'POST',wait:45000,body:{type:'email',token_hash:CONF.hash}}); CONF.token=v.access_token; CONF.user=v.user||null; history.replaceState(null,'',BACK); }
+    at='user'; if(!CONF.user) CONF.user=await sb('/auth/v1/user',{token:CONF.token});
+    at='read'; const me=await sb('/rest/v1/persone?select=approvata&id=eq.'+encodeURIComponent(CONF.user.id),{token:CONF.token});
+    if(me&&me[0]){ confEnd(true,!!me[0].approvata); return; }   /* con questa email una scheda c'è già: resta quella */
+    confReview();
+  }catch(x){ const s=x&&x.status;   /* «link scaduto» solo quando è vero: codice rifiutato, oppure permesso scaduto */
+    if(!CONF||s===401||(at!=='read'&&(s===400||s===403))) confBad(); else confWait(x); } }
+/* secondo passo: la scheda torna nel modulo con i testi di prima, da controllare. Le tre spunte e «Email visibile» tornano
+   vuote, non come erano nella prima richiesta: il consenso lo dà adesso, con un gesto suo, chi ha appena confermato l'email.
+   Una spunta già messa non vale come consenso, e la prima richiesta può averla scritta un altro o essere stata superata */
+function confReview(){ const u=CONF.user||{}, m=u.user_metadata||{}, S=(v,n)=>clean(String(v||'')).slice(0,n);
+  Object.assign(AD,{nome:S(m.nome,60),citta:S(m.citta,40),desc:S(m.descrizione,400),link:String(m.link||'').trim().slice(0,160),st:m.stato==='via'?'via':'resta',web:PROTO&&m.web===true,
+    email:String(u.email||''),em:false,ok:false,pub:false,inv:false});
+  CONF.rev=true; CONF.busy=false; SEL=null; openAdd(); }
+/* la scheda entra nel database con i valori che si vedono nel modulo */
+async function confSave(data){ if(!CONF) return; if(SENDING){ toast('Un momento, la stiamo mandando'); return; }
+  if(PROTO){ const web=AD.web; CONF=null; SIM=null; adReset();
+    const p=addP([data.nome,'',data.citta||'Treviso',new Date().getFullYear(),tagsFrom(data.descrizione).join(' '),data.descrizione,urls(data.link).map(u=>u.l).concat(data.email_visibile?['Email']:[]).join(' '),0,data.stato],{webOn:web}); relink();
     askOff(true); F.q=''; Q=[]; $('#q').value=''; B.classList.remove('q-has'); SEL=null; buildList();
     openDetail(p.i); const row=$(`#rows [data-open="${p.i}"]`); if(row) row.scrollIntoView({block:'center'}); toast(`Benvenuto in archivio · N° ${p.n}`); return; }
-  try{ let t=CONF.token, u=null;
-    if(!t){ const v=await sb('/auth/v1/verify',{method:'POST',body:{type:'email',token_hash:CONF.hash}}); t=v.access_token; u=v.user; }
-    if(!u) u=await sb('/auth/v1/user',{token:t});
-    const m=u.user_metadata||{}, S=(v,n)=>String(v||'').slice(0,n);
-    try{ await sb('/rest/v1/persone',{method:'POST',token:t,prefer:'return=minimal',body:{nome:S(m.nome,60),citta:S(m.citta,40),stato:m.stato==='via'?'via':'resta',descrizione:S(m.descrizione,400),link:S(m.link,160),email_visibile:m.email_visibile===true}}); }
-    catch(x){ if(x.status!==409) throw x; }   /* 409: la scheda c'è già */
-    const me=await sb('/rest/v1/persone?select=approvata&id=eq.'+encodeURIComponent(u.id),{token:t});
-    history.replaceState(null,'',location.pathname); CONF=null;
-    if(me&&me[0]&&me[0].approvata){ location.reload(); return; }
-    panel('Aggiungiti · fatto','Email confermata','La tua scheda è arrivata. Entra in archivio appena la leggiamo.'+(CHI.mail?` Per correggerla o toglierla scrivi a ${esc(CHI.mail)}.`:''));
-  }catch(x){ confBad(); } }
+  SENDING=true; const bt=$('.ad-go',D), was=bt.textContent; bt.textContent='Un momento ...';
+  try{ try{ await sb('/rest/v1/persone',{method:'POST',token:CONF.token,prefer:'return=minimal',body:data}); }
+    catch(x){ if(x.status!==409||x.code==='23503') throw x; }   /* 409: la riga c'è già, per esempio se la prima risposta si era persa */
+    SENDING=false; confEnd(false,false);
+  }catch(x){ SENDING=false; console.error('Sentài · scheda:',x.status||'rete',x.code||'',x.message||'');
+    /* è passata più di un'ora dalla conferma: il permesso è scaduto e la scheda non è entrata. Il modulo resta compilato (AD non si azzera)
+       e si riapre come modulo normale: serve un'altra mail, e dopo quella Supabase ripropone i testi della prima richiesta */
+    if(x.status===401){ CONF=null; panel('Aggiungiti','Scheda non salvata','È passata più di un’ora dalla conferma e la scheda non è stata salvata. Riapri il modulo e rimandalo: ti arriva un’altra mail. Dopo la conferma ricontrolla la scheda, perché torna com’era la prima volta.','<button type="button" class="ad-go" data-add>Riapri il modulo »</button>'); return; }
+    if(!x.status||x.status===429||x.status>=500){ const b=$('#addForm .ad-go',D); if(b) b.textContent=was; toast('Non riusciamo a collegarci. Riprova tra poco'); return; }
+    panel('Aggiungiti','Scheda non salvata','La tua email è confermata, ma non siamo riusciti a salvare la scheda.'+(CHI.mail?` Riprova, e se non va scrivi a ${esc(CHI.mail)}.`:' Riprova.'),'<button type="button" class="ad-go" data-add>Riprova »</button>'); } }
+/* fine. Il permesso ottenuto con la conferma viene chiuso: non serve più, e così non resta una sessione aperta */
+function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset();
+  if(t&&!PROTO) sb('/auth/v1/logout',{method:'POST',token:t}).catch(()=>{});
+  const fix=CHI.mail?` Per correggerla o toglierla scrivi a ${esc(CHI.mail)}.`:'';
+  if(already) panel('Aggiungiti','Hai già una scheda',(approved?'Con questa email c’è già una scheda in archivio, e resta quella.':'Con questa email è già arrivata una scheda, e resta quella. Entra in archivio appena la leggiamo.')+fix);
+  else panel('Aggiungiti · fatto','Scheda arrivata','La tua scheda è arrivata. Entra in archivio appena la leggiamo.'+fix); }
 
-/* informativa: testo breve, una bozza da far rileggere a chi lo fa di mestiere */
+/* ══════════════ PRIVACY ══════════════
+   L'informativa per chi visita, per chi si aggiunge e per chi manda un'immagine da carica.html: articoli 13 e 14 del GDPR
+   (Regolamento UE 2016/679) e Codice privacy italiano (d.lgs. 196/2003). Vale anche come informativa sui cookie: il sito non ne usa.
+   Il testo descrive quello che il sito fa davvero, e vale finché resta vero. Va aggiornato, cambiando anche PRIV_V, quando cambia
+   un fornitore (database, hosting, posta), un dato raccolto, un uso dei dati o un tempo di conservazione, e quando si accende
+   qualcosa che oggi online è spento: la domanda al modello, la ricerca sul web, statistiche, immagini pubblicate.
+   Chi fa cosa dietro le quinte (registro, fornitori, richieste delle persone) sta in PRIVACY.md.
+   È scritta con cura ma non è il parere di un avvocato: prima di aprire le iscrizioni va fatta rileggere a chi lo fa di mestiere. */
+const ML=`<a href="mailto:${esc(CHI.mail)}">${esc(CHI.mail)}</a>`;
 const PRIV=[
- ['Chi tratta i dati',`Dei dati rispondiamo noi di ${esc(CHI.nome)}. Per ogni richiesta scrivi a <a href="mailto:${esc(CHI.mail)}">${esc(CHI.mail)}</a>.`],
- ['Quali dati','Quelli che scrivi nel modulo: nome, luogo, se resti o sei via, descrizione, link, email. Il sito non usa cookie di profilazione né strumenti di tracciamento. I fornitori tecnici registrano l’indirizzo da cui ti colleghi, per la sicurezza del servizio.'],
- ['Perché','Per pubblicare la tua scheda nell’archivio di Sentài e per verificare, con una mail di conferma, che la richiesta sia tua. La base è il tuo consenso, che puoi ritirare quando vuoi.'],
- ['Cosa è pubblico','Nome, luogo, descrizione e link sono visibili a chiunque apra il sito. L’email resta riservata, a meno che tu scelga di mostrarla nella scheda. La usiamo solo per la conferma e per scriverti della tua scheda.'],
- ['Dove stanno','In un database Supabase, su server nell’Unione Europea. Il sito è servito da Netlify e le mail di conferma partono da un servizio di posta. Sono fornitori che lavorano per conto di Sentài. Alcuni hanno sede negli Stati Uniti: in quel caso il trasferimento avviene con le garanzie previste dal regolamento europeo.'],
- ['Per quanto','Finché la scheda resta in archivio. Le richieste mai confermate vengono cancellate dopo trenta giorni.'],
- ['I tuoi diritti','Puoi chiedere in ogni momento di vedere, correggere o cancellare i tuoi dati, e ritirare il consenso, scrivendo all’indirizzo qui sopra. Puoi anche presentare reclamo al Garante per la protezione dei dati personali.'],
- ['Età','L’archivio è per persone maggiorenni.']
+ ['In breve',`<p>Sentài raccoglie solo i dati che scrivi tu. Li usa per pubblicare la tua scheda, se lo chiedi, per invitarti agli incontri, se lo vuoi, e per mostrare la tua immagine all’incontro, se ce la mandi. Il sito non usa cookie e non traccia chi lo visita. I dati non vengono venduti né ceduti. Puoi farli correggere o cancellare quando vuoi, scrivendo a ${ML}.</p>`],
+ ['Chi risponde dei dati',`<p>Il titolare del trattamento, cioè chi decide come vengono usati i dati e ne risponde, è ${esc(CHI.titolare)}, che cura il progetto Sentài. Per ogni richiesta scrivi a ${ML}.</p>
+  <p>Questa informativa segue gli articoli 13 e 14 del Regolamento UE 2016/679, il GDPR, e il Codice privacy italiano, decreto legislativo 196 del 2003.</p>`],
+ ['Quali dati',`<p>Dipende da cosa fai sul sito.</p><ul>
+  <li>Se lo visiti e basta, noi non raccogliamo niente. I server che ospitano il sito e il database registrano i dati tecnici della connessione, come indirizzo IP, data, ora e pagina richiesta. Servono al funzionamento e alla sicurezza.</li>
+  <li>Se ti aggiungi all’archivio: nome, luogo in cui sei, se resti o sei via, descrizione, link, email. In più le tue scelte sull’email visibile e sugli inviti, la data in cui mandi la scheda e la versione di questa informativa.</li>
+  <li>Se mandi un’immagine: nome, cognome, l’immagine, la descrizione e la data dell’invio. Prima dell’invio la pagina toglie dall’immagine i dati nascosti, come il luogo e l’ora dello scatto.</li>
+  <li>Se ci scrivi: il tuo indirizzo e quello che scrivi.</li></ul>
+  <p>Per aggiungerti servono nome ed email, il resto è facoltativo. Per mandare un’immagine servono nome, cognome e immagine. Senza questi dati non possiamo fare quello che chiedi.</p>`],
+ ['Cosa non scrivere',`<p>Nella descrizione non scrivere dati delicati su di te, come salute, opinioni politiche, fede o vita sessuale, a meno che tu voglia davvero renderli pubblici: in quel caso li rendi pubblici tu, per tua scelta. Non scrivere dati di altre persone senza il loro accordo.</p>
+  <p>Manda solo immagini tue o che hai il permesso di usare. Se si riconoscono altre persone devono essere d’accordo, e per chi è minorenne devono esserlo i genitori.</p>`],
+ ['Perché li usiamo',`<p>Ogni uso ha la sua base nel GDPR.</p><ul>
+  <li>Pubblicare la tua scheda nell’archivio. Base: il tuo consenso, articolo 6, paragrafo 1, lettera a.</li>
+  <li>Invitarti per email ai prossimi incontri, solo se hai messo la spunta. Base: il tuo consenso, come chiede anche l’articolo 130 del Codice privacy.</li>
+  <li>Mostrare la tua immagine durante l’incontro, con il tuo nome e la descrizione. Base: il tuo consenso.</li>
+  <li>Verificare con una mail di conferma che la richiesta sia tua, leggere le schede prima di pubblicarle, rispondere a chi ci scrive, proteggere il sito dagli abusi. Base: il legittimo interesse a far funzionare l’archivio in modo corretto e sicuro, lettera f.</li>
+  <li>Conservare la prova dei consensi e rispondere alle richieste sui diritti. Base: un obbligo di legge, lettera c.</li></ul>
+  <p>Ogni consenso si può ritirare in qualsiasi momento, senza dare spiegazioni. Il ritiro non tocca quello che è stato fatto prima.</p>`],
+ ['Cosa è pubblico',`<p>Della scheda sono visibili a chiunque apra il sito nome, luogo, se resti o sei via, descrizione, link e anno di ingresso. L’email è pubblica solo se lo scegli tu nel modulo. La scheda compare dopo che hai confermato l’email e l’hai mandata, e dopo che l’abbiamo letta.</p>
+  <p>Dalla descrizione il sito ricava in automatico alcune parole chiave, che servono alla ricerca e a mostrare le schede vicine alla tua. Nessuna decisione che ti riguarda viene presa in modo automatico, e non facciamo profilazione.</p>
+  <p>Una pagina pubblica può essere trovata dai motori di ricerca e copiata da altri. Se togliamo la tua scheda sparisce dal sito, ma non possiamo cancellare le copie fatte da terzi.</p>
+  <p>Le immagini non vanno online. Le vede chi organizza Sentài e vengono mostrate, proiettate o stampate, alle persone presenti all’incontro.</p>`],
+ ['Chi riceve i dati',`<p>I dati non vengono venduti, ceduti o usati per pubblicità. Li vedono le persone che organizzano Sentài e i fornitori tecnici che fanno funzionare il sito.</p><ul>
+  <li>Supabase, per il database, la mail di conferma e il deposito delle immagini. Tratta i dati per nostro conto, come responsabile del trattamento. I dati stanno su server a Francoforte, in Germania.</li>
+  <li>GitHub, che ospita le pagine del sito con GitHub Pages. Non riceve schede, email o immagini. Registra i dati tecnici della connessione di chi visita, come l’indirizzo IP, per la sicurezza del servizio e secondo la propria informativa.</li>
+  <li>OVHcloud, per il dominio, e i servizi di posta con cui Sentài manda e riceve le mail.</li></ul>`],
+ ['Fuori dall’Unione Europea',`<p>Schede, email e immagini stanno su server nell’Unione Europea. Supabase e GitHub sono società degli Stati Uniti e possono trattare lì alcuni dati, soprattutto tecnici. In quel caso il trasferimento avviene con le garanzie degli articoli 45 e 46 del GDPR: l’adesione del fornitore al Data Privacy Framework tra Unione Europea e Stati Uniti, oppure le clausole contrattuali standard della Commissione europea. Puoi chiederci una copia di queste garanzie.</p>`],
+ ['Per quanto tempo',`<ul>
+  <li>La scheda e l’email: finché la scheda resta in archivio, cioè finché non chiedi di toglierla o l’archivio non chiude.</li>
+  <li>Le richieste che non diventano una scheda, perché mai confermate o rimaste a metà: cancellate in automatico dopo trenta giorni.</li>
+  <li>Le schede che decidiamo di non pubblicare: cancellate entro trenta giorni dalla decisione.</li>
+  <li>Gli inviti: finché non ritiri il consenso o non togli la scheda.</li>
+  <li>Le immagini, con nome e descrizione: cancellate entro trenta giorni dall’incontro.</li>
+  <li>I messaggi che ci scrivi: il tempo che serve a risponderti e a poter dimostrare di averlo fatto.</li>
+  <li>I dati tecnici di connessione: li conservano i fornitori, per il tempo previsto dalle loro regole.</li></ul>`],
+ ['Come li proteggiamo',`<p>Il sito e il database usano connessioni cifrate. Da fuori si leggono solo le schede approvate, mai le email riservate e mai le immagini. Se una violazione dovesse mettere a rischio i tuoi dati, avvisiamo te e il Garante, come vuole la legge.</p>`],
+ ['I tuoi diritti',`<p>In ogni momento puoi</p><ul>
+  <li>sapere quali dati abbiamo su di te e averne una copia</li>
+  <li>farli correggere o completare</li>
+  <li>farli cancellare, e far togliere la scheda o l’immagine</li>
+  <li>ritirare un consenso, per esempio per non ricevere più gli inviti</li>
+  <li>chiedere di limitarne l’uso, oppure opporti</li>
+  <li>riceverli in un formato leggibile da un computer</li></ul>
+  <p>Sono i diritti degli articoli da 15 a 22 del GDPR. Basta una mail a ${ML}, dall’indirizzo con cui ti sei aggiunto oppure dicendoci come riconoscerti. Non costa niente e rispondiamo entro un mese.</p>
+  <p>Se pensi che i tuoi dati siano trattati in modo scorretto puoi presentare reclamo al Garante per la protezione dei dati personali, su <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">www.garanteprivacy.it</a>, oppure rivolgerti al giudice.</p>`],
+ ['Cookie',`<p>Il sito non usa cookie né altri strumenti che salvano o leggono informazioni sul tuo dispositivo, nemmeno tecnici. Non ha statistiche, pubblicità o pulsanti dei social. Per questo non c’è nessun banner da accettare. I link nelle schede portano a siti di altri, che hanno regole proprie.</p>`],
+ ['Età',`<p>L’archivio e la pagina per mandare immagini sono per chi ha compiuto 18 anni. Se ci accorgiamo di avere dati di una persona minorenne, li cancelliamo.</p>`],
+ ['Schede e segnalazioni',`<p>Ogni scheda è scritta dalla persona a cui appartiene, che risponde di quello che scrive. Leggiamo ogni scheda prima di pubblicarla e possiamo non pubblicarla o toglierla. Se trovi sul sito dati che ti riguardano e che non hai scritto tu, o contenuti che ledono i tuoi diritti, scrivi a ${ML}. Li togliamo al più presto.</p>`],
+ ['Modifiche',`<p>Se questa informativa cambia in modo importante lo scriviamo qui e avvisiamo per email chi è in archivio. Se cambia l’uso dei dati chiediamo un nuovo consenso.</p>`]
 ];
-$('#prvB').innerHTML=PRIV.map(([h,t])=>`<h3>${h}</h3><p>${t}</p>`).join('')+'<p class="prv-v">Versione del 25 dicembre 2026</p>';
+$('#prvB').innerHTML=PRIV.map(([h,t])=>`<h3>${h}</h3>${t}`).join('')+`<p class="prv-v">Versione del ${new Date(PRIV_V+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</p>`;
 
 /* anteprima telefono: la stessa pagina dentro una cornice 390 × 844 */
 const phf=$('#phf');
 function tell(m){ if(PHONE&&phf.contentWindow) phf.contentWindow.postMessage(m,'*'); }
 function fitPhone(){ const s=Math.min(1,(innerHeight-82)/868,(innerWidth-20)/414), w=$('.ph-wrap'); w.style.transform=`scale(${s})`; w.style.margin=`${-868*(1-s)/2}px ${-414*(1-s)/2}px`; }
-function setPhone(on){ if(EMBED) return; PHONE=on; B.classList.toggle('phone',on); $('#btPhone').classList.toggle('on',on);
+function setPhone(on){ if(EMBED||!PROTO) return; PHONE=on; B.classList.toggle('phone',on); $('#btPhone').classList.toggle('on',on);
   if(on){ closeDetail(); phf.src=location.pathname+`?embed=1&pal=${THEME.k}&view=${VIEW}&pay=${PAYI}&chair=${CHAIR}${B.classList.contains('show-tags')?'&tags=1':''}`; fitPhone(); }
   else { phf.src='about:blank'; if(VIEW==='home') enterHome(); requestAnimationFrame(gResize); } }
-addEventListener('message',e=>{ const m=e.data||{}; if(m.t==='pal'){ if(PALS.some(p=>p.k===m.v)&&m.v!==THEME.k) setPal(m.v); } else if(m.t==='tags') B.classList.toggle('show-tags',!!m.v); else if(m.t==='ask') askDemo(+m.v||0); else if(m.t==='chair'){ setChair(m.v); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } else if(m.t==='pay'){ setPay(+m.v||0); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } });
+addEventListener('message',e=>{ if(!PROTO||e.origin!==location.origin) return;   /* i comandi dell'anteprima telefono: solo nel prototipo, solo da questa pagina */
+  const m=e.data||{}; if(m.t==='pal'){ if(PALS.some(p=>p.k===m.v)&&m.v!==THEME.k) setPal(m.v); } else if(m.t==='tags') B.classList.toggle('show-tags',!!m.v); else if(m.t==='ask') askDemo(+m.v||0); else if(m.t==='chair'){ setChair(m.v); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } else if(m.t==='pay'){ setPay(+m.v||0); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } });
 addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA/.test(e.target.tagName)){ if(e.key==='Escape') e.target.blur(); return; }
   /* in home basta cominciare a scrivere: la prima lettera porta nel campo */
   if(VIEW==='home'&&!PHONE&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^[a-zà-ÿ]$/i.test(e.key)){ const f=$('.hq-i',stage); if(f){ f.focus(); return; } }
@@ -1152,7 +1304,7 @@ go(['home','list','graph','split','info','privacy'].includes(QS.get('view'))?QS.
 if(LIVE) loadPeople();
 { const c=QS.get('conferma'), hp=new URLSearchParams(location.hash.slice(1));   /* si torna dal link nella mail */
   if(c&&(LIVE||(PROTO&&c==='sim'))) confAsk(c); else if(LIVE&&hp.get('access_token')) confAsk(null,hp.get('access_token')); else if(LIVE&&hp.get('error_description')) confBad(); }
-if(location.hash==='#telefono') setPhone(true);
+if(PROTO&&location.hash==='#telefono') setPhone(true);
 </script>
 </body>
 </html>

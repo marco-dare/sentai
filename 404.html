@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- La pagina che GitHub Pages mostra quando un indirizzo del sito non esiste. Non carica niente da fuori. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Sentài · pagina non trovata</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3EADB'/%3E%3Cpath d='M10 5v22M10 17h12v10' fill='none' stroke='%2318327C' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#F3EADB;color:#2B1A17;font:14px/1.35 ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;justify-content:space-between;padding:28px}
+.n{font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.6}
+h1{font-size:30px;line-height:1.15;font-weight:500;letter-spacing:-.01em;margin:10px 0 14px}
+p{max-width:24em}
+a{color:inherit;display:inline-block;margin-top:30px;font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+a:hover{color:#18327C}
+@media (max-width:640px){body{padding:18px}}
+</style>
+</head>
+<body>
+<div class="n">Sentài</div>
+<main>
+<div class="n">Pagina non trovata</div>
+<h1>Qui non c’è nessuno</h1>
+<p>L’indirizzo che hai aperto non esiste, oppure è cambiato.</p>
+<a id="home" href="/">Torna a Sentài »</a>
+</main>
+<div></div>
+<script>
+/* finché il sito sta a un indirizzo di GitHub (nome.github.io/cartella/) la home è la cartella, non la radice */
+if(/\.github\.io$/.test(location.hostname)){ const d=location.pathname.split('/')[1]; if(d) document.getElementById('home').href='/'+d+'/'; }
+</script>
+</body>
+</html>

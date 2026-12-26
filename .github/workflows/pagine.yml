@@ -1,0 +1,47 @@
+# Sentài · pubblica il sito su GitHub Pages a ogni caricamento su main.
+# Online vanno SOLO i file copiati qui sotto in _site: la pagina, la pagina di errore e le tre immagini.
+# Tutto il resto dell'archivio (dati inventati, server locale, schema del database, ...) non viene servito dal sito.
+# Per mettere online un file in più va aggiunto qui, per nome.
+name: Pubblica il sito
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prende i file dell'archivio
+        uses: actions/checkout@v4
+      - name: Prepara solo i file del sito
+        run: |
+          set -eu
+          mkdir -p _site/assets
+          cp index.html _site/
+          cp 404.html _site/
+          cp assets/cade-*.webp _site/assets/
+          echo "File che vanno online:"
+          (cd _site && find . -type f | sort)
+      - name: Imposta Pages
+        uses: actions/configure-pages@v5
+      - name: Carica i file del sito
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Pubblica
+        id: deployment
+        uses: actions/deploy-pages@v5
