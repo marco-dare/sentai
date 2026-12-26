@@ -671,11 +671,12 @@ const TPL={
    ${HQ}
    <div class="foot"><span class="logo"></span></div></div>`
 };
-const H={L:[],mx:-999,my:-999,t:0,hudT:0,c:{x:0,y:0,vx:60,vy:-30,a:.4,va:.35,turn:0,drag:false,r:18,ry:.7,wy:.9,t3:0,k:'fili'},
+const H={L:[],mx:-999,my:-999,t:0,hudT:0,cs:[],nt:0,ni:0,c:{x:0,y:0,vx:60,vy:-30,a:.4,va:.35,turn:0,drag:false,r:18,ry:.7,wy:.9,t3:0,k:'fili'},
   c2:{x:0,y:0,vx:-46,vy:38,a:-.7,va:-.3,turn:0,drag:false,r:17,ry:2.2,wy:-.8,t3:1.9,k:'off'}};
-H.c.el=chairEl; H.c2.el=$('#chair2'); H.c.c3=$('.c3',chairEl); H.c2.c3=$('.c3',H.c2.el); H.c.wire=$('path',chairEl); H.c2.wire=$('path',H.c2.el);
+H.c.el=chairEl; H.c2.el=$('#chair2'); H.c.c3=$('.c3',chairEl); H.c2.c3=$('.c3',H.c2.el); H.c.wire=$('path',chairEl); H.c2.wire=$('path',H.c2.el); H.c.base=H.c2.base=true;
 /* in home vaga una coppia: la sedia blu e la rossa, a fili in volume (duef3). Le altre prove restano qui e si richiamano
-   solo dall'indirizzo, con ?chair=. CKK dice quale sedia va nel primo e nel secondo posto */
+   solo dall'indirizzo, con ?chair=. CKK dice quale sedia va nel primo e nel secondo posto.
+   H.cs sono le sedie che ci sono adesso, dalla più vecchia: le prime due, più quelle che arrivano (chairNew) */
 const CKK={fili:['fili','off'],rossaf:['rossaf','off'],duef:['bluf','rossaf'],fili3:['fili3','off'],duef3:['bluf3','rossaf3'],due4:['blu3','rossa4'],cadono:['off','off'],cadono2:['off','off'],cadono3:['off','off']};
 /* le tre misure della prova in cui cadono: [quante volte la prima, quante su telefono, ogni quanti px di schermo una sedia, minimo, massimo] */
 const FALLK={cadono:[1,6,160,7,10],cadono2:[2,5,230,5,8],cadono3:[3,4,320,4,6]};
@@ -707,8 +708,11 @@ function solidLight(c,rx){ const cy=Math.cos(c.ry), sy=Math.sin(c.ry), cx=Math.c
   [[cy,sy*sx,-sy*cx],[0,cx,sx],[sy,-cy*sx,cy*cx]].forEach((v,i)=>{ const d=(v[0]*ca-v[1]*sa)*-.4+(v[0]*sa+v[1]*ca)*-.62+v[2]*.67;
     st.setProperty('--s'+i*2,(.6+.62*Math.max(0,d)).toFixed(2)); st.setProperty('--s'+(i*2+1),(.6+.62*Math.max(0,-d)).toFixed(2)); }); }
 let CHAIR='duef3';
-function setChair(v){ if(!CKK[v]) v='duef3'; CHAIR=v; B.dataset.chair=v; const a=H.c, b=H.c2; a.k=CKK[v][0]; b.k=CKK[v][1];
-  for(const c of [a,b]){ c.el.dataset.k=c.k; c.r=CR[c.k]*(v==='duef'?1.3:1); c.s=.3*(v==='duef'?1.3:1); chairBuild(c); }
+function chairKind(c,k){ const z=CHAIR==='duef'?1.3:1; c.k=k; c.el.dataset.k=k; c.r=CR[k]*z; c.s=.3*z; chairBuild(c); }
+function setChair(v){ if(!CKK[v]) v='duef3'; CHAIR=v; B.dataset.chair=v; const a=H.c, b=H.c2;
+  /* si riparte dalle prime due: quelle arrivate nel frattempo spariscono */
+  for(const c of H.cs) if(!c.base) c.el.remove();
+  chairKind(a,CKK[v][0]); chairKind(b,CKK[v][1]); a.io=b.io=0; H.cs=[a,b].filter(c=>c.k!=='off'); H.nt=0; H.ni=0;
   if(!b.x){ b.x=innerWidth*.72; b.y=innerHeight*.3; }
   if(FALLK[v]) fallReset(); requestAnimationFrame(measure); tell({t:'chair',v}); }
 /* la sedia che vaga è un modello a fili, non un disegno piatto: due montanti con lo schienale, il sedile, due gambe davanti.
@@ -755,7 +759,7 @@ function letterHit(ax,ay,r,L){
   if(FALLK[CHAIR]){ for(const b of FA.b){ const dx=ax-b.x, dy=ay-b.y, R=b.R+r; if(dx*dx+dy*dy>R*R||(b.vx*b.vx+b.vy*b.vy<3600&&Math.abs(b.w*b.R)<60)) continue;
       for(let i=0;i<b.n;i++){ const ex=ax-b.wx[i], ey=ay-b.wy[i], rr=b.lr[i]+r; if(ex*ex+ey*ey<rr*rr){ const d=Math.hypot(ex,ey)||1; let vx=b.vx-b.w*dy, vy=b.vy+b.w*dx; const sp=Math.hypot(vx,vy); if(sp>420){ vx*=420/sp; vy*=420/sp; } return [ex/d,ey/d,vx,vy]; } } }
     return null; }
-  for(let k=0;k<2;k++){ const q=k?H.c2:H.c; if(q.k==='off'||!q.g) continue; const px=ax-q.x, py=ay-q.y;
+  for(const q of H.cs){ if(!q.g) continue; const px=ax-q.x, py=ay-q.y;
     if(chairTouch(q,px,py,r,L)){ let d=Math.hypot(TCX,TCY); if(d<1e-6){ TCX=px; TCY=py; d=Math.hypot(px,py)||1; } return [TCX/d,TCY/d,q.vx,q.vy]; } }
   return null; }
 /* un segmento tocca un rettangolo? */
@@ -797,8 +801,13 @@ function chairShape(c){ const g=c.g||(c.g=[]); g.length=0; const cy=Math.cos(c.r
       for(let e=0;e<24;e+=2){ const m=BOXE[e]*2, n=BOXE[e+1]*2; g.push(P[m],P[m+1],P[n],P[n+1]); } } }
   let x0=0, y0=0, x1=0, y1=0; for(let i=0;i<g.length;i+=2){ const x=g[i], y=g[i+1]; if(!i){ x0=x1=x; y0=y1=y; } if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; }
   c.hw=hw; c.e=[x0-hw,y0-hw,x1+hw,y1+hw]; }
-/* i bordi sono quelli veri della pagina: la sedia torna indietro quando il suo punto più sporgente li tocca */
+/* i bordi sono quelli veri della pagina: la sedia torna indietro quando il suo punto più sporgente li tocca.
+   Una che sta arrivando (io 1) i bordi li attraversa verso dentro, finché non è entrata tutta; una che se ne va (io 2) li attraversa e basta */
 function chairWalls(c,W,Hh){ if(c.drag) return; const e=c.e;
+  if(c.io){ if(c.io===1){ const l=c.x+e[0]<0, r=c.x+e[2]>W, t=c.y+e[1]<0, b=c.y+e[3]>Hh;
+      /* dal lato da cui sporge va verso dentro di buon passo, così non resta a metà sul bordo */
+      if(l) c.vx=Math.max(40,Math.abs(c.vx)); else if(r) c.vx=-Math.max(40,Math.abs(c.vx)); if(t) c.vy=Math.max(40,Math.abs(c.vy)); else if(b) c.vy=-Math.max(40,Math.abs(c.vy)); if(!(l||r||t||b)) c.io=0; }
+    return; }
   if(c.x+e[0]<0){ c.x=-e[0]; c.vx=Math.abs(c.vx); } else if(c.x+e[2]>W){ c.x=W-e[2]; c.vx=-Math.abs(c.vx); }
   if(c.y+e[1]<0){ c.y=-e[1]; c.vy=Math.abs(c.vy); } else if(c.y+e[3]>Hh){ c.y=Hh-e[3]; c.vy=-Math.abs(c.vy); } }
 function chairPaint(c){
@@ -835,13 +844,18 @@ function chairsBump(a,b){ const A=a.g, G=b.g, R=a.hw+b.hw, ea=a.e, eb=b.e; if(a.
 function homeStep(dt){
   const c=H.c, W=innerWidth, Hh=innerHeight;
   if(FALLK[CHAIR]) fallStep(dt);
-  else { const CS=H.c2.k==='off'?[c]:[c,H.c2];
+  else { /* i dieci secondi sono secondi veri, anche dove l'animazione va a scatti */
+    const now=performance.now(); H.nt+=Math.min(1,(now-(H.t0||now))/1000); H.t0=now; if(H.nt>=CEVERY){ H.nt-=CEVERY; chairNew(); }
+    const CS=H.cs;
     let n=1; for(const q of CS){ chairSteer(q,dt); chairShape(q); if(!q.drag) n=Math.max(n,Math.ceil(Math.hypot(q.vx,q.vy)*dt/1.5)); }
     /* a passi corti quando una sedia è stata lanciata, così non attraversa l'altra */
     n=Math.min(n,12);
     for(let i=0;i<n;i++){ for(const q of CS){ if(!q.drag){ q.x+=q.vx*dt/n; q.y+=q.vy*dt/n; } chairWalls(q,W,Hh); }
-      if(CS.length>1){ chairsBump(c,H.c2); chairWalls(c,W,Hh); chairWalls(H.c2,W,Hh); } }
+      if(CS.length>1){ for(let j=0;j<CS.length;j++) for(let k=j+1;k<CS.length;k++) chairsBump(CS[j],CS[k]); for(const q of CS) chairWalls(q,W,Hh); } }
     for(const q of CS) chairPaint(q);
+    /* chi se ne andava ed è uscita tutta dalla pagina non c'è più */
+    for(let i=CS.length-1;i>=0;i--){ const q=CS[i], e=q.e; if(q.io!==2||q.drag||!(q.x+e[2]<-4||q.x+e[0]>W+4||q.y+e[3]<-4||q.y+e[1]>Hh+4)) continue;
+      CS.splice(i,1); if(q.base){ q.k='off'; q.el.dataset.k='off'; } else q.el.remove(); }
     hudEl.style.transform=`translate(${c.x}px,${c.y}px)`;
     H.hudT+=dt; if(H.hudT>.11){ H.hudT=0; const sp=Math.hypot(c.vx,c.vy); let ang=Math.atan2(-c.vy,c.vx)*180/Math.PI; if(ang<0) ang+=360; hudLab.textContent=ang.toFixed(1)+'° · '+Math.round(sp)+' px'; } }
   /* le lettere: 0 al loro posto, 1 libere, 2 stanno tornando */
@@ -872,6 +886,24 @@ function bindChair(c){ const el=c.el;
   const drop=()=>{ if(!c.drag) return; c.drag=false; const sp=Math.hypot(c.vx,c.vy); if(sp>900){ c.vx*=900/sp; c.vy*=900/sp; } if(sp<20){ c.vx=rnd(-50,50); c.vy=rnd(-50,50); } c.va=clamp(c.vx/160,-4,4); };
   el.addEventListener('pointerup',drop); el.addEventListener('pointercancel',drop); }
 bindChair(H.c); bindChair(H.c2);
+/* ogni dieci secondi arriva una sedia nuova: entra da un punto a caso del bordo della pagina, a turno una blu e una rossa, e da lì vaga come le altre.
+   Più di tante non ce ne stanno (chairCap, secondo lo schermo): arrivate a quel numero, per ogni sedia che entra la più vecchia se ne va,
+   cioè smette di rimbalzare ai bordi ed esce dal primo che incontra. Il tempo conta solo mentre si guarda la home (H.nt, in secondi) */
+const CEVERY=10;
+function chairCap(){ return clamp(Math.round(innerWidth*innerHeight/100000),4,12); }
+function chairNew(){ const ks=CKK[CHAIR].filter(k=>k!=='off'); if(!ks.length) return;
+  const here=H.cs.filter(c=>c.io!==2); if(here.length>=chairCap()){ const o=here.find(c=>!c.io&&!c.drag); if(o) o.io=2; }
+  const el=document.createElement('div'); el.className='chair';
+  el.innerHTML='<svg viewBox="-50 -72 100 144" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="c3"></span>';
+  const c={x:0,y:0,vx:0,vy:0,a:rnd(-.8,.8),va:rnd(-.35,.35),turn:0,drag:false,ry:rnd(0,6.28),wy:rnd(-.9,.9),t3:rnd(0,6),io:1,el,c3:$('.c3',el),wire:$('path',el)};
+  chairKind(c,ks[H.ni++%ks.length]);
+  /* parte appena fuori dalla pagina, tanto da non vedersi, e punta dentro */
+  const W=innerWidth, Hh=innerHeight, m=c.r*1.6+12, p=rnd(0,2*(W+Hh)); let an;
+  if(p<W){ c.x=p; c.y=-m; an=Math.PI/2; } else if(p<W+Hh){ c.x=W+m; c.y=p-W; an=Math.PI; } else if(p<2*W+Hh){ c.x=p-W-Hh; c.y=Hh+m; an=-Math.PI/2; } else { c.x=-m; c.y=p-2*W-Hh; an=0; }
+  /* non dagli angoli */
+  if(c.y<0||c.y>Hh) c.x=clamp(c.x,Math.min(90,W/2),Math.max(W-90,W/2)); else c.y=clamp(c.y,Math.min(90,Hh/2),Math.max(Hh-90,Hh/2));
+  an+=rnd(-.6,.6); c.vx=Math.cos(an)*68; c.vy=Math.sin(an)*68;
+  hudEl.before(el); bindChair(c); H.cs.push(c); }
 /* scrivere in home: invio porta in archivio con la domanda già fatta. Il campo sta nello stage, che si ricostruisce, quindi l'ascolto è sullo stage */
 stage.addEventListener('submit',e=>{ e.preventDefault(); const v=$('.hq-i',stage).value.trim(); go('arch'); if(!v) return; askOff(true); $('#q').value=v; setQuery(v); ask(); });
 
