@@ -5,6 +5,11 @@ fonts/
 # Un file escluso non ha copia su GitHub: ne va tenuta una altrove
 PRIVACY.md
 
+# copie di sicurezza dei nomi: contengono le email e NON stanno in questa cartella (l'archivio è pubblico,
+# e la Scrivania è sincronizzata con iCloud). Queste due righe sono solo una rete di sicurezza
+*.csv
+copie/
+
 # vecchie esportazioni e file di sistema
 *.zip
 .DS_Store
