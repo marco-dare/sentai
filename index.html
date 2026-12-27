@@ -58,6 +58,10 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 .logo svg{display:block;width:100%;height:100%;overflow:visible}
 .logo path{fill:none;stroke:var(--logo);stroke-width:calc(690px / var(--lh) * var(--lp) * var(--k,1));stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s}
 body[data-dir=a][data-view=home] .brand{visibility:hidden}
+/* in home, in alto a sinistra, al posto del marchio che lì è già grande: ci si aggiunge da qui, con il più e la parola */
+#hAdd{display:none;position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);z-index:2;align-items:center;gap:7px;height:40px;padding:0 15px 0 10px;border:1px solid var(--ink);font-size:var(--t2);line-height:1;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s}
+#hAdd:hover{background:var(--ink);color:var(--bg)}
+body[data-dir=a][data-view=home] #hAdd{display:inline-flex}
 /* menu a icone: persone, info. I segni seguono i simboli di Systemia: tratto sottile, forme geometriche */
 .ic{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:square;stroke-linejoin:miter;overflow:visible}
 #nav nav{display:flex;gap:24px}
@@ -236,6 +240,8 @@ body.asking .empty{visibility:hidden}
 @media (min-width:901px){ body.has-detail .qw{visibility:visible} }
 .inf-p{font-size:var(--t3);line-height:1.38;text-indent:1em;text-wrap:pretty}
 .inf-p + .inf-p{margin-top:.35em}
+.inf-c{margin-top:clamp(28px,6vh,56px);font-size:var(--t2);line-height:1.45;color:var(--mute);text-wrap:pretty}
+.inf-c a{text-decoration:underline;text-underline-offset:3px}
 /* informativa: colonna stretta, testo piccolo, si può selezionare */
 .prv{max-width:620px;margin:0 auto;padding:0 var(--pad) 150px;user-select:text;-webkit-user-select:text}
 .prv h3{font-size:var(--t1);font-weight:400;color:var(--mute);margin:26px 0 6px}
@@ -264,11 +270,24 @@ body.asking .empty{visibility:hidden}
 .ad-more{min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .ad-more:hover{color:var(--accent)}
 .f input + input{margin-top:4px}
+/* la chiocciola è già scritta davanti: si aggiunge solo il nome */
+.f-at{display:flex;align-items:center;gap:2px;font-size:var(--t2);border-bottom:1px solid var(--mute)}
+.f-at:focus-within{border-color:currentColor}
+.f .f-at > span{color:var(--mute)}
+.f .f-at input{flex:1;min-width:0;border:0}
 /* le persone vicine, proposte da quello che si scrive: ognuna si toglie con la sua x */
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 12px;border:1px solid var(--mute);transition:color .2s,border-color .2s}
 .chips button:hover{color:var(--accent);border-color:currentColor}
 .chips .ic{width:11px;height:11px}
+/* gli anni di Sentài: si toccano, e quelli scelti si riempiono */
+.ed{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ed label{position:relative;cursor:pointer}
+.ed span{display:grid;place-items:center;min-width:64px;height:40px;border:1px solid var(--mute);font-size:var(--t2);transition:background-color .2s,color .2s,border-color .2s}
+.ed label:hover span{border-color:var(--ink)}
+.ad .ed input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ed input:checked + span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ed input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 .ad [hidden]{display:none!important}
 /* cosa manca o cosa non è andato: sotto il campo che lo riguarda, oppure sopra il pulsante */
 .ad-err{margin-top:8px;color:var(--accent)}
@@ -330,30 +349,35 @@ body.has-detail[data-view=split] #lbar{right:50vw}
 .d-tags span{border:1px solid var(--rule);padding:1px 7px}
 body.show-tags .d-tags,body.show-tags .d-th{display:flex}
 .d-th{display:none}
-/* ── CHAT · nel pannello delle schede: si scrive una domanda all'archivio, e si vede chi arriva. Il campo sta in alto e le righe nuove
-   compaiono subito sotto, così su telefono la tastiera non copre né l'uno né le altre ── */
-.ch-f{display:flex;align-items:center;margin-top:16px;border-bottom:1px solid var(--mute);transition:border-color .2s}
+/* ── CHAT · nel pannello delle schede, fatta come una chat: i messaggi in ordine dall'alto, le domande a destra dentro un contorno,
+   le risposte a sinistra, il campo in basso. Occupa tutto il pannello: titolo e campo restano fermi, scorre solo la conversazione.
+   Chi arriva in archivio compare nella conversazione, al suo posto ── */
+.chat{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;padding-top:calc(var(--hh) + 14px)}
+#detail .x{z-index:2}
+.ch-b{flex:none;padding:6px var(--pad) 16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.ch-f{display:flex;align-items:center;height:48px;padding:0 4px 0 18px;border:1px solid var(--mute);border-radius:24px;transition:border-color .2s}
 .ch-f:focus-within{border-color:var(--ink)}
 .ch-i{flex:1;min-width:0;height:44px;font:inherit;font-size:var(--t2);color:var(--ink);background:none;border:0;outline:0;border-radius:0;padding:0;text-overflow:ellipsis;user-select:text;-webkit-user-select:text}
 .ch-i::placeholder{color:var(--mute);opacity:1}
-.ch-go{flex:none;width:44px;height:44px;margin-right:-13px;display:grid;place-items:center;color:var(--accent);transition:color .2s}
+.ch-go{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--accent);transition:color .2s}
 .ch-go .ic{width:18px;height:18px}
 .ch-go:hover{color:var(--ink)}
-.ch-note{margin-top:10px;color:var(--mute);max-width:30em}
+.ch-note{margin:8px 4px 0;color:var(--mute)}
 .ch-note:empty{display:none}
 .ch-note a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .ch-note a:hover{color:var(--accent)}
 .ch-note b{font-weight:inherit;color:var(--ink)}
-#chT{outline:0}
-.ch-ex{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:10px;color:var(--mute)}
+#chT{outline:0;flex:none;margin:0 var(--pad);padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.ch-ex{display:flex;flex-wrap:wrap;gap:0 18px;margin:0 4px 6px;color:var(--mute)}
 .ch-ex[hidden]{display:none}
 .ch-ex button{min-height:36px;text-align:left;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px;text-decoration-thickness:1px;transition:color .2s}
 .ch-ex button:hover{color:var(--accent)}
-.ch-log{list-style:none;margin-top:28px;max-width:30em}
-.ch-log li + li{margin-top:24px}
+.ch-log{list-style:none;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px var(--pad) 20px}
+.ch-log li + li{margin-top:22px}
 .ch-log .ch-j + .ch-j{margin-top:7px}
-.ch-q{color:var(--mute);overflow-wrap:anywhere}
-.ch-a{font-size:var(--t2);line-height:1.42;margin-top:4px;text-wrap:pretty;overflow-wrap:anywhere}
+.ch-x{display:flex;flex-direction:column;align-items:flex-start}
+.ch-q{align-self:flex-end;max-width:86%;padding:9px 15px;border:1px solid var(--rule);border-radius:18px 18px 4px 18px;font-size:var(--t2);line-height:1.38;overflow-wrap:anywhere}
+.ch-a{max-width:92%;font-size:var(--t2);line-height:1.42;margin-top:14px;text-wrap:pretty;overflow-wrap:anywhere}
 .ch-a a,.ch-j a,.ch-r a{border-bottom:1px solid var(--rule);transition:color .15s,border-color .15s}
 .ch-a a:hover,.ch-j a:hover,.ch-r a:hover{color:var(--accent);border-color:currentColor}
 .ch-r{display:none;margin-top:8px;line-height:1.9;color:var(--mute);overflow-wrap:anywhere}
@@ -399,6 +423,7 @@ html:not(.proto) #proto,html:not(.proto) #phone{display:none!important}
   #mb{display:grid;place-items:center;position:relative;z-index:2;width:44px;height:44px;margin-right:-11px}
   #mb i{grid-area:1/1;display:block;width:22px;height:1.25px;background:currentColor;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
   #sun{order:0;position:relative;z-index:2;width:44px;height:44px;margin:0 0 0 auto}
+  #hAdd{height:44px}
   #mb i:first-child{transform:translateY(-3.5px)}
   #mb i:last-child{transform:translateY(3.5px)}
   body.menu-open #mb i:first-child{transform:rotate(45deg)}
@@ -417,6 +442,7 @@ html:not(.proto) #proto,html:not(.proto) #phone{display:none!important}
   /* archivio: due righe da 44. Nella prima le viste a sinistra, il titolo al centro, chat e più a destra. Nella seconda la ricerca, larga quanto la pagina */
   body[data-view=list] #arcT,body[data-view=split] #arcT{display:grid;height:44px}
   .ch-ex button{min-height:44px}
+  .ed span{height:44px}
   .ch-r{display:block}
   .lb{grid-template-columns:auto 1fr auto;grid-template-rows:44px 44px;grid-template-areas:"v . a" "q q q";gap:0}
   .vw{grid-area:v} .lb-r{grid-area:a} .qw{grid-area:q}
@@ -473,6 +499,7 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
 
 <header id="nav">
   <a class="brand" href="./" data-go="home" aria-label="Sentài, home"><span class="logo"></span></a>
+  <button id="hAdd" type="button" data-add><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Aggiungiti</button>
   <button id="sun" type="button" title="Chiaro / scuro" aria-label="Passa al tema chiaro" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></button>
   <button id="mb" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
   <nav id="menu">
@@ -511,6 +538,7 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
     <p class="inf-p">Ci si siede attorno anche solo per discutere dell’andarsene, delle esperienze della propria vita, delle decisioni di cui non siamo sicuri.</p>
     <p class="inf-p">Questa piattaforma è un archivio di persone che ne hanno fatto parte. Cresce nel tempo e serve a restare in contatto. Poi si fa quello che si vuole.</p>
     <p class="inf-p">Nasce a Treviso, è aperto a chiunque.</p>
+    <p class="inf-c">Per richiedere la modifica o l’eliminazione della propria scheda, scrivere a Marco Da Re (<a href="mailto:info@marcodare.com">info@marcodare.com</a>).</p>
   </div></section>
 
   <!-- PRIVACY · l’informativa per chi si aggiunge. Il testo sta nello script (PRIV) -->
@@ -554,7 +582,7 @@ const mk=(r,i)=>{ const tags=r[4].split(' ').filter(Boolean), w=r[0].trim().spli
   return {i,n:String(i+1).padStart(3,'0'),name:r[0],role:r[1],city:r[2],year:r[3],tags,desc:r[5],links:r[6].split(' ').filter(Boolean),photo:!!r[7],
     sy:(sur[0]||'-').toUpperCase()+(sur[1]||'').toLowerCase(), ini:w.map(x=>x[0]||'').join('').slice(0,2).toUpperCase(), groups, sub:r[1]||cut(r[5]),
     nh:' '+norm(r[0]+' '+r[1]+' '+r[2]), nd:' '+norm(r[5]), web:web[0], src:web[1].split(' ').filter(Boolean), webOn:!!web[0], nw:' '+norm(web[0]),
-    hay:' '+norm(r[0]+' '+r[1]+' '+r[2]+' '+r[5]+' '+web[0]+' '+r[4]), pair:PAIRS[i%6], bright:BRIGHT[i%6], nb:new Set()}; };
+    hay:' '+norm(r[0]+' '+r[1]+' '+r[2]+' '+r[5]+' '+web[0]+' '+r[4]+' '+r[3]), pair:PAIRS[i%6], bright:BRIGHT[i%6], nb:new Set()}; };
 const P=RAW.map(mk); P.forEach(p=>p.num=p.i+1);   /* num è il numero della scheda nel database: resta suo per sempre. Nel prototipo coincide con la posizione */
 /* legami: chi condivide almeno due tag, e ognuno almeno quattro vicini */
 const LINKS=[];
@@ -594,7 +622,8 @@ const B=document.body, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Ma
 const DIR='a'; /* una direzione sola: la A */
 let VIEW='home', SEL=null, HOV=null, THEME={}, F={q:''}, PHONE=false, LOADING=false, LOADERR=false, LOADP=null;
 const NOLOAD='L’archivio non risponde in questo momento. Riprova tra poco.'; /* niente persone perché il database non risponde, non perché è vuoto */
-const AD0=()=>({id:null,idn:'',nome:'',cognome:'',citta:'',desc:'',links:[''],web:false,email:'',em:false,ok:false,pub:false,inv:false,no:[]}), AD=AD0(); /* bozza di chi si sta aggiungendo. no: i numeri delle persone vicine che ha tolto */
+const AD0=()=>({id:null,idn:'',nome:'',cognome:'',citta:'',desc:'',ig:'',links:[''],ed:[],web:false,email:'',em:false,ok:false,pub:false,inv:false,no:[]}), AD=AD0(); /* bozza di chi si sta aggiungendo. ed: gli anni di Sentài che ha toccato. no: i numeri delle persone vicine che ha tolto */
+let ANNI=PROTO;   /* il database sa tenere gli anni di Sentài: lo dice la lettura dell'elenco (rowsGet). Finché non lo sa, il modulo non li chiede */
 const QS=new URLSearchParams(location.search), EMBED=QS.has('embed'), NAR=()=>innerWidth<=640;
 if(EMBED) B.classList.add('embed');
 if(!PROTO) B.classList.add('pub');
@@ -659,7 +688,7 @@ $('#q').addEventListener('input',e=>{ ASK.on=false; ASK.set=null; setQuery(e.tar
    alla funzione se Claude è collegato (askProbe): finché manca la chiave non parte niente, risponde la ricerca qui dentro
    e la riga sotto il campo lo dice. Il testo in PRIV cambia da solo con DOMANDE: se cambia, serve una PRIV_V nuova qui e in carica.html */
 const DOMANDE=true;
-const askRow=p=>({n:p.i+1,nome:p.name,ruolo:p.role,citta:p.city,dal:p.year,su_di_se:p.desc,dal_web:p.web||undefined,link:p.links,tag:p.tags,vicini:[...p.nb].map(i=>i+1).sort((a,b)=>a-b)});
+const askRow=p=>({n:p.i+1,nome:p.name,ruolo:p.role,citta:p.city,dal:p.year,sentai:p.ed&&p.ed.length?p.ed:undefined,su_di_se:p.desc,dal_web:p.web||undefined,link:p.links,tag:p.tags,vicini:[...p.nb].map(i=>i+1).sort((a,b)=>a-b)});
 /* la chat: domande, risposte e arrivi, dal più vecchio al più nuovo. Sta solo in memoria: chiusa la pagina non resta niente.
    Le persone sono tenute per numero di scheda, non per posizione: se l'elenco si rilegge, i nomi restano giusti */
 const CHAT={log:[],seeded:false,draft:'',top:0}; let CHATBACK=false, PROBE=null, PROBED=false;
@@ -681,7 +710,7 @@ async function ask(q,told){ q=String(q||'').trim(); if(q.length<2||(ASK.ctl&&ASK
     HELD=''; if(CHAT.draft===q) chatPut(''); }   /* risponde la ricerca qui dentro: non parte niente, si va avanti */
   else{ if(HELD){ HELD=''; HOLDN++; chatNote(); } if(CHAT.draft===q) chatPut(''); }
   askStop(); const ctl=ASK.ctl=new AbortController(), E=ASK.e={t:'x',q,a:'',num:[],m:'',wait:true}; ASK.q=q;
-  CHAT.log.push(E); if(CHAT.log.length>40) CHAT.log.splice(0,CHAT.log.length-40); B.classList.add('asking'); chatDraw(); D.scrollTop=0;
+  CHAT.log.push(E); if(CHAT.log.length>40) CHAT.log.splice(0,CHAT.log.length-40); B.classList.add('asking'); chatDraw(1);
   if(LOADING&&LOADP){ await LOADP; if(ASK.ctl!==ctl) return; }   /* elenco ancora in arrivo: prima si aspetta, poi si cerca */
   await askProbe(); if(ASK.ctl!==ctl) return;
   let r=null, err='off';
@@ -710,34 +739,40 @@ function chatNote(){ const el=SEL==='chat'&&$('.ch-note',D); if(!el) return;
   el.innerHTML=PROTO?'Nel prototipo rispondono le risposte registrate di Claude, oppure la ricerca locale.'
     :!ASKAPI?'Risponde la ricerca dell’archivio, nel tuo dispositivo. Non parte niente.'
     :PROBED?`${HELD?'<b>La domanda non è ancora partita. Per mandarla premi la freccia.</b> ':''}Risponde Claude, un modello di intelligenza artificiale, leggendo le schede pubbliche. Partono la domanda e le ultime due con le risposte. <a href="${privUrl()}" target="_blank" rel="noopener">Privacy</a>`:HELD?'Un momento ...':'';
-  if(!PROTO&&ASKAPI&&PROBED&&!SWAP) TOLD=true; }
-/* la prima volta la chat mostra le ultime cinque schede arrivate: chi entra dopo si aggiunge in cima mentre la pagina è aperta (vedi joins) */
+  if(!PROTO&&ASKAPI&&PROBED&&!SWAP) TOLD=true;
+  const l=$('#chLog',D); if(l&&l.scrollHeight-l.scrollTop-l.clientHeight<160) l.scrollTop=l.scrollHeight; }   /* la riga cambia altezza, e il fondo della conversazione non deve finirci sotto */
+/* la prima volta la chat mostra le ultime cinque schede arrivate: chi entra dopo si aggiunge in fondo mentre la pagina è aperta (vedi joins) */
 function chatSeed(){ if(CHAT.seeded||!P.length) return; CHAT.seeded=true; const has=new Set(CHAT.log.filter(e=>e.t==='j').map(e=>e.num));
   CHAT.log.unshift(...P.slice(-5).filter(p=>!has.has(p.num)).map(p=>({t:'j',num:p.num}))); }
 const chatLine=e=>{ if(e.t==='j'){ const p=P.find(o=>o.num===e.num); return p?`<li class="ch-j"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span><span class="vh">Nuova scheda, </span>${p.n} <a href="#" data-open="${p.i}">${p.name}</a>${p.city?', '+p.city:''}</span></li>`:''; }
   const ids=e.num.map(n=>P.findIndex(p=>p.num===n)).filter(i=>i>-1);
-  if(e.wait) return `<li><p class="ch-q">${ansEsc(e.q)}</p><p class="ch-a">Leggo le schede<span class="dots"><i>.</i><i>.</i><i>.</i></span></p></li>`;
+  if(e.wait) return `<li class="ch-x"><p class="ch-q">${ansEsc(e.q)}</p><p class="ch-a">Leggo le schede<span class="dots"><i>.</i><i>.</i><i>.</i></span></p></li>`;
   /* su telefono la chat copre la lista, e chiuderla la riporta intera: le persone della risposta che il testo non nomina
      stanno in una riga sotto, e si aprono da lì. Su computer quella riga non serve: c'è la lista accanto */
   const a=ansHtml(e.a,ids), rest=ids.filter(i=>!a.includes(`data-open="${i}"`));
-  return `<li><p class="ch-q">${ansEsc(e.q)}</p><p class="ch-a">${a}</p>${rest.length?`<p class="ch-r"><span class="vh">Le altre persone della risposta, </span>${rest.map(i=>`<a href="#" data-open="${i}">${P[i].name}</a>`).join(', ')}</p>`:''}<p class="ch-m">${e.m}</p></li>`; };
+  return `<li class="ch-x"><p class="ch-q">${ansEsc(e.q)}</p><p class="ch-a">${a}</p>${rest.length?`<p class="ch-r"><span class="vh">Le altre persone della risposta, </span>${rest.map(i=>`<a href="#" data-open="${i}">${P[i].name}</a>`).join(', ')}</p>`:''}<p class="ch-m">${e.m}</p></li>`; };
 /* per chi ascolta la pagina: si dice solo la cosa nuova, una risposta o un arrivo, non tutta la lista */
 const chatSay=t=>{ if(SEL==='chat') $('#chSay').textContent=t; };
 /* quello che è scritto nel campo della chat resta anche se il pannello si ridisegna (una scheda aperta e richiusa, per esempio) */
 const chatPut=v=>{ CHAT.draft=v; const f=SEL==='chat'&&$('.ch-i',D); if(f) f.value=v; };
-function chatDraw(){ if(SEL!=='chat') return; const el=$('#chLog',D); if(!el) return; el.innerHTML=[...CHAT.log].reverse().map(chatLine).join('');
-  const ex=$('.ch-ex',D); if(ex) ex.hidden=CHAT.log.some(e=>e.t==='x'); }
+/* la conversazione è in ordine, la riga nuova sta in fondo. end: si va in fondo comunque (una domanda appena mandata, la chat appena aperta).
+   Senza, resta in fondo chi era già in fondo: chi è risalito a rileggere non viene spostato */
+const chatEnd=el=>el.scrollHeight-el.scrollTop-el.clientHeight<120;
+function chatDraw(end){ if(SEL!=='chat') return; const el=$('#chLog',D); if(!el) return; const go=end||chatEnd(el);
+  const ex=$('.ch-ex',D); if(ex) ex.hidden=CHAT.log.some(e=>e.t==='x');   /* prima di misurare: tolti gli esempi, la conversazione si allunga */
+  el.innerHTML=CHAT.log.map(chatLine).join(''); if(go) el.scrollTop=el.scrollHeight; }
 function openChat(q){ const told=TOLD;   /* letto prima di disegnare: aprendo, la riga «Risponde Claude» può comparire in questo stesso istante */
   if(!ARCH.includes(VIEW)) go('arch');
   if(SEL!=='chat'){ keepF(); setHov(null); G.hover=null; SEL='chat'; CHATBACK=false; B.classList.remove('adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText(); chatMark();
     D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
     const ex=['chi si è aggiunto per ultimo'].concat(PROTO||P.length>=12?QEX.slice(0,2):[]);
     D.innerHTML=`${XBT}<div class="chat"><div class="d-n" id="chT" tabindex="-1">Chiedi all’archivio</div>
+     <ol class="ch-log" id="chLog" aria-label="Chi arriva, domande e risposte"></ol>
+     <div class="ch-b"><div class="ch-ex">${ex.map(x=>`<button type="button" data-chq="${ansEsc(x)}">${ansEsc(x)}</button>`).join('')}</div>
      <form class="ch-f" autocomplete="off"><input class="ch-i" maxlength="300" enterkeyhint="send" autocomplete="off" spellcheck="false" placeholder="Scrivi una domanda" aria-labelledby="chT" value="${ansEsc(CHAT.draft)}"><button type="submit" class="ch-go" title="Manda" aria-label="Manda la domanda"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></form>
      <p class="ch-note" aria-live="polite"></p>
-     <div class="ch-ex">${ex.map(x=>`<button type="button" data-chq="${ansEsc(x)}">${ansEsc(x)}</button>`).join('')}</div>
-     <ol class="ch-log" id="chLog" aria-label="Domande, risposte e chi arriva"></ol></div>`;
-    D.scrollTop=0; B.classList.add('has-detail'); stepIn(); chatSeed(); chatDraw(); chatNote(); askProbe();
+     </div></div>`;
+    D.scrollTop=0; B.classList.add('has-detail'); stepIn(); chatSeed(); chatNote(); chatDraw(1); askProbe();   /* prima la riga sotto il campo, poi la conversazione: così il fondo si misura giusto */
     setTimeout(()=>{ const f=$(NAR()?'#chT':'.ch-i',D); if(SEL==='chat'&&f&&!D.contains(document.activeElement)) f.focus({preventScroll:true}); },420); }   /* su telefono il fuoco va al titolo: nel campo aprirebbe la tastiera sopra le risposte */
   if(q) ask(q,told); }
 /* il carattere ha pochi segni: quelli che mancano diventano virgole o punti. I nomi delle persone citate diventano collegamenti alla scheda */
@@ -748,7 +783,7 @@ function ansHtml(t,ids){ let h=ansNorm(t);
     /* il nome si cerca nel testo: se l'occorrenza trovata cade dentro un collegamento già messo, dentro il suo codice o dentro un'entità, si passa a quella dopo */
     let k=-1, b; do{ k=h.indexOf(n,k+1); b=k>-1?h.slice(0,k):''; }while(k>-1&&(/<[^>]*$/.test(b)||/data-open="\d+">[^<]*$/.test(b)||/&#?\w*$/.test(b)));
     if(k>-1) h=h.slice(0,k)+`<a href="#" data-open="${p.i}">${n}</a>`+h.slice(k+n.length); });
-  return h; }
+  return h.split(ansNorm(CHI.mail)).join(ML); }   /* l'unico indirizzo che la chat può dare è quello di chi cura Sentài, e si clicca */
 /* PROVA. Risposte vere di Claude Opus, con le stesse istruzioni e le stesse 32 schede che manda il server, registrate il 17 dicembre 2026
    passando dall'app e non dal server. Servono a vedere tono e lunghezza finché il modello non è collegato: valgono solo per queste domande.
    Il quarto valore segna una domanda che continua la precedente. Il pulsante Domanda nella barra del prototipo le scorre. */
@@ -765,7 +800,7 @@ const recFind=q=>{ const k=recKey(q), r=REC.find(x=>recKey(x[0])===k); return r?
 let RECI=-1;
 function askDemo(i){ RECI=((i%REC.length)+REC.length)%REC.length; $('#btAsk').textContent='Domanda '+(RECI+1); tell({t:'ask',v:RECI}); if(PHONE) return;
   if(!REC[RECI][3]) ASK.hist=[]; openChat(REC[RECI][0]); }
-const QSTOP=new Set('quanti quante quale quali dove come quando cosa sono siete siamo lavora lavorano vive vivono abita abitano sta stanno fanno occupa occupano potrebbe potrebbero aiutarmi aiutare aiuto serve servirebbe conosce conoscono sa sanno archivio qui ora oggi anche tutti tutte mi ti me ce ne dov com cos qual qualche esiste esistono avete abbiamo mestiere'.split(' '));
+const QSTOP=new Set('quanti quante quale quali dove come quando cosa sono siete siamo lavora lavorano vive vivono abita abitano sta stanno fanno occupa occupano potrebbe potrebbero aiutarmi aiutare aiuto serve servirebbe conosce conoscono sa sanno archivio qui ora oggi anche tutti tutte mi ti me ce ne dov com cos qual qualche esiste esistono avete abbiamo mestiere era erano stato stata stati venuto venuta venuti partecipato partecipa partecipano anno'.split(' '));
 /* senza modello: le stesse radici e parole chiave della ricerca, in una frase.
    QVIA: chi resta e chi è via non sta scritto nelle schede. Queste parole contano solo se qualcuno le ha usate nella descrizione */
 const QVIA=/^(via|partit.|andat.|fuori|lontan.|estero|altrove|rest.|restano|restat.|rimast.|rimane|rimangono|tornat.|torna|tornano)$/;
@@ -773,17 +808,24 @@ const QVIA=/^(via|partit.|andat.|fuori|lontan.|estero|altrove|rest.|restano|rest
 const QJOIN=/^(aggiunt.|arrivat.|entrat.|unit.|iscritt.|unendo|aggiungendo|arrivando|entrando|arrivi|arriva|arrivano)$/, QJMORE=/^(ultim.|appena|poco|adesso|stasera|nuov.|recente|recenti)$/;
 function askLast(){ const T=P.slice(-3).reverse(), nm=T.map(p=>p.name), names=nm.length>1?nm.slice(0,-1).join(', ')+' e '+nm[nm.length-1]:nm[0];
   return {answer:!T.length?'L’archivio è ancora vuoto.':T.length===1?`L’ultima scheda arrivata è di ${names}.`:`Le ultime schede arrivate sono di ${names}.`,people:T.map(p=>p.i+1),none:false,source:'local'}; }
-function askLocal(q){ const ws=norm(q).split(' ').filter(w=>w.length>1&&!STOP.has(w)&&!QSTOP.has(w));
+/* «come cambio la mia scheda», «cancellami», «come mi tolgo»: non è una ricerca di persone, si dice a chi scrivere.
+   Chi comincia con «chi» sta cercando qualcuno, a meno che non parli di scheda o profilo */
+const askMod=q=>{ const W=norm(q).split(' ').filter(Boolean), c=x=>W.some(w=>x.test(w)), no=W[0]!=='chi', cosa=c(/^(scheda|profilo)$/)||no&&c(/^(email|mail|dati|descrizione|iscrizione|nome|link)$/);
+  return cosa&&c(/^(modific|cambi|corregg|aggiorn|elimin|cancell|togli|tolg|rimuov)/)||no&&(c(/^(modific|elimin|cancell|togli|rimuov)\w*mi$/)||c(/^mi$/)&&c(/^(elimin|cancell|togli|tolg|rimuov)/)); };
+function askLocal(q){ if(askMod(q)) return {answer:`Per richiedere la modifica o l’eliminazione della tua scheda scrivi a ${CHI.titolare}, ${CHI.mail}.`,people:[],none:false,source:'local'};
+  const wa=norm(q).split(' ').filter(w=>w.length>1&&!STOP.has(w)&&!QSTOP.has(w)), ws=wa.length>1?wa.filter(w=>w!=='sentai'):wa;   /* «chi c'era al Sentài del 2024»: conta l'anno */
   if(ws.some(w=>QJOIN.test(w)||/^(ultim.|nuov.)$/.test(w))&&ws.every(w=>QJOIN.test(w)||QJMORE.test(w))) return askLast();
-  const hit=(p,t)=>t.rx?t.rx.test(p.hay+' '):p.hay.includes(t.s)||t.tags.some(x=>p.tags.includes(x));   /* rx: la parola intera, così «resta» non trova «restauro» */
-  const T=ws.map(w=>{ if(QVIA.test(w)) return {rx:new RegExp(' '+(w==='via'?w:w.slice(0,-1)+'[aeio]')+' ')}; const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; }).filter(t=>!t.rx||P.some(p=>hit(p,t)));
+  /* un anno: vale per chi ha detto di esserci stato. L'anno di ingresso in archivio conta solo se la domanda non parla del Sentài: chi non l'ha detto non vuol dire che c'era */
+  const part=/ (sentai|era|erano|stat[aoi]|venut[aoi]|partecip\w*) /.test(' '+norm(q)+' ');
+  const hit=(p,t)=>t.y?(p.ed&&p.ed.length?p.ed.includes(t.y):!part&&+p.year===t.y):t.rx?t.rx.test(p.hay+' '):p.hay.includes(t.s)||t.tags.some(x=>p.tags.includes(x));   /* rx: la parola intera, così «resta» non trova «restauro» */
+  const T=ws.map(w=>{ if(/^20\d\d$/.test(w)) return {y:+w}; if(QVIA.test(w)) return {rx:new RegExp(' '+(w==='via'?w:w.slice(0,-1)+'[aeio]')+' ')}; const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; }).filter(t=>!t.rx||P.some(p=>hit(p,t)));
   let found=P.filter(p=>T.every(t=>hit(p,t))), near=false;
   if(!found.length&&T.length>1){ const sc=P.map(p=>[T.filter(t=>hit(p,t)).length,p]).filter(x=>x[0]), mx=Math.max(0,...sc.map(x=>x[0])); found=sc.filter(x=>x[0]===mx).map(x=>x[1]); near=found.length>0; }
   const n=found.length, nm=found.slice(0,3).map(p=>p.name), names=nm.length>1?nm.slice(0,-1).join(', ')+' e '+nm[nm.length-1]:nm[0];
   let a, none=false;
   if(!T.length){ a=!P.length?'L’archivio è ancora vuoto.':ws.some(w=>QVIA.test(w))?'Le schede non dicono chi resta e chi è via. Prova con un luogo.':P.length===1?'In archivio c’è una persona.':`In archivio ci sono ${P.length} persone.`; found=[]; }
   else if(!n){ a='Nessuna scheda corrisponde.'; none=true; }
-  else if(near) a=`Nessuna corrispondenza piena. ${n===1?'La più vicina è':'Le più vicine sono'} ${names}${n>3?' e altre '+(n-3):''}.`;
+  else if(near) a=`Nessuna corrispondenza piena. ${n===1?'La più vicina è':'Le più vicine sono'} ${n>3?nm.join(', ')+' e altre '+(n-3):names}.`;
   else if(n===1) a=[found[0].name,found[0].sub.replace(/[ .]+$/,''),found[0].city].filter(Boolean).join(', ')+'.';
   else a=`${n} persone, ${n>3?'tra cui ':''}${names}.`;
   return {answer:a,people:found.map(p=>p.i+1),none,source:'local'}; }
@@ -801,13 +843,13 @@ function webHtml(p){ if(!p.webOn) return '';
   return `<div class="d-web"><div class="d-h">Dal web · ricerca automatica</div><p>${p.web||'La ricerca online parte quando il modello è collegato. Qui comparirà un secondo paragrafo sulle cose recenti, con le fonti.'}</p>${p.src.length?`<div class="d-src">Fonti · ${p.src.map(x=>`<a data-link>${x}</a>`).join(', ')}</div>`:''}</div>`; }
 /* da dove si è aperto il pannello: chiudendolo il fuoco torna lì. Non nel campo di ricerca, che su telefono riaprirebbe la tastiera */
 let BACKF=null; const keepF=()=>{ const a=document.activeElement; if(a&&a!==B&&!D.contains(a)) BACKF=a.tagName==='INPUT'?null:a; };
-function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof SEL==='number'&&CHATBACK), y=D.scrollTop, inD=D.contains(document.activeElement); if(SEL==='chat') CHAT.top=D.scrollTop; if(!quiet) keepF(); setHov(null); G.hover=null; SEL=i; CHATBACK=fromChat; chatMark();   /* la scheda copre la lista: la mappa deve mostrare lei, non la riga rimasta sotto il mouse */
+function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof SEL==='number'&&CHATBACK), y=D.scrollTop, inD=D.contains(document.activeElement); if(SEL==='chat') CHAT.top=($('#chLog',D)||D).scrollTop; if(!quiet) keepF(); setHov(null); G.hover=null; SEL=i; CHATBACK=fromChat; chatMark();   /* la scheda copre la lista: la mappa deve mostrare lei, non la riga rimasta sotto il mouse */
   B.classList.remove('adding'); ghostText();
   D.style.setProperty('--dbg',p.pair[0]); D.style.setProperty('--dink',p.pair[1]);
   D.innerHTML=`${XBT}
    <div class="d-n">N° ${p.n} · ${p.sy}</div>
    <h2 class="d-name" tabindex="-1"><i>${p.name}</i></h2>
-   <div class="d-meta">${[p.role,p.city,'dal '+p.year].filter(Boolean).join(' · ')}</div>
+   <div class="d-meta">${[p.role,p.city,p.ed&&p.ed.length?'Sentài '+p.ed.join(', '):'dal '+p.year].filter(Boolean).join(' · ')}</div>
    <p class="d-desc">${p.desc}</p>${webHtml(p)}
    <div class="d-links">${p.urls?p.urls.map(u=>`<a href="${u.h}" target="_blank" rel="noopener noreferrer nofollow"><span>${u.l}</span><span>»</span></a>`).join('')+(p.mail?`<a href="mailto:${p.mail}"><span>${p.mail}</span><span>»</span></a>`:''):p.links.map(l=>`<a data-link><span>${l}</span><span>»</span></a>`).join('')}</div>
    <div class="d-h d-th">Tag</div><div class="d-tags">${p.tags.map(t=>`<span>${t}</span>`).join('')}</div>
@@ -827,7 +869,7 @@ addEventListener('popstate',e=>{ const s=e.state, d=s&&s.k===HK?s.scheda:0, was=
 /* all: si chiude tutto. Senza, una scheda aperta dalla chat torna alla chat, e solo la chiusura dopo esce.
    Chiusa la chat la lista torna intera: senza la risposta accanto non si capirebbe perché mostra solo alcune persone */
 function closeDetail(all){ if(SEL==null) return;
-  if(typeof SEL==='number'&&CHATBACK&&!all){ SEL=null; $$('.sel').forEach(e=>e.classList.remove('sel')); openChat(); D.scrollTop=CHAT.top; return; }
+  if(typeof SEL==='number'&&CHATBACK&&!all){ SEL=null; $$('.sel').forEach(e=>e.classList.remove('sel')); openChat(); ($('#chLog',D)||D).scrollTop=CHAT.top; return; }
   const f=D.contains(document.activeElement)?BACKF:null, chat=SEL==='chat'||CHATBACK; BACKF=null; SEL=null; CHATBACK=false; B.classList.remove('has-detail','adding'); chatMark(); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
   if(chat){ askOff(false); applyFilter(); }
   if(f&&f.isConnected) f.focus({preventScroll:true}); else if(D.contains(document.activeElement)) document.activeElement.blur(); }
@@ -1267,7 +1309,7 @@ function frame(t){ const dt=Math.min(.034,(t-last)/1000); last=t; if(PHONE){ req
 
 /* ══════════════ COMANDI ══════════════ */
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-add]')){ e.preventDefault(); e.stopPropagation(); openAdd(); return; }
+  if(e.target.closest('[data-add]')){ e.preventDefault(); e.stopPropagation(); setMenu(false); openAdd(); return; }
   if(e.target.closest('#bChat')){ e.preventDefault(); if(SEL==='chat') closeDetail(); else openChat(); return; }
   const cq=e.target.closest('[data-chq]'); if(cq){ e.preventDefault(); ask(cq.dataset.chq); const f=$(matchMedia('(pointer:coarse)').matches?'#chT':'.ch-i',D); if(f) f.focus({preventScroll:true}); return; }
   const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); e.stopPropagation(); setMenu(false); go(g.dataset.go); return; }
@@ -1304,7 +1346,7 @@ const clean=t=>t.replace(/[<>`$\\]/g,'').replace(/&(?=#?\w+;)/g,'').replace(/"([
 const POSTA=false;
 /* le tre spunte in fondo al modulo. ok: ha 18 anni e ha letto l'informativa. pub: consenso a pubblicare la scheda.
    inv: consenso a ricevere gli inviti, facoltativo. Nessuna parte già messa: il consenso deve essere un gesto di chi scrive */
-const fld=n=>$('#addForm').elements[n], ADK=['nome','cognome','citta','desc','email'], ADC=['ok','pub','inv','em','web'];
+const fld=n=>$('#addForm').elements[n], ADK=['nome','cognome','citta','desc','ig','email'], ADC=['ok','pub','inv','em','web'];
 function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); return; }   /* conferma in sospeso: prima quella */
   if(!ARCH.includes(VIEW)) go('arch'); if(SEL==='chat'||CHATBACK){ CHATBACK=false; askOff(false); applyFilter(); } keepF(); setHov(null); G.hover=null; SEL='add'; chatMark(); $$('.sel').forEach(e=>e.classList.remove('sel'));
   const rev=!!(CONF&&CONF.rev);   /* email già confermata: il modulo torna compilato, da controllare e mandare (vedi confReview) */
@@ -1316,11 +1358,13 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    ${rev?'<p class="ad-rev">Email confermata. Controlla la scheda, correggi quello che vuoi, metti le spunte e mandala.</p>':''}
    <div class="f2"><label class="f"><span class="f-l">Nome *</span><input name="nome" maxlength="28" autocomplete="given-name" required></label><label class="f"><span class="f-l">Cognome *</span><input name="cognome" maxlength="31" autocomplete="family-name" required></label></div>
    <label class="f"><span class="f-l">Dove vivi</span><input name="citta" maxlength="40"></label>
+   <div class="f" id="adEd" role="group" aria-labelledby="adEdL"${ANNI?'':' hidden'}><span class="f-l" id="adEdL">Sentài a cui hai partecipato</span><div class="ed">${sentaiYears().map(y=>`<label><input type="checkbox" name="ed" value="${y}"><span>${y}</span></label>`).join('')}</div></div>
    <label class="f"><span class="f-l">Su di te</span><textarea name="desc" rows="4" maxlength="400"></textarea></label>
    <div class="f" id="adNear" tabindex="-1" role="group" aria-label="Persone vicine a te" hidden></div>
    <div class="d-h d-th">Tag</div><div class="d-tags" id="adTags"></div>
    ${PROTO?`<label class="ad-ok"><input type="checkbox" name="web"><span>Cerca online cose recenti su di me e aggiungile alla scheda</span></label>`:''}
-   <div class="f" role="group" aria-label="Link"><span class="f-l">Link</span><div id="adLinks"></div><button type="button" class="ad-more" data-altro hidden>Aggiungi un altro link</button></div>
+   <label class="f"><span class="f-l">Instagram</span><span class="f-at"><span aria-hidden="true">@</span><input name="ig" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="120" placeholder="nomeutente"></span></label>
+   <div class="f" role="group" aria-labelledby="adLkL"><span class="f-l" id="adLkL">Sito e altri link</span><div id="adLinks"></div><button type="button" class="ad-more" data-altro hidden>Aggiungi un altro link</button></div>
    <label class="f"><span class="f-l">Email${POSTA?' *':''}</span><input name="email" type="email" inputmode="email" autocomplete="${POSTA?'email':'off'}" maxlength="120"${rev?' readonly aria-label="Email confermata, non si può cambiare"':''}></label>
    ${last?'<label class="ad-ok" id="adEm" hidden><input type="checkbox" name="em"><span>Mostra l’email nella mia scheda</span></label>':''}
    <p class="ad-req">* Obbligatorio</p>
@@ -1328,21 +1372,31 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    ${last?`<label class="ad-ok"><input type="checkbox" name="pub"><span>Acconsento a pubblicare la mia scheda nell’archivio, visibile a chiunque *</span></label>
    <label class="ad-ok"><input type="checkbox" name="inv"><span>Voglio ricevere per email gli inviti ai prossimi incontri di Sentài</span></label>`:''}
    <button type="submit" class="ad-go">${last?'Pubblica':'Mandami la mail di conferma'}</button>
-   ${last?`<p class="ad-note">Per cambiare o togliere la scheda, dopo, scrivi a ${ML}</p>`:''}</form>`;
-  ADK.forEach(k=>fld(k).value=AD[k]); adLinks(AD.links); ADC.forEach(k=>{ if(fld(k)) fld(k).checked=AD[k]; });
+   ${last?`<p class="ad-note">Per richiedere la modifica o l’eliminazione della scheda scrivi a ${esc(CHI.titolare)} (${ML}).</p>`:''}</form>`;
+  ADK.forEach(k=>fld(k).value=AD[k]); adLinks(AD.links); $$('[name=ed]',D).forEach(e=>e.checked=AD.ed.includes(+e.value)); ADC.forEach(k=>{ if(fld(k)) fld(k).checked=AD[k]; });
   D.scrollTop=0; B.classList.add('has-detail','adding'); stepIn(); adPreview(); if(SENDING) adLock(true);
   $$('.ghost').forEach(e=>{ e.classList.add('sel'); e.scrollIntoView({block:'center',inline:'center'}); });
   if(!NAR()) setTimeout(()=>{ if(SEL==='add'&&!D.contains(document.activeElement)) fld('nome').focus({preventScroll:true}); },420);
-  if(LIVE) reloadPeople().then(()=>{ if(SEL==='add'){ $('.d-n',D).textContent='N° '+String(P.length+1).padStart(3,'0'); adPreview(); } },()=>{}); }   /* l'elenco si aggiorna, così tra le persone proposte c'è anche chi è entrato da poco */
-/* i link: un campo per ognuno, fino a quattro. Il pulsante per aggiungerne un altro compare quando l'ultimo è scritto */
-const LMAX=4;
-function adLinks(L){ AD.links=L.length?L:['']; $('#adLinks').innerHTML=AD.links.map((x,i)=>`<input name="link" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120" aria-label="Link ${i+1}" placeholder="${i?'':'instagram.com/tuonome'}">`).join('');
+  if(LIVE) reloadPeople().then(()=>{ if(SEL==='add'){ $('.d-n',D).textContent='N° '+String(P.length+1).padStart(3,'0'); $('#adEd').hidden=!ANNI; adPreview(); } },()=>{}); }   /* l'elenco si aggiorna, così tra le persone proposte c'è anche chi è entrato da poco */
+/* gli anni di Sentài da toccare: dal 2023, uno all'anno. Si tiene a fine dicembre, quindi l'anno nuovo compare da solo il primo di dicembre */
+const SENTAI1=2023, sentaiYears=()=>{ const d=new Date(), n=d.getFullYear()-(d.getMonth()===11?0:1)-SENTAI1+1; return Array.from({length:Math.max(1,n)},(_,i)=>SENTAI1+i); };
+/* i link: un campo per ognuno, fino a tre, più Instagram che ha il suo: quattro in tutto. Il pulsante per aggiungerne un altro compare quando l'ultimo è scritto */
+const LMAX=3;
+/* Instagram: basta il nome utente, l'indirizzo lo mette il sito. Va bene anche con la chiocciola o incollando il link del profilo.
+   igUrl riconosce solo un profilo scritto per esteso (o @nome): un post o un reel resta un link come gli altri */
+const igOk=n=>/^[\w.]{1,30}$/.test(n)&&!/^\.|\.\.|\.$/.test(n)?n.toLowerCase():'';
+const igUrl=v=>{ const m=/^(?:(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/@?|@)([\w.]+)\/?(?:[?#].*)?$/i.exec(v.trim()); return m&&!/^(p|tv|reels?|stories|explore|share|accounts)$/i.test(m[1])?igOk(m[1]):''; };
+const igName=v=>igUrl(v)||igOk(v.trim());
+/* uscendo da un campo: in Instagram resta solo il nome; un profilo Instagram scritto tra i link passa da sé al suo campo, se è vuoto */
+function igTidy(){ const f=fld('ig'), n=igName(f.value); if(n) f.value=n;
+  $$('[name=link]',D).forEach(e=>{ const k=igUrl(e.value); if(k&&(!f.value.trim()||f.value===k)){ f.value=k; e.value=''; } }); }
+function adLinks(L){ AD.links=L.length?L:['']; $('#adLinks').innerHTML=AD.links.map((x,i)=>`<input name="link" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120" aria-label="Link ${i+1}" placeholder="${i?'':'tuosito.it'}">`).join('');
   $$('[name=link]',D).forEach((e,i)=>e.value=AD.links[i]); adMore(); }
 const adMore=()=>{ $('[data-altro]',D).hidden=AD.links.length>=LMAX||!AD.links[AD.links.length-1].trim(); };
 /* un avviso dentro il modulo. Con un campo va sotto quel campo e ci porta, senza va sopra il pulsante. Sparisce appena si scrive */
 function adErr(t,k){ $$('.ad-err',D).forEach(e=>e.remove()); const f=$('#addForm'); if(!t||!f) return; const p=document.createElement('p'); p.className='ad-err'; p.setAttribute('role','alert'); p.textContent=t;
-  const el=k&&(k.nodeType?k:fld(k)); if(el){ (el.closest('.ad-ok')||el).after(p); el.focus({preventScroll:true}); } else $('.ad-go',f).before(p); (el||p).scrollIntoView({block:'center'}); }
-function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); ADC.forEach(k=>AD[k]=!!(fld(k)&&fld(k).checked)); AD.links=$$('[name=link]',D).map(e=>e.value); adMore();
+  const el=k&&(k.nodeType?k:fld(k)); if(el){ (el.closest('.ad-ok,.f-at')||el).after(p); el.focus({preventScroll:true}); } else $('.ad-go',f).before(p); (el||p).scrollIntoView({block:'center'}); }
+function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); ADC.forEach(k=>AD[k]=!!(fld(k)&&fld(k).checked)); AD.links=$$('[name=link]',D).map(e=>e.value); AD.ed=$$('[name=ed]:checked',D).map(e=>+e.value); adMore();
   const em=$('#adEm'); if(em) em.hidden=!AD.email.trim();   /* la scelta di mostrare l'email compare quando c'è un'email */
   const tags=tagsFrom(AD.desc), all=POSTA||(CONF&&CONF.rev)?[]:suggest(tags), near=all.filter(o=>!AD.no.includes(o.num)), nb=$('#adNear'); AD.vic=near.map(o=>o.num);
   /* le persone vicine compaiono solo quando quello che si scrive ne richiama qualcuna */
@@ -1355,12 +1409,13 @@ function ghostText(){ const on=SEL==='add', n=on?clean(AD.nome+' '+AD.cognome):'
   }
 D.addEventListener('input',e=>{ if(e.target.closest('#addForm')){ adErr(); adPreview(); } else if(e.target.classList.contains('ch-i')){ CHAT.draft=e.target.value; if(HELD&&!CHAT.draft.trim()){ HELD=''; HOLDN++; chatNote(); } } });
 D.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.repeat&&e.target.classList.contains('ch-i')) e.preventDefault(); });
+D.addEventListener('focusout',e=>{ if(SEL==='add'&&/^(ig|link)$/.test(e.target.name||'')){ igTidy(); adPreview(); } });
 D.addEventListener('submit',e=>{ e.preventDefault(); if(SEL==='add'){ adSend(); return; }
   const f=SEL==='chat'&&$('.ch-i',D), v=f?f.value.trim():''; if(v.length>1){ chatPut(''); if(matchMedia('(pointer:coarse)').matches) f.blur(); ask(v); } });   /* su telefono la tastiera si chiude, così la risposta si vede */
 
 /* ══════════════ SITO VERO ══════════════
    Le persone stanno in un database Supabase (tabella persone, vedi supabase/schema.sql). Chiunque le legge, ma solo quelle approvate.
-   Ci si aggiunge in un passo: il modulo chiama aggiungi_scheda, che salva e risponde se la scheda è già visibile o aspetta l'approvazione
+   Ci si aggiunge in un passo: il modulo chiama aggiungi_scheda_anni, che salva e risponde se la scheda è già visibile o aspetta l'approvazione
    (lo decide una spunta nel database, tabella impostazioni). Con POSTA a true si passa invece dalla conferma dell'email: si lascia l'indirizzo,
    arriva un link, si torna qui, si conferma con un clic, si ricontrolla la scheda e la si manda. L'email resta riservata, a meno che la persona
    scelga di mostrarla. SB.key è la chiave pubblica del progetto («publishable» o «anon»), fatta per stare in una pagina.
@@ -1372,7 +1427,7 @@ const LIVE=!PROTO&&!!(SB.url&&SB.key);
 const CHI={nome:'Sentài',titolare:'Marco Da Re',mail:'info@marcodare.com'};
 /* la versione dell'informativa (anno-mese-giorno). Viaggia con ogni iscrizione e resta nel database accanto al consenso:
    va cambiata ogni volta che cambia il testo in PRIV. La stessa data sta in carica.html */
-const PRIV_V='2026-12-28';
+const PRIV_V='2026-12-29';
 async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
   /* tempo massimo (o.wait, di norma 15 secondi): una richiesta rimasta appesa finisce come un errore di rete, e si può riprovare */
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),o.wait||15000); let r, j=null;
@@ -1383,23 +1438,24 @@ async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application
 const EMRX=/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ML=`<a href="mailto:${esc(CHI.mail)}">${esc(CHI.mail)}</a>`;   /* il contatto, da cliccare: informativa, modulo e messaggi */
+const MODIF=`Per richiederne la modifica o l’eliminazione scrivi a ${esc(CHI.titolare)} (${ML}).`;   /* sotto il modulo e dopo aver pubblicato. La stessa riga è in fondo a Info */
 /* i link scritti a mano diventano indirizzi veri: solo http e https, al massimo quattro. Una chiocciola davanti è un profilo Instagram */
 function urls(t){ const out=[]; for(let w of String(t).split(/[,\s]+/)){ if(out.length>=4) break; w=w.trim(); if(!w) continue;
     if(/^@[\w.]{2,30}$/.test(w)){ out.push({l:esc(w),h:'https://instagram.com/'+encodeURIComponent(w.slice(1))}); continue; }
     if(/^[^\/?#]*@/.test(w.replace(/^https?:\/\//i,''))) continue;   /* un'email, o un indirizzo travestito. Dopo la barra la chiocciola va bene: tiktok.com/@nome */
     try{ const u=new URL(/^https?:\/\//i.test(w)?w:'https://'+w); if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.')) continue;
-      out.push({l:esc((u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/+$/,'')).slice(0,34)),h:esc(u.href)}); }catch(x){} }
+      out.push({l:esc((u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/+$/,'')).slice(0,44)),h:esc(u.href)}); }catch(x){} }
   return out; }
 /* una persona entra in archivio: scheda, legami, nodo */
-function addP(r,more){ const p=Object.assign(mk(r,P.length),{num:P.reduce((m,o)=>Math.max(m,o.num),0)+1},more||{}); P.push(p); connect(p);
+function addP(r,more){ const p=Object.assign(mk(r,P.length),{num:P.reduce((m,o)=>Math.max(m,o.num),0)+1},more||{}); if(p.ed&&p.ed.length>1) p.hay+=' '+p.ed.slice(1).join(' '); P.push(p); connect(p);
   G.n.push(gNode(p,rnd(-20,20),rnd(-20,20))); return p; }
 function rowIn(x){ const name=clean(x.nome||''); if(name.length<2) return;
-  const desc=clean(x.descrizione||''), U=urls(x.link||''), mail=EMRX.test(x.email_pubblica||'')?esc(x.email_pubblica):'';
-  addP([name,'',clean(x.citta||''),+x.anno||new Date(x.creata||Date.now()).getFullYear()||new Date().getFullYear(),tagsFrom(desc).join(' '),desc,U.map(u=>u.l).concat(mail?['Email']:[]).join(' ')],Object.assign({urls:U,mail},x.n?{num:+x.n}:{},Array.isArray(x.vicini)?{vic:x.vicini.map(Number),visti:+x.visti||0}:{})); }
+  const desc=clean(x.descrizione||''), U=urls(x.link||''), mail=EMRX.test(x.email_pubblica||'')?esc(x.email_pubblica):'', ed=(Array.isArray(x.edizioni)?x.edizioni:[]).map(Number).filter(y=>y>1999&&y<2101).sort((a,b)=>a-b);
+  addP([name,'',clean(x.citta||''),ed[0]||+x.anno||new Date(x.creata||Date.now()).getFullYear()||new Date().getFullYear(),tagsFrom(desc).join(' '),desc,U.map(u=>u.l).concat(mail?['Email']:[]).join(' ')],Object.assign({urls:U,mail,ed},x.n?{num:+x.n}:{},Array.isArray(x.vicini)?{vic:x.vicini.map(Number),visti:+x.visti||0}:{})); }
 /* della data di ingresso da fuori si legge solo l'anno (colonna anno, supabase/domande.sql): giorno e ora restano nel database.
-   vicini e visti arrivano con supabase/iscrizione-diretta.sql. Un database di prima, che non ha queste colonne, risponde 400: lì si legge il resto */
+   vicini, visti ed edizioni (gli anni di Sentài) arrivano con supabase/iscrizione-diretta.sql. Un database di prima, che non ha queste colonne, risponde 400: lì si legge il resto */
 const rowsGet=()=>{ const q=c=>sb('/rest/v1/persone?select=n,nome,citta,descrizione,link,email_pubblica,'+c+'&order=n.asc'), no=x=>{ if(x.status!==400) throw x; };
-  return q('anno,vicini,visti').catch(x=>{ no(x); return q('creata,vicini,visti'); }).catch(x=>{ no(x); return q('creata'); }); };
+  return q('anno,edizioni,vicini,visti').then(r=>{ ANNI=true; return r; }).catch(x=>{ no(x); ANNI=false; return q('anno,vicini,visti'); }).catch(x=>{ no(x); return q('creata,vicini,visti'); }).catch(x=>{ no(x); return q('creata'); }); };
 async function loadPeople(){ LOADING=true; LOADERR=false; applyFilter(); setHints();
   try{ await reloadPeople(); }
   catch(x){ if(!P.length){ LOADERR=true; toast('L’archivio non risponde. Riprova tra poco'); } }   /* niente persone perché non risponde, non perché è vuoto */
@@ -1467,16 +1523,17 @@ function sendErr(x){ if(!x.status) return 'Non riusciamo a collegarci. Controlla
   if(x.code==='email_address_not_authorized') return 'Per ora non riusciamo a scrivere a questo indirizzo';
   if(x.code==='signup_disabled') return 'Le iscrizioni sono chiuse in questo momento';
   return 'Non siamo riusciti a scriverti. Riprova'; }
-async function adSend(){ if(SENDING) return; adPreview(); const nm=clean(AD.nome), cg=clean(AD.cognome), name=(nm+' '+cg).trim(), email=AD.email.trim(), rev=!!(CONF&&CONF.rev);
+async function adSend(){ if(SENDING) return; igTidy(); adPreview(); const nm=clean(AD.nome), cg=clean(AD.cognome), name=(nm+' '+cg).trim(), email=AD.email.trim(), rev=!!(CONF&&CONF.rev);
   if(!nm){ adErr('Scrivi il tuo nome','nome'); return; }
   if(!cg){ adErr('Scrivi il tuo cognome','cognome'); return; }
-  const bad=$$('[name=link]',D).find(e=>e.value.trim()&&!urls(e.value).length); if(bad){ adErr('Questo link non sembra valido. Per esempio instagram.com/tuonome',bad); return; }
+  if(AD.ig.trim()&&!igName(AD.ig)){ adErr('Questo nome utente non sembra valido. Scrivi solo il nome, senza spazi','ig'); return; }
+  const bad=$$('[name=link]',D).find(e=>e.value.trim()&&!urls(e.value).length); if(bad){ adErr('Questo link non sembra valido. Per esempio tuosito.it',bad); return; }
   if(POSTA&&!rev&&!EMRX.test(email)){ adErr('Scrivi la tua email, serve per la conferma','email'); return; }
   if(!POSTA&&email&&!EMRX.test(email)){ adErr('Questo indirizzo non sembra valido. Correggilo oppure lascia vuoto','email'); return; }
   if(!POSTA&&!email&&AD.inv){ adErr('Per ricevere gli inviti serve la tua email','email'); return; }
   if(!AD.ok){ adErr('Manca la spunta su età e informativa','ok'); return; }
   if((!POSTA||rev)&&!AD.pub){ adErr('Manca il consenso a pubblicare la scheda','pub'); return; }
-  const data={nome:name,citta:clean(AD.citta),descrizione:clean(AD.desc),link:AD.links.map(x=>x.trim()).filter(Boolean).join(' '),email_visibile:AD.em&&!!email,inviti:AD.inv,informativa:PRIV_V};
+  const data={nome:name,citta:clean(AD.citta),descrizione:clean(AD.desc),link:[AD.ig.trim()&&'instagram.com/'+igName(AD.ig),...AD.links].map(x=>x.trim()).filter(Boolean).join(' '),email_visibile:AD.em&&!!email,inviti:AD.inv,informativa:PRIV_V}; if(ANNI) data.edizioni=AD.ed;
   if(rev){ confSave(data); return; }   /* email già confermata: la scheda si salva adesso, senza un'altra mail */
   if(!POSTA){ adEnter(data,email); return; }
   if(PROTO){ SIM=Object.assign({web:AD.web,email},data); adSent(email); return; }
@@ -1484,7 +1541,7 @@ async function adSend(){ if(SENDING) return; adPreview(); const nm=clean(AD.nome
   if(SENDING) return; SENDING=true; adErr(); const was=$('.ad-go',D).textContent; adLock(true);
   try{ await sb('/auth/v1/otp?redirect_to='+encodeURIComponent(HERE),{method:'POST',wait:45000,
       /* con la prima richiesta partono solo i testi: «email visibile» e inviti si scelgono al secondo passo, quindi qui non servono */
-      body:{email,create_user:true,data:{nome:data.nome,citta:data.citta,descrizione:data.descrizione,link:data.link,informativa:data.informativa}}}); adSent(email); }   /* il modulo resta com'è: se la mail non arriva si riapre compilato */
+      body:{email,create_user:true,data:{nome:data.nome,citta:data.citta,descrizione:data.descrizione,link:data.link,edizioni:data.edizioni,informativa:data.informativa}}}); adSent(email); }   /* il modulo resta com'è: se la mail non arriva si riapre compilato */
   catch(x){ console.error('Sentài · mail:',x.status||'rete',x.code||''); adBack(was,sendErr(x)); }
   SENDING=false; }
 /* l'iscrizione in un passo. AD.id è il codice della scheda, scelto qui e tenuto finché non è salvata: se la risposta si perde per strada
@@ -1494,7 +1551,7 @@ async function adEnter(data,email){ if(PROTO){ adJoin(data,AD.web,AD.vic); retur
   if(!LIVE){ adErr('Le iscrizioni aprono a breve'); return; }
   if(SENDING) return; SENDING=true; adErr(); const was=$('.ad-go',D).textContent; adLock(true); let vis;
   if(AD.id&&AD.idn!==data.nome) AD.id=null; AD.idn=data.nome;
-  try{ vis=await sb('/rest/v1/rpc/aggiungi_scheda',{method:'POST',wait:30000,body:Object.assign({scheda:AD.id||(AD.id=uuid()),email,vicini:AD.vic,visti:P.reduce((m,o)=>Math.max(m,o.num),0)},data)}); }
+  try{ vis=await sb('/rest/v1/rpc/aggiungi_scheda'+(data.edizioni?'_anni':''),{method:'POST',wait:30000,body:Object.assign({scheda:AD.id||(AD.id=uuid()),email,vicini:AD.vic,visti:P.reduce((m,o)=>Math.max(m,o.num),0)},data)}); }
   catch(x){ SENDING=false; console.error('Sentài · scheda:',x.status||'rete',x.code||'',x.message||''); adBack(was,enterErr(x)); return; }
   let p=null; askOff(true); $('#q').value=''; setQuery('');
   if(vis===true) try{ await reloadPeople(); p=[...P].reverse().find(o=>o.name===data.nome&&o.desc===data.descrizione)||null; }catch(x){}   /* salvata ma elenco non riletto: comparirà alla prossima apertura */
@@ -1505,12 +1562,12 @@ function enterErr(x){ if(!x.status) return 'Non riusciamo a collegarci. Controll
   if(x.status===400) return 'Qualcosa nella scheda non va. Controlla nome, email e link';
   return 'Non siamo riusciti a salvare la scheda. Riprova tra poco'; }
 function adDone(vis,p){ panel(p?'N° '+p.n:'Aggiungiti',vis?'Scheda pubblicata':'Scheda arrivata',
-  (vis?'La tua scheda è sul sito, visibile a chiunque.':'La pubblichiamo appena l’abbiamo letta.')+` Per cambiarla o toglierla scrivi a ${ML}.`,
+  (vis?'La tua scheda è sul sito, visibile a chiunque.':'La pubblichiamo appena l’abbiamo letta.')+' '+MODIF,
   p?`<button type="button" class="ad-go" data-open="${p.i}" data-num="${p.num}">Guarda la tua scheda</button>`:'');
   const row=p&&$(`#rows [data-open="${p.i}"]`); if(row){ row.classList.add('sel'); row.scrollIntoView({block:'center'}); } }
 /* prototipo: la persona entra in memoria, fino al ricaricamento */
 function adJoin(data,web,vic){ adReset();
-  const p=addP([data.nome,'',data.citta,new Date().getFullYear(),tagsFrom(data.descrizione).join(' '),data.descrizione,urls(data.link).map(u=>u.l).concat(data.email_visibile?['Email']:[]).join(' ')],Object.assign({webOn:web},vic?{vic,visti:P.length}:{})); relink();
+  const ed=data.edizioni||[], p=addP([data.nome,'',data.citta,ed[0]||new Date().getFullYear(),tagsFrom(data.descrizione).join(' '),data.descrizione,urls(data.link).map(u=>u.l).concat(data.email_visibile?['Email']:[]).join(' ')],Object.assign({webOn:web,ed},vic?{vic,visti:P.length}:{})); relink();
   const nd=G.n[p.i], m=G.n[[...p.nb][0]]; if(nd&&m){ nd.x=m.x+rnd(-34,34); nd.y=m.y+rnd(-34,34); }   /* nella mappa nasce accanto a una persona vicina */
   askOff(true); $('#q').value=''; setQuery(''); SEL=null; showPeople(true); adDone(true,p); joins(); }
 function adSent(email){ panel('Aggiungiti · conferma','Guarda la posta',`Ti abbiamo scritto a ${esc(email)}. Apri il link nella mail per confermare che sei tu: poi ricontrolli la scheda e la mandi. La pubblichiamo dopo averla letta.`,
@@ -1552,7 +1609,7 @@ async function confGo(){ if(!CONF||CONF.busy) return; CONF.busy=true; const bt=$
    Una spunta già messa non vale come consenso, e la prima richiesta può averla scritta un altro o essere stata superata */
 function confReview(){ const u=CONF.user||{}, m=u.user_metadata||{}, S=(v,n)=>clean(String(v||'')).slice(0,n);
   const w=S(m.nome,60).split(' ');
-  Object.assign(AD,AD0(),{nome:w[0]||'',cognome:w.slice(1).join(' '),citta:S(m.citta,40),desc:S(m.descrizione,400),links:String(m.link||'').split(/[,\s]+/).filter(Boolean).slice(0,LMAX),web:PROTO&&m.web===true,
+  Object.assign(AD,AD0(),{nome:w[0]||'',cognome:w.slice(1).join(' '),citta:S(m.citta,40),desc:S(m.descrizione,400),...(L=>{ const k=L.findIndex(igUrl); return {ig:k<0?'':igUrl(L[k]),links:L.filter((x,i)=>i!==k).slice(0,LMAX)}; })(String(m.link||'').split(/[,\s]+/).filter(Boolean)),ed:(Array.isArray(m.edizioni)?m.edizioni:[]).map(Number),web:PROTO&&m.web===true,
     email:String(u.email||''),em:false,ok:false,pub:false,inv:false});
   CONF.rev=true; CONF.busy=false; SEL=null; openAdd(); }
 /* la scheda entra nel database con i valori che si vedono nel modulo */
@@ -1572,7 +1629,7 @@ async function confSave(data){ if(!CONF||SENDING) return;
 /* fine. Il permesso ottenuto con la conferma viene chiuso: non serve più, e così non resta una sessione aperta */
 function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset();
   if(t&&!PROTO) sb('/auth/v1/logout',{method:'POST',token:t}).catch(()=>{});
-  const fix=` Per cambiarla o toglierla scrivi a ${ML}.`;
+  const fix=' '+MODIF;
   if(already) panel('Aggiungiti','Hai già una scheda',(approved?'Con questa email c’è già una scheda in archivio, e resta quella.':'Con questa email è già arrivata una scheda, e resta quella. La pubblichiamo appena l’abbiamo letta.')+fix);
   else panel('Aggiungiti','Scheda arrivata','La pubblichiamo appena l’abbiamo letta.'+fix); }
 
@@ -1597,7 +1654,7 @@ const PRIV=[
  ['Quali dati',`<p>Dipende da cosa fai sul sito.</p><ul>
   <li>Se lo visiti e basta, noi non raccogliamo niente. I server che ospitano il sito e il database registrano i dati tecnici della connessione, come indirizzo IP, data, ora e pagina richiesta. Servono al funzionamento e alla sicurezza.</li>
   ${DOMANDE?'<li>Se fai una domanda all’archivio, cioè scrivi nel campo di ricerca o nella chat e la mandi: la domanda e, per capire il seguito, le ultime due con le loro risposte. Non le salviamo: contiamo solo quante ne arrivano in ogni ora. Finché scrivi senza mandare, la ricerca avviene nel tuo dispositivo e non parte niente.</li>':''}
-  <li>Se ti aggiungi all’archivio: nome e cognome, dove vivi, descrizione, fino a quattro link e, se la lasci, email. Le persone vicine che tieni tra quelle che il modulo ti propone. In più le tue scelte sull’email visibile e sugli inviti, la data in cui mandi la scheda e la versione di questa informativa.</li>
+  <li>Se ti aggiungi all’archivio: nome e cognome, dove vivi, gli anni in cui hai partecipato a Sentài, descrizione, fino a quattro link e, se la lasci, email. Le persone vicine che tieni tra quelle che il modulo ti propone. In più le tue scelte sull’email visibile e sugli inviti, la data in cui mandi la scheda e la versione di questa informativa.</li>
   <li>Se mandi un’immagine: nome, cognome, l’immagine, la descrizione e la data dell’invio. Prima dell’invio la pagina toglie dall’immagine i dati nascosti, come il luogo e l’ora dello scatto.</li>
   <li>Se ci scrivi: il tuo indirizzo e quello che scrivi.</li></ul>
   <p>Per aggiungerti servono solo nome e cognome, il resto è facoltativo. L’email non è obbligatoria e non la verifichiamo: se la lasci, serve a riconoscerti quando ci scrivi per la tua scheda e, solo se metti la spunta, a mandarti gli inviti. Per mandare un’immagine servono nome, cognome e immagine. Senza questi dati non possiamo fare quello che chiedi.</p>`],
@@ -1610,7 +1667,7 @@ const PRIV=[
   <li>Leggere le schede e togliere quelle che non vanno, riconoscerti quando ci scrivi per la tua scheda, rispondere a chi ci scrive${DOMANDE?', rispondere alle domande fatte all’archivio':''}, proteggere il sito dagli abusi. Base: il legittimo interesse a far funzionare l’archivio in modo corretto e sicuro, lettera f.</li>
   <li>Conservare la prova dei consensi e rispondere alle richieste sui diritti. Base: un obbligo di legge, lettera c.</li></ul>
   <p>Ogni consenso si può ritirare in qualsiasi momento, senza dare spiegazioni. Il ritiro non tocca quello che è stato fatto prima.</p>`],
- ['Cosa è pubblico',`<p>Della scheda sono visibili a chiunque apra il sito nome e cognome, dove vivi, descrizione, link, persone vicine e anno di ingresso. L’email è pubblica solo se lo scegli tu nel modulo. La scheda può comparire sul sito appena la mandi, oppure solo dopo che l’abbiamo letta: te lo dice la pagina quando la mandi. Quando compare, chi ha il sito aperto in quel momento la vede tra gli ultimi arrivi.</p>
+ ['Cosa è pubblico',`<p>Della scheda sono visibili a chiunque apra il sito nome e cognome, dove vivi, gli anni in cui hai partecipato a Sentài, descrizione, link, persone vicine e anno di ingresso. L’email è pubblica solo se lo scegli tu nel modulo. La scheda può comparire sul sito appena la mandi, oppure solo dopo che l’abbiamo letta: te lo dice la pagina quando la mandi. Quando compare, chi ha il sito aperto in quel momento la vede tra gli ultimi arrivi.</p>
   <p>Dalla descrizione il sito ricava in automatico alcune parole chiave, che servono alla ricerca e possono comparire nella scheda. Con quelle, mentre scrivi, il modulo ti propone alcune persone già in archivio che hanno parole in comune con te. Puoi togliere chi non c’entra. Con quelle che tieni sarai collegato in pubblico, nella mappa e nelle vostre schede. Quelle che togli non vengono salvate. Allo stesso modo chi si aggiunge dopo di te può tenerti tra le sue persone vicine: se un legame non ti va, scrivici e lo togliamo.</p>
   <p>È un confronto di parole, fatto in automatico. Nessuna decisione che ti riguarda viene presa così, e non usiamo i dati per valutarti o per farti pubblicità.</p>
   ${DOMANDE?'<p>Quando qualcuno fa una domanda all’archivio, Claude legge le schede pubbliche, senza le email, e risponde in poche righe indicando le persone che c’entrano. La risposta è scritta in automatico e può sbagliare: se dice di te una cosa non vera, scrivici.</p>':''}
@@ -1646,7 +1703,7 @@ const PRIV=[
   <p>Se trovi sul sito una scheda a tuo nome che non hai scritto tu, dati che ti riguardano o contenuti che ledono i tuoi diritti, scrivi a ${ML}. Li togliamo al più presto.</p>`],
  ['Modifiche',`<p>Se questa informativa cambia in modo importante lo scriviamo qui e avvisiamo per email chi è in archivio e ci ha lasciato un indirizzo. Se cambia l’uso dei dati chiediamo un nuovo consenso.</p>`]
 ];
-$('#prvB').innerHTML=PRIV.map(([h,t])=>`<h3>${h}</h3>${t}`).join('')+`<p class="prv-v">Versione del ${new Date(PRIV_V+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</p>`;
+$('#prvB').innerHTML=PRIV.map(([h,t])=>`<h3>${h}</h3>${t}`).join('')+`<p class="prv-v">Versione ${PRIV_V}</p>`;
 
 /* anteprima telefono: la stessa pagina dentro una cornice 390 × 844 */
 const phf=$('#phf');

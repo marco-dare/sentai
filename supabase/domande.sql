@@ -50,7 +50,8 @@ alter table public.persone
 comment on column public.persone.anno is 'Anno di ingresso: della data è il solo pezzo che si legge da fuori';
 grant select (anno) on public.persone to anon, authenticated;
 
--- DA LANCIARE A MANO, una volta, solo quando la pagina che legge «anno» è online (prima, il sito di prima smette di caricare le schede):
+-- DA LANCIARE A MANO, una volta, solo quando la pagina che legge «anno» è online (prima, il sito di prima smette di caricare le schede).
+-- Nel progetto vero è già stata lanciata il 27 dicembre 2026:
 --   revoke select (creata) on public.persone from anon, authenticated;
 
 

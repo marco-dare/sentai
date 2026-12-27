@@ -197,6 +197,55 @@ $$;
 revoke all on function public.aggiungi_scheda(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint) from public;
 grant execute on function public.aggiungi_scheda(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint) to anon, authenticated;
 
+-- ── gli anni di Sentài ───────────────────────────────────────────────────────
+-- edizioni: gli anni dei Sentài a cui la persona dice di aver partecipato, toccati nel modulo. Facoltativa: vuota vuol dire «non l'ha detto»,
+-- non «non c'era». È un'altra cosa rispetto ad anno (domande.sql), che è l'anno in cui la scheda è entrata in archivio.
+-- Se si riaccende la conferma per email serve anche: grant insert (edizioni) on public.persone to authenticated;
+alter table public.persone add column if not exists edizioni integer[]
+  check (cardinality(edizioni) <= 30 and 2000 <= all (edizioni) and 2100 >= all (edizioni));
+grant select (edizioni) on public.persone to anon, authenticated;
+comment on column public.persone.edizioni is 'Gli anni dei Sentài a cui ha partecipato, detti dalla persona. Vuota: non l''ha detto';
+
+-- La funzione che chiama la pagina di oggi. Fa quello che fa aggiungi_scheda, con gli stessi controlli e gli stessi freni, e segna gli anni
+-- nella stessa scheda. È tutto un passo solo: se una parte non va, non si salva niente. Dopo un'ora la scheda non cambia più, come là.
+-- aggiungi_scheda resta com'è: la usa ancora chi ha aperto il sito prima di questa versione.
+create or replace function public.aggiungi_scheda_anni(
+  scheda uuid,
+  nome text,
+  citta text default '',
+  descrizione text default '',
+  link text default '',
+  email text default '',
+  email_visibile boolean default false,
+  inviti boolean default false,
+  informativa text default '',
+  vicini bigint[] default null,
+  visti bigint default null,
+  edizioni integer[] default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  f alias for $12;   -- edizioni
+  vis boolean;
+begin
+  vis := public.aggiungi_scheda($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
+  -- in ordine, senza doppioni, e niente anni che devono ancora venire. Nessun anno: resta vuota
+  update public.persone as p
+     set edizioni = nullif(array(select distinct e.a from unnest(f) as e(a)
+                                  where e.a between 2000 and extract(year from now() at time zone 'Europe/Rome')::integer
+                                  order by e.a limit 30), '{}'::integer[])
+   where p.id = md5($1::text)::uuid and p.utente is null and p.creata >= now() - interval '1 hour';
+  return vis;
+end;
+$$;
+
+revoke all on function public.aggiungi_scheda_anni(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint, integer[]) from public;
+grant execute on function public.aggiungi_scheda_anni(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint, integer[]) to anon, authenticated;
+
 -- ── per lavorarci dal pannello ───────────────────────────────────────────────
 -- Gli arrivi, dal più recente:
 --   select n, nome, citta, descrizione, link, email, inviti, approvata, creata from public.persone order by n desc;
