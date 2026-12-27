@@ -34,7 +34,7 @@
   --mute:#B2B2B2; --rule:#675B58; /* le mescola setPal da ink e bg: valori fissi, perché i telefoni di qualche anno fa non conoscono color-mix */
   --sans:"Systemia",ui-sans-serif,system-ui,sans-serif;
   --mono:"Systemia Mono",ui-monospace,Menlo,monospace;
-  --hh:66px; --th:76px; --lh:64px; --ah:0px; --cs:30px; --pad:28px; --bb:74px; --logo:var(--ink);
+  --hh:66px; --th:76px; --lh:52px; --cs:30px; --pad:28px; --bb:74px; --logo:var(--ink);
   /* i testi hanno tre grandezze, non di più: t1 per l'interfaccia (menu, lista, etichette, note), t2 per quello che si legge e si scrive, t3 per i titoli */
   --t1:14px; --t2:16px; --t3:28px;
 }
@@ -66,10 +66,9 @@ body[data-dir=a][data-view=home] .brand{visibility:hidden}
 #nav nav{order:1;margin-left:auto}
 #sun{order:2;display:grid;place-items:center;width:36px;height:36px;margin:0 -8px 0 16px;transition:color .2s}
 #sun:hover{color:var(--accent)}
-/* i pulsanti del sito: un riquadro con il testo dentro, alti 44px. Pieno quello che fa la cosa principale, vuoto l'altro */
-.bt,.ad-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--ink);color:var(--ink);font-size:var(--t2);font-weight:500;line-height:1.2;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s}
-.bt:hover,.bt-f,.ad-go{background:var(--ink);color:var(--bg)}
-.bt-f:hover,.ad-go:hover{background:var(--accent);border-color:var(--accent)}
+/* il pulsante che manda: un riquadro pieno con il testo dentro, alto almeno 44px */
+.ad-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:var(--t2);font-weight:500;line-height:1.2;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s}
+.ad-go:hover{background:var(--accent);border-color:var(--accent)}
 button:focus-visible,a:focus-visible,.ad input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #nav nav a{padding:8px 0;white-space:nowrap;transition:color .2s,opacity .2s}
 #nav nav a.on{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
@@ -81,9 +80,9 @@ main section{position:fixed;inset:var(--hh) 0 0 0;display:none;z-index:1;animati
 body[data-view=home] #home,body[data-view=list] #list,body[data-view=split] #list,body[data-view=split] #graph{display:block}
 /* con la mappa: mappa a sinistra, lista a destra. La scheda si apre sopra la lista, così la mappa resta in vista */
 body[data-view=split] #graph{right:50%}
-body[data-view=split] #list{left:50%;border-left:1px solid var(--rule)}
+body[data-view=split] #list{left:50%}
 #list,#info{overflow:auto}
-#list,#graph{top:calc(var(--hh) + var(--th) + var(--lh) + var(--ah))}
+#list,#graph{top:calc(var(--hh) + var(--lh))}
 body[data-view=info] #info{display:block}
 body[data-view=privacy] #privacy{display:block;overflow:auto}
 
@@ -145,43 +144,48 @@ body:not([data-view=home]) .chair,body:not([data-view=home]) #hud,body[data-dir=
 .hA .foot .logo{--lh:84;--lp:1.35}
 
 /* ── LISTA ── */
-/* barra dell'archivio, uguale nelle due viste: la ricerca · il pulsante che mostra o nasconde la mappa · quello per aggiungersi.
-   È larga quanto la lista: sta in riga con le schede, e con la mappa aperta prende tutta la pagina */
-#lbar{position:fixed;left:0;right:0;top:calc(var(--hh) + var(--th));height:var(--lh);z-index:5;display:none;animation:fade .5s both}
+/* barra dell'archivio: una riga sola sotto la testata, uguale nelle due viste e larga quanto la pagina.
+   A sinistra le due viste (lista · lista e mappa), al centro la ricerca, a destra la chat e il più per aggiungersi.
+   Sono segni senza riquadro, come il sole: grigi a riposo, pieni quello scelto e il più, blu al passaggio */
+#lbar{position:fixed;left:0;right:0;top:var(--hh);height:var(--lh);z-index:5;display:none;animation:fade .5s both}
 body[data-view=list] #lbar,body[data-view=split] #lbar{display:block}
-.lb{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto;padding:0 var(--pad)}
-body[data-view=split] .lb{max-width:none}
+.lb{display:grid;grid-template-columns:1fr minmax(0,26em) 1fr;align-items:center;gap:0 18px;height:100%;padding:0 var(--pad)}
 body.has-detail #lbar{right:min(440px,100vw)}
-#bMap{min-width:11.2em}
+@media (min-width:641px) and (max-width:900px){ body.has-detail .lb{column-gap:0} }
+.vw{display:flex;justify-self:start;margin-left:-10px}
+.lb-r{display:flex;justify-self:end;margin-right:-10px}
+.tb{position:relative;display:grid;place-items:center;width:44px;height:44px;color:var(--mute);transition:color .2s}
+.tb .ic{width:24px;height:24px}
+.tb[aria-pressed=true],.tb-add{color:var(--ink)}
+body.adding .tb-add,body.chatting .tb-chat{color:var(--accent)}
+@media (hover:hover){ .tb:hover{color:var(--accent)} }
+/* la vista scelta ha il filo sotto, come la voce scelta nel menu */
+.tb[aria-pressed=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:4px;height:1px;background:currentColor}
+/* l'ultima riga della lista è il posto di chi si aggiunge: un più e «Il tuo nome». Con il modulo aperto prende il numero e quello che si scrive */
 .row.ghost,.row.ghost .n,.row.ghost .sy{color:var(--mute)}
-.row.ghost:hover{color:var(--accent)}
+.row.ghost:hover,.row.ghost:hover .n{color:var(--accent)}
+.row.ghost .n .ic{width:16px;height:16px;stroke-width:1.9}
+.row.ghost .n b{display:none;font-weight:inherit}
+.row.ghost.sel .n b{display:inline}
+.row.ghost.sel .n .ic{display:none}
+/* chi è appena entrato: la sua riga resta blu qualche secondo */
+@keyframes join{from{color:var(--accent)}}
+.row.new{animation:join 1.4s 6s backwards}
 
-.qw{position:relative;flex:1;min-width:0}
+.qw{position:relative;min-width:0}
 .q-s{position:absolute;left:2px;top:50%;margin-top:-9px}
-#q{font:inherit;font-size:var(--t2);height:44px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--mute);display:block;width:100%;min-width:0;padding:0 8px 0 30px;outline:0;text-overflow:ellipsis;border-radius:0;user-select:text;-webkit-user-select:text}
+#q{font:inherit;font-size:var(--t2);height:36px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--mute);display:block;width:100%;min-width:0;padding:0 8px 0 30px;outline:0;text-overflow:ellipsis;border-radius:0;user-select:text;-webkit-user-select:text}
 body.q-has #q{padding-right:84px}
 #q::placeholder{color:var(--mute);opacity:1}
 #q:focus{border-color:var(--ink)}
 /* a destra nel campo, solo quando c'è scritto qualcosa: cancella, e manda la domanda */
-.q-go,.q-x{position:absolute;right:0;top:2px;width:40px;height:40px;display:none;place-items:center;color:var(--mute);transition:color .2s}
+.q-go,.q-x{position:absolute;right:0;top:-2px;width:40px;height:40px;display:none;place-items:center;color:var(--mute);transition:color .2s}
 .q-x{right:40px}
 .q-go .ic{width:18px;height:18px} .q-x .ic{width:14px;height:14px}
 body.q-has .q-go,body.q-has .q-x{display:grid}
 .q-x:hover{color:var(--accent)}
 .q-go:hover,body.asking .q-go{color:var(--accent)}
-/* risposta a una domanda */
-#ans{position:fixed;left:0;right:0;top:calc(var(--hh) + var(--th) + var(--lh));z-index:4;display:none;padding:4px var(--pad) 18px;animation:fade .4s both}
-body.has-ans[data-view=list] #ans,body.has-ans[data-view=split] #ans{display:block}
-body.has-detail #ans{right:min(440px,100vw)}
-
-.ans-in{max-width:36em;margin:0 auto;text-align:center}
-#ansT{font-size:var(--t2);line-height:1.42;text-wrap:balance;user-select:text;-webkit-user-select:text}
-#ansT a{border-bottom:1px solid var(--rule);transition:color .15s,border-color .15s}
-#ansT a:hover{color:var(--accent);border-color:currentColor}
-body.asking #ansT{color:var(--mute)}
-.ans-m{margin-top:7px;color:var(--mute);display:flex;justify-content:center;gap:16px}
-.ans-m button:hover{color:var(--accent)}
-body.asking .ans-m{visibility:hidden}
+/* i tre puntini di quando si aspetta una risposta */
 .dots i{font-style:normal;animation:dot 1.2s infinite both}
 .dots i:nth-child(2){animation-delay:.2s}
 .dots i:nth-child(3){animation-delay:.4s}
@@ -205,24 +209,31 @@ body[data-view=split] .row .yr{display:none}
   body[data-view=split] .row .ci{display:none}
   body.has-detail .row{grid-template-columns:34px 1fr 1fr;gap:0 10px}
   body.has-detail .row .ci,body.has-detail .row .yr{display:none}
-  /* con la scheda aperta resta la ricerca: per i due pulsanti non c'è posto */
-  body.has-detail .lb .bt{display:none}
 }
 .empty{display:none;padding:40px var(--pad);color:var(--mute);text-align:center}
 body.asking .empty{visibility:hidden}
 
 /* ── NODI ── */
 #graph canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default;touch-action:none}
-.ghint{position:absolute;left:var(--pad);bottom:var(--bb);color:var(--mute);pointer-events:none}
+/* tra mappa e tabella non c'è una riga: la mappa sfuma, e la tabella comincia dove cominciano i suoi fili */
+@media (min-width:641px){ body[data-view=split] #graph canvas{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)} }
+.ghint{position:absolute;left:var(--pad);bottom:var(--bb);color:var(--mute);pointer-events:none;transition:opacity .6s}
+.ghint.out{opacity:0}
 
 /* ── INFO ── */
 .inf{max-width:860px;margin:0 auto;padding:0 var(--pad) 150px}
-/* il titolo di pagina: piccolo, al centro, alla stessa altezza in Persone, Info e Privacy. In Persone resta fermo sopra la barra */
+/* il titolo di pagina: piccolo, al centro. Su computer Persone e Info non lo hanno, perché nel menu la voce è già segnata: resta a Privacy,
+   che nel menu non c'è. Su telefono il menu è chiuso dietro il suo pulsante, e il titolo dice dove si è */
 .ttl{height:var(--th);display:grid;place-items:center;font-size:var(--t1);letter-spacing:.14em;text-transform:uppercase;font-weight:400}
 .inf .ttl,.prv .ttl{margin-bottom:clamp(8px,4vh,40px)}
 #arcT{position:fixed;left:0;right:0;top:var(--hh);z-index:5;display:none;pointer-events:none;animation:fade .5s both}
-body[data-view=list] #arcT,body[data-view=split] #arcT{display:grid}
-body.has-detail #arcT{right:min(440px,100vw)}
+@media (min-width:641px){
+  .inf .ttl{display:none}
+  .inf{padding-top:clamp(24px,9vh,96px)}
+  /* con la scheda aperta e poco posto restano le viste e il più: la ricerca torna quando si chiude */
+  body.has-detail .qw{visibility:hidden}
+}
+@media (min-width:901px){ body.has-detail .qw{visibility:visible} }
 .inf-p{font-size:var(--t3);line-height:1.38;text-indent:1em;text-wrap:pretty}
 .inf-p + .inf-p{margin-top:.35em}
 /* informativa: colonna stretta, testo piccolo, si può selezionare */
@@ -270,7 +281,7 @@ form.ad .ad-go{width:100%}
 .ad-go[disabled]{opacity:.6;cursor:default}
 
 
-#toast{position:fixed;left:50%;bottom:calc(var(--bb) + 8px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:58;width:max-content;max-width:calc(100vw - 24px);line-height:1.35;text-align:center;text-wrap:balance}
+#toast{position:fixed;left:50%;bottom:calc(var(--bb) + 8px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:58;width:max-content;max-width:calc(100vw - 24px);line-height:1.35;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
 #toast.show{opacity:1}
 
 /* ── SCHEDA ── */
@@ -279,7 +290,7 @@ body.has-detail #detail{transform:none;visibility:visible;transition:transform .
 /* con la scheda aperta, lista e nodi si stringono invece di finire sotto */
 body.has-detail[data-view=list] #list{right:min(440px,100vw)}
 body[data-view=split] #detail{width:50vw}
-body.has-detail[data-view=split] #lbar,body.has-detail[data-view=split] #arcT,body.has-detail[data-view=split] #ans{right:50vw}
+body.has-detail[data-view=split] #lbar{right:50vw}
 
 .d-name i{font-style:normal}
 .x{position:absolute;top:0;right:calc(var(--pad) - 8px);height:var(--hh);width:36px;display:grid;place-items:center;color:var(--accent)}
@@ -319,6 +330,41 @@ body.has-detail[data-view=split] #lbar,body.has-detail[data-view=split] #arcT,bo
 .d-tags span{border:1px solid var(--rule);padding:1px 7px}
 body.show-tags .d-tags,body.show-tags .d-th{display:flex}
 .d-th{display:none}
+/* ── CHAT · nel pannello delle schede: si scrive una domanda all'archivio, e si vede chi arriva. Il campo sta in alto e le righe nuove
+   compaiono subito sotto, così su telefono la tastiera non copre né l'uno né le altre ── */
+.ch-f{display:flex;align-items:center;margin-top:16px;border-bottom:1px solid var(--mute);transition:border-color .2s}
+.ch-f:focus-within{border-color:var(--ink)}
+.ch-i{flex:1;min-width:0;height:44px;font:inherit;font-size:var(--t2);color:var(--ink);background:none;border:0;outline:0;border-radius:0;padding:0;text-overflow:ellipsis;user-select:text;-webkit-user-select:text}
+.ch-i::placeholder{color:var(--mute);opacity:1}
+.ch-go{flex:none;width:44px;height:44px;margin-right:-13px;display:grid;place-items:center;color:var(--accent);transition:color .2s}
+.ch-go .ic{width:18px;height:18px}
+.ch-go:hover{color:var(--ink)}
+.ch-note{margin-top:10px;color:var(--mute);max-width:30em}
+.ch-note:empty{display:none}
+.ch-note a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.ch-note a:hover{color:var(--accent)}
+.ch-note b{font-weight:inherit;color:var(--ink)}
+#chT{outline:0}
+.ch-ex{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:10px;color:var(--mute)}
+.ch-ex[hidden]{display:none}
+.ch-ex button{min-height:36px;text-align:left;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px;text-decoration-thickness:1px;transition:color .2s}
+.ch-ex button:hover{color:var(--accent)}
+.ch-log{list-style:none;margin-top:28px;max-width:30em}
+.ch-log li + li{margin-top:24px}
+.ch-log .ch-j + .ch-j{margin-top:7px}
+.ch-q{color:var(--mute);overflow-wrap:anywhere}
+.ch-a{font-size:var(--t2);line-height:1.42;margin-top:4px;text-wrap:pretty;overflow-wrap:anywhere}
+.ch-a a,.ch-j a,.ch-r a{border-bottom:1px solid var(--rule);transition:color .15s,border-color .15s}
+.ch-a a:hover,.ch-j a:hover,.ch-r a:hover{color:var(--accent);border-color:currentColor}
+.ch-r{display:none;margin-top:8px;line-height:1.9;color:var(--mute);overflow-wrap:anywhere}
+.ch-r a{color:var(--ink)}
+.ch-m{margin-top:6px;color:var(--mute)}
+/* chi entra in archivio: un più, il numero, il nome */
+.ch-j{display:flex;align-items:center;gap:9px;color:var(--mute)}
+.ch-j .ic{flex:none;width:14px;height:14px;stroke-width:2.1}
+.ch-j a{color:var(--ink)}
+.ch-j>span{min-width:0;overflow-wrap:anywhere}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* B */
 
 
@@ -346,8 +392,7 @@ html:not(.proto) #proto,html:not(.proto) #phone{display:none!important}
 
 /* ── TELEFONO ── */
 @media (max-width:640px){
-  :root{--pad:16px;--hh:62px;--th:44px;--lh:108px;--t3:24px;--mh:34vh}
-  body.has-ans{--mh:20vh}   /* con una risposta aperta la mappa si abbassa, così sotto resta posto per le persone trovate */
+  :root{--pad:16px;--hh:62px;--th:44px;--lh:88px;--t3:24px;--mh:34vh}
   .brand .logo{--lh:36}
   /* menu: su telefono le voci stanno dietro il pulsante e si aprono a tutto schermo. Due righe e non tre, perché tre righe è già l'icona della lista */
   .brand{position:relative;z-index:2}
@@ -369,20 +414,20 @@ html:not(.proto) #proto,html:not(.proto) #phone{display:none!important}
   .hA .foot{flex-direction:column-reverse;align-items:flex-start;gap:14px}
   .hA .foot .logo{--lh:64;--lp:1.25}
   
-  /* lista */
-  .lb{flex-wrap:wrap;gap:10px}
-  .qw{flex:1 0 100%}
-  .lb .bt{flex:1;min-width:0;padding:0 8px}
+  /* archivio: due righe da 44. Nella prima le viste a sinistra, il titolo al centro, chat e più a destra. Nella seconda la ricerca, larga quanto la pagina */
+  body[data-view=list] #arcT,body[data-view=split] #arcT{display:grid;height:44px}
+  .ch-ex button{min-height:44px}
+  .ch-r{display:block}
+  .lb{grid-template-columns:auto 1fr auto;grid-template-rows:44px 44px;grid-template-areas:"v . a" "q q q";gap:0}
+  .vw{grid-area:v} .lb-r{grid-area:a} .qw{grid-area:q}
+  #q{height:44px}
+  .q-go,.q-x{top:2px}
+  .row.ghost{height:44px}
   /* con la mappa: mappa sopra, lista sotto */
   body[data-view=split] #graph{right:0;bottom:auto;height:var(--mh)}
-  body[data-view=split] #list{left:0;top:calc(var(--hh) + var(--th) + var(--lh) + var(--ah) + var(--mh));border-left:0}
+  body[data-view=split] #list{left:0;top:calc(var(--hh) + var(--lh) + var(--mh))}
   body[data-view=split] .ghint{display:none}
-  .ans-in{max-width:none;margin:0;text-align:left}
-  .ans-m{justify-content:flex-start}
-  #ans{padding-top:8px}
-  body.has-detail #ans,body.has-detail[data-view=split] #ans{right:0}
-  
-  body.has-detail #lbar,body.has-detail #arcT,body.has-detail[data-view=split] #lbar,body.has-detail[data-view=split] #arcT{right:0}
+  body.has-detail #lbar,body.has-detail[data-view=split] #lbar{right:0}
   .rows{margin-top:8px}
   .row{grid-template-columns:34px 1fr 1fr;gap:0 10px}
   .row .ci,.row .yr{display:none}
@@ -415,11 +460,15 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
 <body data-dir="a" data-view="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <!-- icone del sito: cerca, chiudi, vai, sole -->
+  <!-- icone del sito: cerca, chiudi, vai, sole. Poi quelle della barra dell'archivio, disegnate su 24: lista, mappa, più, chat -->
   <symbol id="i-find" viewBox="0 0 20 20"><circle cx="8.4" cy="8.4" r="5"/><path d="M12.1 12.1L17 17" stroke-linecap="butt"/></symbol>
   <symbol id="i-go" viewBox="0 0 20 20"><path d="M5.5 14.5L14.5 5.5M7.5 5.5H14.5V12.5"/></symbol>
   <symbol id="i-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.4"/><path d="M10 1.6V4.2M10 15.8V18.4M1.6 10H4.2M15.8 10H18.4M4.06 4.06L5.9 5.9M14.1 14.1L15.94 15.94M4.06 15.94L5.9 14.1M14.1 5.9L15.94 4.06" stroke-linecap="butt"/></symbol>
   <symbol id="i-x" viewBox="0 0 20 20"><path d="M4.6 4.6L15.4 15.4M15.4 4.6L4.6 15.4" stroke-linecap="butt"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5H20.5M9 12H20.5M9 17.5H20.5" stroke-linecap="butt"/><circle cx="4.5" cy="6.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="4.5" cy="17.5" r="1.15" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.5 6.5L9 4L15 6.5L20.5 4V17.5L15 20L9 17.5L3.5 20Z" stroke-linejoin="round"/><path d="M9 4V17.5M15 6.5V20" stroke-linecap="butt"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19" stroke-linecap="butt"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5H20V16H11L7 19.5V16H4Z" stroke-linejoin="round"/></symbol>
 </svg>
 
 <header id="nav">
@@ -431,18 +480,16 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
   </nav>
 </header>
 
-<!-- l'archivio è uno: la lista, e se si vuole la mappa accanto. La barra resta la stessa -->
+<!-- l'archivio è uno: la lista, e se si vuole la mappa accanto. La barra resta la stessa: a sinistra le due viste, al centro la ricerca,
+     a destra la chat e il più per aggiungersi. Il titolo si vede solo su telefono, dove il menu sta chiuso dietro il suo pulsante -->
 <h2 class="ttl" id="arcT">Persone</h2>
 <div id="lbar">
   <div class="lb">
-    <div class="qw"><svg class="ic q-s" aria-hidden="true"><use href="#i-find"/></svg><input id="q" placeholder="Cerca" aria-label="Cerca o chiedi all’archivio" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="300"><button type="button" class="q-x" id="qX" title="Cancella" aria-label="Cancella la ricerca"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><button type="button" class="q-go" id="qGo" title="Cerca" aria-label="Cerca nell’archivio"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></div>
-    <button type="button" class="bt" id="bMap" aria-controls="graph" aria-expanded="false">Mostra mappa</button>
-    <button type="button" class="bt bt-f" data-add>Aggiungiti</button>
+    <div class="vw" role="group" aria-label="Vista"><button type="button" class="tb" id="vList" data-go="list" aria-pressed="true" aria-label="Lista" title="Lista"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button><button type="button" class="tb" id="vMap" data-go="split" aria-pressed="false" aria-label="Lista e mappa" title="Lista e mappa"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></button></div>
+    <div class="qw"><svg class="ic q-s" aria-hidden="true"><use href="#i-find"/></svg><input id="q" placeholder="Cerca" aria-label="Cerca o chiedi all’archivio" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="300"><button type="button" class="q-x" id="qX" title="Cancella" aria-label="Cancella la ricerca"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><button type="button" class="q-go" id="qGo" title="Chiedi all’archivio" aria-label="Chiedi all’archivio"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></div>
+    <div class="lb-r"><button type="button" class="tb tb-chat" id="bChat" aria-controls="detail" aria-expanded="false" aria-label="Chiedi all’archivio e guarda chi arriva" title="Chiedi all’archivio"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></button><button type="button" class="tb tb-add" data-add aria-label="Aggiungi il tuo nome all’archivio" title="Aggiungi il tuo nome"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
   </div>
 </div>
-
-<!-- la risposta a una domanda: poche righe sotto la barra, mentre lista e nodi si riducono alle persone che riguarda -->
-<div id="ans" aria-live="polite"><div class="ans-in"><p id="ansT"></p><div class="ans-m"><span id="ansS"></span><button type="button" id="ansX" title="Chiudi la risposta">Chiudi</button></div></div></div>
 
 <main>
   <section id="home"><div id="stage"></div><canvas id="fall" aria-hidden="true"></canvas></section>
@@ -453,7 +500,7 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
   </section>
 
   <section id="graph">
-    <canvas id="gc"></canvas>
+    <canvas id="gc" role="img" aria-label="Mappa delle persone e dei loro legami. Gli stessi legami sono in ogni scheda, alla voce Vicino a"></canvas>
     <div class="ghint"></div>
   </section>
 
@@ -479,6 +526,7 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
 <div id="hud"><div class="box"></div><div class="lab" id="hudlab">0.0° · 0 px</div></div>
 <aside id="detail"></aside>
 <div id="toast" role="status"></div>
+<p class="vh" id="chSay" role="status"></p>
 <div id="phone"><div class="ph-wrap"><iframe id="phf" title="Anteprima telefono"></iframe></div></div>
 
 <div id="proto">
@@ -523,7 +571,7 @@ function connect(p){ const auto=o=>o!==p&&(!p.vic||o.num>p.visti);
 const suggest=tags=>{ const L=P.map(o=>[o.tags.filter(x=>tags.includes(x)).length,o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1].nb.size-b[1].nb.size), two=L.filter(x=>x[0]>1); return (two.length>4?two.slice(0,8):L.slice(0,4)).map(x=>x[1]); };
 /* i tag nascono dalla descrizione, con parole chiave cercate a inizio parola: senza questo «parte» accendeva arte, «prendere» 3d, «andati» codice.
    Uno spazio in fondo vuol dire parola intera */
-const KW={design:['design','progett'],grafica:['grafic','logo ','loghi ','identita visiv'],tipografia:['tipograf','caratteri ','font','lettering'],'3d':['3d','render ','rendering','modellaz','modellin'],brand:['brand','marchi ','marchio','marketing','strateg'],foto:['foto'],video:['video','film','regist','montagg','documentar'],illustrazione:['illustr','disegn','fumett'],arte:['arte ','arti ','artist','mostra ','mostre ','curator','curatric','galleri','pittur','pittor','scultur','scultor'],suono:['suon','audio','registr'],musica:['music','concert','band ','canzon','cant','dj '],eventi:['evento ','eventi ','festival','serate','organizz'],scrittura:['scriv','scritt','testi ','giornal','copy'],editoria:['libr','rivist','editor','stamp','fanzine'],ricerca:['ricerc','studi','universit','dottorat'],cibo:['cibo','cucin','cuoc','ristor','pane ','panett','pizz','barist','caff'],vino:['vino','vini ','cantin','vign','enolog','birr'],territorio:['territor','provincia','paes','collin','montagn','agricol'],artigianato:['artigian','ceramic','laborator','a mano'],legno:['legno','falegn'],moda:['moda ','tessut','abiti ','stilist','sartor'],architettura:['architett','urban','edific'],spazi:['spazi','interni ','interior','arred','allestiment'],codice:['codice','svilupp','software','programm','dati '],web:['web','siti ','sito ','digital','app '],
+const KW={design:['design','progett'],grafica:['grafic','logo ','loghi ','identita visiv'],tipografia:['tipograf','caratteri ','font','lettering'],'3d':['3d','render ','rendering','modellaz','modellin'],brand:['brand','marchi ','marchio','marketing','strateg'],foto:['foto'],video:['video','film','regist','montagg','documentar'],illustrazione:['illustr','disegn','fumett'],arte:['arte ','arti ','artist','mostra ','mostre ','curator','curatric','galleri','pittur','pittor','scultur','scultor'],suono:['suon','audio','registr'],musica:['music','suon','concert','band ','canzon','cantant','cantaut','cantare ','canto ','canta ','coro ','corist','violonc','violin','pianofort','pianist','chitarr','orchestr','batterist','sassofon','dj '],eventi:['evento ','eventi ','festival','serate','organizz'],scrittura:['scriv','scritt','testi ','giornal','copy'],editoria:['libr','rivist','editor','stamp','fanzine'],ricerca:['ricerc','studi','universit','dottorat'],cibo:['cibo','cucin','cuoc','ristor','pane ','panett','pizz','barist','caff'],vino:['vino','vini ','cantin','vign','enolog','birr'],territorio:['territor','provincia','paes','collin','montagn','agricol'],artigianato:['artigian','ceramic','laborator','a mano'],legno:['legno','falegn'],moda:['moda ','tessut','abiti ','stilist','sartor'],architettura:['architett','urban','edific'],spazi:['spazi','interni ','interior','arred','allestiment'],codice:['codice','svilupp','software','programm','dati '],web:['web','siti ','sito ','digital','app '],
  scuola:['insegn','scuol','maestr','educat','educaz','asilo'],cura:['infermier','medic','ospedal','psicolog','fisioterap','farmac','veterinar'],natura:['natura ','ambient','giardin','orto ','bosc','agronom'],sport:['sport','allenat','allenament','calcio','rugby','cicl','palestr'],impresa:['impres','aziend','negozi','startup','commerc','vendit'],tecnica:['ingegn','meccanic','elettric','idraulic','officin'],teatro:['teatr','danza','ballerin','attore','attric','cinema'],viaggi:['viagg'],sociale:['volontar','associazion','comunita ','cooperativ'],lingue:['traduz','traduttor','traduttric','lingue ','interprete ']};
 const tagsFrom=t=>{ t=' '+norm(t).replace(/\s+/g,' ')+' '; return Object.keys(KW).filter(k=>KW[k].some(w=>t.includes(' '+w))).slice(0,5); };
 P.forEach(p=>{ if(p.nb.size>=4) return;
@@ -547,7 +595,7 @@ const DIR='a'; /* una direzione sola: la A */
 let VIEW='home', SEL=null, HOV=null, THEME={}, F={q:''}, PHONE=false, LOADING=false, LOADERR=false, LOADP=null;
 const NOLOAD='L’archivio non risponde in questo momento. Riprova tra poco.'; /* niente persone perché il database non risponde, non perché è vuoto */
 const AD0=()=>({id:null,idn:'',nome:'',cognome:'',citta:'',desc:'',links:[''],web:false,email:'',em:false,ok:false,pub:false,inv:false,no:[]}), AD=AD0(); /* bozza di chi si sta aggiungendo. no: i numeri delle persone vicine che ha tolto */
-const QS=new URLSearchParams(location.search), EMBED=QS.has('embed'), NAR=()=>innerWidth<640;
+const QS=new URLSearchParams(location.search), EMBED=QS.has('embed'), NAR=()=>innerWidth<=640;
 if(EMBED) B.classList.add('embed');
 if(!PROTO) B.classList.add('pub');
 
@@ -562,23 +610,26 @@ function initDir(){ document.documentElement.style.setProperty('--cs',CHAIRSIZE[
 /* l'archivio è uno solo: la lista, da sola (list) o con la mappa accanto (split). Dal menu si torna com'era l'ultima volta */
 const ARCH=['list','split']; let LASTV='list';
 function go(v){ if(v==='arch') v=LASTV; if(v===VIEW&&v!=='home') return; const was=VIEW; VIEW=v; if(ARCH.includes(v)) LASTV=v; B.dataset.view=v;
-  if(!(ARCH.includes(was)&&ARCH.includes(v))) closeDetail();   /* mostrare o nascondere la mappa non chiude la scheda o il modulo aperti */
+  if(!(ARCH.includes(was)&&ARCH.includes(v))) closeDetail(true);   /* mostrare o nascondere la mappa non chiude la scheda o il modulo aperti */
   $$('#nav nav a').forEach(a=>a.classList.toggle('on',a.dataset.go===v||(a.dataset.go==='arch'&&ARCH.includes(v))));
-  const mp=v==='split'; $('#bMap').textContent=mp?'Nascondi mappa':'Mostra mappa'; $('#bMap').setAttribute('aria-expanded',mp);
+  const mp=v==='split'; $('#vList').setAttribute('aria-pressed',v==='list'?'true':'false'); $('#vMap').setAttribute('aria-pressed',mp?'true':'false');
   if(v==='home') enterHome();
-  if(mp){ gBloom(); requestAnimationFrame(gResize); } }
+  if(mp){ gOpen(); requestAnimationFrame(gResize); } }
 
 /* ══════════════ LISTA ══════════════ */
 function buildList(){
-  const nx=String(P.length+1).padStart(3,'0');
-  $('#rows').innerHTML=P.map(p=>`<a class="row" href="#" data-open="${p.i}"><span class="c n">${p.n}</span><span class="c sy">${p.sy}</span><span class="c nm"><i>${p.name}</i></span><span class="c ro">${p.sub}</span><span class="c ci">${p.city}</span><span class="c yr">${p.year}</span></a>`).join('')
-    +`<a class="row ghost" href="#" data-add><span class="c n">${nx}</span><span class="c sy">··</span><span class="c nm"><i>Il tuo nome</i></span><span class="c ro">Aggiungiti »</span><span class="c ci"></span><span class="c yr"></span></a>`;
-  $$('#rows .row[data-open]').forEach(el=>{
-    el.addEventListener('pointerenter',()=>{ setHov(+el.dataset.open,false); });
-    el.addEventListener('pointerleave',()=>setHov(null,false));
+  const nx=String(P.length+1).padStart(3,'0'), t=performance.now();
+  /* la riga in cui si era con la tastiera, e quella a cui si torna chiudendo una scheda, si ritrovano dal numero della persona */
+  const key=e=>{ const r=e&&e.closest&&e.closest('#rows .row'); return r?(r.dataset.num||'+'):null; }, back=k=>k&&$(k==='+'?'#rows .ghost':`#rows [data-num="${k}"]`), fk=key(document.activeElement), bk=key(BACKF);
+  $('#rows').innerHTML=P.map(p=>`<a class="row${p.born&&t-p.born<7000?' new':''}" href="#" data-open="${p.i}" data-num="${p.num}"><span class="c n">${p.n}</span><span class="c sy">${p.sy}</span><span class="c nm"><i>${p.name}</i></span><span class="c ro">${p.sub}</span><span class="c ci">${p.city}</span><span class="c yr">${p.year}</span></a>`).join('')
+    +`<a class="row ghost" href="#" data-add aria-label="Aggiungi il tuo nome all’archivio"><span class="c n"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><b>${nx}</b></span><span class="c sy">··</span><span class="c nm"><i>Il tuo nome</i></span><span class="c ro"></span><span class="c ci"></span><span class="c yr"></span></a>`;
+  $$('#rows .row[data-open]').forEach(el=>{ const i=+el.dataset.open;
+    el.addEventListener('pointerenter',()=>setHov(i,false)); el.addEventListener('pointerleave',()=>setHov(null,false));
+    el.addEventListener('focus',()=>setHov(i,false)); el.addEventListener('blur',()=>setHov(null,false));   /* anche con la tastiera: la riga in cui si è accende il suo punto nella mappa */
   });
   if(typeof SEL==='number') $$(`#rows [data-open="${SEL}"]`).forEach(e=>e.classList.add('sel'));
   ghostText(); applyFilter();
+  const f=back(fk); if(f) f.focus({preventScroll:true}); if(bk) BACKF=back(bk)||null;
 }
 /* ricerca: ogni parola deve trovarsi in nome, mestiere, luogo o descrizione, oppure nei tag nascosti che la parola richiama.
    Questo filtro resta locale e immediato, lavora mentre si scrive. Le domande, con invio, vanno al modello: vedi DOMANDE. */
@@ -594,53 +645,109 @@ function why(p){ for(const t of Q){ if(p.nh.includes(t.s)) continue; let i=p.nd.
     return (a>0?'... ':'')+d.slice(a,b).replace(/[.,]+$/,'')+(b<d.length?' ...':''); } return null; }
 function applyFilter(){ let n=0; P.forEach(p=>{ const m=match(p); n+=m; $$(`[data-open="${p.i}"].row`).forEach(e=>e.classList.toggle('off',!m));
     const ro=$(`#rows [data-open="${p.i}"] .ro`); if(ro){ const x=m&&Q.length&&!ASK.on?why(p):null; ro.textContent=x||p.sub; ro.classList.toggle('ex',!!x); } });
-  $('#empty').style.display=n?'none':'block'; $('#empty').textContent=LOADERR&&!P.length?NOLOAD:P.length?ASK.on?'':Q.length&&ASKAPI?'Nessuna corrispondenza diretta. Premi invio per chiedere.':'Nessuna persona trovata.':LOADING?'':LOADERR?NOLOAD:'L’archivio è ancora vuoto. Comincia tu.'; G.aT=0; G.alpha=Math.max(G.alpha,.08); }
-$('#q').addEventListener('input',e=>{ askOff(!e.target.value.trim()); setQuery(e.target.value); });
+  $('#empty').style.display=n?'none':'block'; $('#empty').textContent=LOADERR&&!P.length?NOLOAD:P.length?ASK.on?'':Q.length?'Nessun nome trovato. Premi Invio per chiedere all’archivio.':'Nessuna persona trovata.':LOADING?'':LOADERR?NOLOAD:'L’archivio è ancora vuoto. Comincia tu.'; G.aT=0; G.alpha=Math.max(G.alpha,.08); }
+$('#q').addEventListener('input',e=>{ ASK.on=false; ASK.set=null; setQuery(e.target.value); });   /* scrivere nel campo riporta la lista alla ricerca: una risposta rimasta aperta non la tiene più ferma. La domanda in corso nella chat continua */
 
-/* ══════════════ DOMANDE ══════════════
-   Invio nel campo di ricerca manda la domanda al server, che la passa al modello insieme alle schede. Torna una risposta breve
-   e l'elenco delle persone che riguarda. Se il modello non è collegato risponde la ricerca locale, e lo dice.
+/* ══════════════ DOMANDE · LA CHAT ══════════════
+   Scrivendo nel campo di ricerca la lista si filtra da sola, nel dispositivo. Con invio, o dalla piccola chat, parte una domanda:
+   va al server, che la passa al modello insieme alle schede, e torna una risposta breve con le persone che riguarda.
+   La risposta si legge nella chat, che sta nel pannello delle schede: lì si continua a chiedere, e si vede chi entra in archivio.
+   Intanto lista e mappa mostrano le persone della risposta. Se il modello non è collegato risponde la ricerca locale, e lo dice.
    La chiave del modello sta nel server, mai in questa pagina.
    Sul Mac il server è server.py. Online è la funzione «chiedi» di Supabase (supabase/functions/chiedi): le schede le legge lei dal database,
-   la pagina manda solo la domanda. DOMANDE la accende. Prima di metterla a true: la funzione pubblicata con la sua chiave, una PRIV_V nuova
-   qui e in carica.html (il testo in PRIV cambia da solo), l'avviso a chi è già in archivio, e vicino al campo una riga che dica che risponde Claude,
-   con il link all'informativa */
-const DOMANDE=false;
+   la pagina manda solo la domanda e le ultime due con le risposte. DOMANDE la accende. Prima di mandare una domanda la pagina chiede
+   alla funzione se Claude è collegato (askProbe): finché manca la chiave non parte niente, risponde la ricerca qui dentro
+   e la riga sotto il campo lo dice. Il testo in PRIV cambia da solo con DOMANDE: se cambia, serve una PRIV_V nuova qui e in carica.html */
+const DOMANDE=true;
 const askRow=p=>({n:p.i+1,nome:p.name,ruolo:p.role,citta:p.city,dal:p.year,su_di_se:p.desc,dal_web:p.web||undefined,link:p.links,tag:p.tags,vicini:[...p.nb].map(i=>i+1).sort((a,b)=>a-b)});
-function ansSize(){ B.style.setProperty('--ah',(B.classList.contains('has-ans')?$('#ans').offsetHeight:0)+'px'); }
-new ResizeObserver(ansSize).observe($('#ans'));
-function askOff(reset){ if(ASK.ctl){ ASK.ctl.abort(); ASK.ctl=null; } if(reset) ASK.hist=[]; ASK.on=false; ASK.set=null;
-  if(B.classList.contains('has-ans')){ B.classList.remove('has-ans','asking'); ansSize(); } }
+/* la chat: domande, risposte e arrivi, dal più vecchio al più nuovo. Sta solo in memoria: chiusa la pagina non resta niente.
+   Le persone sono tenute per numero di scheda, non per posizione: se l'elenco si rilegge, i nomi restano giusti */
+const CHAT={log:[],seeded:false,draft:'',top:0}; let CHATBACK=false, PROBE=null, PROBED=false;
+/* TOLD: la riga «Risponde Claude…» è comparsa nella chat. Finché non è comparsa nessuna domanda parte: la prima resta scritta
+   nel campo della chat (HELD), con la riga sotto, e la manda chi l'ha scritta. HOLDN scarta le attese superate */
+let TOLD=false, HELD='', HOLDN=0, NOCARDS=false, SWAP=false;   /* NOCARDS: Claude è collegato ma non ha nessuna scheda che possa leggere. SWAP: si è acceso a chat aperta, e la riga è cambiata sotto gli occhi di chi scrive */
+function askStop(){ if(!ASK.ctl) return; ASK.ctl.abort(); ASK.ctl=null; const k=CHAT.log.indexOf(ASK.e); if(k>-1) CHAT.log.splice(k,1); ASK.e=null; B.classList.remove('asking'); }
+function askOff(reset){ askStop(); HELD=''; HOLDN++; if(reset) ASK.hist=[]; ASK.on=false; ASK.set=null; chatDraw(); }
 let ASKAPI=PROTO||DOMANDE; /* se la funzione non c'è o non ha la chiave si spegne da sola, e risponde la ricerca nell'archivio */
-async function ask(){ const q=$('#q').value.trim(); if(q.length<2||(ASK.ctl&&ASK.q===q)) return;   /* la stessa domanda, mentre è in corso, non riparte */
-  if(ASK.ctl) ASK.ctl.abort(); const ctl=ASK.ctl=new AbortController(); ASK.q=q;
-  if(matchMedia('(pointer:coarse)').matches) $('#q').blur();   /* su telefono la tastiera si chiude, altrimenti copre le persone trovate */
-  B.classList.add('has-ans','asking'); $('#ansT').innerHTML='Leggo le schede<span class="dots"><i>.</i><i>.</i><i>.</i></span>'; ansSize();
+/* online, una volta: la funzione dice se Claude è collegato, senza chiamarlo e senza ricevere domande. Se non lo è, le domande restano qui */
+function askProbe(){ if(PROTO||!ASKAPI) return Promise.resolve();
+  return PROBE||(PROBE=sb('/functions/v1/chiedi',{method:'POST',wait:9000,body:{prova:true}}).then(j=>{ if(!j||j.claude!==true) ASKAPI=false; else if(!(j.schede>0)){ ASKAPI=false; NOCARDS=true; } },()=>{ ASKAPI=false; })   /* schede: quante ne può leggere Claude. Zero vuol dire che chi è in archivio si è aggiunto prima che l'informativa ne parlasse */.then(()=>{ PROBED=true; chatNote(); })); }
+async function ask(q,told){ q=String(q||'').trim(); if(q.length<2||(ASK.ctl&&ASK.q===q)) return;   /* la stessa domanda, mentre è in corso, non riparte */
+  const knew=PROTO||(told===undefined?TOLD:told);   /* chi chiede aveva già sotto gli occhi chi risponde. Chi apre la chat con una domanda lo dice lui (told), com'era prima di aprirla */
+  if(SEL!=='chat') openChat();
+  if(!knew){ const k=++HOLDN; HELD=q; chatPut(q); if(!PROBED) chatNote();   /* intanto la domanda resta scritta nel campo */
+    await askProbe(); if(k!==HOLDN||HELD!==q) return;
+    if(ASKAPI){ SWAP=false; chatNote(); const g=SEL==='chat'&&!NAR()&&$('.ch-i',D); if(g&&document.activeElement!==$('#q')) g.focus({preventScroll:true}); return; }   /* risponde Claude: parte solo quando la mandano */
+    HELD=''; if(CHAT.draft===q) chatPut(''); }   /* risponde la ricerca qui dentro: non parte niente, si va avanti */
+  else{ if(HELD){ HELD=''; HOLDN++; chatNote(); } if(CHAT.draft===q) chatPut(''); }
+  askStop(); const ctl=ASK.ctl=new AbortController(), E=ASK.e={t:'x',q,a:'',num:[],m:'',wait:true}; ASK.q=q;
+  CHAT.log.push(E); if(CHAT.log.length>40) CHAT.log.splice(0,CHAT.log.length-40); B.classList.add('asking'); chatDraw(); D.scrollTop=0;
   if(LOADING&&LOADP){ await LOADP; if(ASK.ctl!==ctl) return; }   /* elenco ancora in arrivo: prima si aspetta, poi si cerca */
+  await askProbe(); if(ASK.ctl!==ctl) return;
   let r=null, err='off';
   if(ASKAPI&&!PROTO) try{ const j=await sb('/functions/v1/chiedi',{method:'POST',wait:45000,body:{q,storia:ASK.hist.slice(-2).map(h=>({q:h.q,a:h.a,people:h.num}))}});
       if(j&&j.answer&&ASK.ctl===ctl){ if(j.people.some(n=>!P.some(p=>p.num===n))) try{ await reloadPeople(); }catch(x){}   /* qualcuno è entrato dopo l'apertura della pagina */
         const ids=j.people.map(n=>P.findIndex(p=>p.num===n)+1).filter(Boolean); r=Object.assign(j,{num:j.people,people:ids,none:j.people.length>0&&!ids.length}); } }
-    catch(x){ err=x.status===429?'tante':'no'; if(x.status===404||x.status===503) ASKAPI=false; }
+    catch(x){ err=x.status===429?'tante':'no'; if(x.status===404||x.status===503){ ASKAPI=false; chatNote(); } else if(x.status===409){ ASKAPI=false; NOCARDS=true; chatNote(); } }   /* 409: nessuna scheda leggibile */
   if(ASKAPI&&PROTO) try{ const res=await fetch('api/ask',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
       body:JSON.stringify({q,history:ASK.hist.slice(-2),people:P.map(askRow)})});
     const j=await res.json().catch(()=>null); if(res.ok&&j&&j.answer) r=j; else if(j&&j.error) err=j.error; }
   catch(e){ if(ctl.signal.aborted) return; }
-  if(ASK.ctl!==ctl) return; ASK.ctl=null;
-  if(!r&&LOADERR&&!P.length) r={answer:NOLOAD,people:[]};   /* archivio non letto: non si risponde «nessuna scheda» */
+  if(ASK.ctl!==ctl) return; ASK.ctl=null; ASK.e=null;
+  if(!r&&LOADERR&&!P.length) r={answer:NOLOAD,people:[],source:'archivio'};   /* archivio non letto: non si risponde «nessuna scheda» */
   if(!r) r=recFind(q)||askLocal(q,err);
   const ids=(r.people||[]).map(n=>n-1).filter(i=>P[i]);
-  ASK.on=true; ASK.set=ids.length||r.none?new Set(ids):null;
+  if(F.q&&getComputedStyle($('.qw')).visibility==='hidden'){ $('#q').value=''; setQuery(''); }   /* finestra stretta: il campo di ricerca è nascosto dalla chat, e una parola rimasta lì non può decidere la lista */
+  ASK.on=!F.q; ASK.set=ASK.on&&(ids.length||r.none)?new Set(ids):null;   /* lista e mappa mostrano le persone della risposta, a meno che nel campo di ricerca ci sia scritto qualcosa: lì comanda la ricerca */
   if(r.source==='claude'||r.source==='rec'){ ASK.hist.push({q,a:r.answer,people:r.people||[],num:r.num||ids.map(i=>P[i].num)}); if(ASK.hist.length>3) ASK.hist.shift(); }   /* a Claude tornano solo le risposte sue, non quelle della ricerca */
-  B.classList.remove('asking'); $('#ansT').innerHTML=ansHtml(r.answer,ids);
-  $('#ansS').textContent=r.source==='claude'?'Risposta di Claude':r.source==='rec'?'Risposta di Claude, registrata':!ASKAPI?'Ricerca in archivio':(PROTO?'Ricerca locale, ':'Ricerca in archivio, ')+(err==='off'||err==='no_credentials'?'modello non collegato':err==='tante'?'troppe domande, riprova tra poco':PROTO?'il modello non ha risposto':'Claude non ha risposto');
-  applyFilter(); ansSize(); $('#list').scrollTop=0; }
+  B.classList.remove('asking'); E.a=r.answer; E.num=ids.map(i=>P[i].num); E.wait=false;
+  E.m=r.source==='claude'?'Claude':r.source==='rec'?'Claude, risposta registrata':r.source==='archivio'?'Archivio':!ASKAPI?'Ricerca in archivio':(PROTO?'Ricerca locale, ':'Ricerca in archivio, ')+(err==='off'||err==='no_credentials'?'modello non collegato':err==='tante'?'troppe domande, riprova tra poco':PROTO?'il modello non ha risposto':'Claude non ha risposto');
+  applyFilter(); chatDraw(); chatSay(E.a); $('#list').scrollTop=0; }
+/* la chat si apre nel pannello, al posto di una scheda. Con una domanda la manda subito */
+function chatMark(){ const on=SEL==='chat'; B.classList.toggle('chatting',on); $('#bChat').setAttribute('aria-expanded',on?'true':'false'); if(!on) $('#chSay').textContent=''; }
+/* la riga sotto il campo dice chi risponde, e che cosa parte dal dispositivo */
+function chatNote(){ const el=SEL==='chat'&&$('.ch-note',D); if(!el) return;
+  el.innerHTML=PROTO?'Nel prototipo rispondono le risposte registrate di Claude, oppure la ricerca locale.'
+    :!ASKAPI?'Risponde la ricerca dell’archivio, nel tuo dispositivo. Non parte niente.'
+    :PROBED?`${HELD?'<b>La domanda non è ancora partita. Per mandarla premi la freccia.</b> ':''}Risponde Claude, un modello di intelligenza artificiale, leggendo le schede pubbliche. Partono la domanda e le ultime due con le risposte. <a href="${privUrl()}" target="_blank" rel="noopener">Privacy</a>`:HELD?'Un momento ...':'';
+  if(!PROTO&&ASKAPI&&PROBED&&!SWAP) TOLD=true; }
+/* la prima volta la chat mostra le ultime cinque schede arrivate: chi entra dopo si aggiunge in cima mentre la pagina è aperta (vedi joins) */
+function chatSeed(){ if(CHAT.seeded||!P.length) return; CHAT.seeded=true; const has=new Set(CHAT.log.filter(e=>e.t==='j').map(e=>e.num));
+  CHAT.log.unshift(...P.slice(-5).filter(p=>!has.has(p.num)).map(p=>({t:'j',num:p.num}))); }
+const chatLine=e=>{ if(e.t==='j'){ const p=P.find(o=>o.num===e.num); return p?`<li class="ch-j"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span><span class="vh">Nuova scheda, </span>${p.n} <a href="#" data-open="${p.i}">${p.name}</a>${p.city?', '+p.city:''}</span></li>`:''; }
+  const ids=e.num.map(n=>P.findIndex(p=>p.num===n)).filter(i=>i>-1);
+  if(e.wait) return `<li><p class="ch-q">${ansEsc(e.q)}</p><p class="ch-a">Leggo le schede<span class="dots"><i>.</i><i>.</i><i>.</i></span></p></li>`;
+  /* su telefono la chat copre la lista, e chiuderla la riporta intera: le persone della risposta che il testo non nomina
+     stanno in una riga sotto, e si aprono da lì. Su computer quella riga non serve: c'è la lista accanto */
+  const a=ansHtml(e.a,ids), rest=ids.filter(i=>!a.includes(`data-open="${i}"`));
+  return `<li><p class="ch-q">${ansEsc(e.q)}</p><p class="ch-a">${a}</p>${rest.length?`<p class="ch-r"><span class="vh">Le altre persone della risposta, </span>${rest.map(i=>`<a href="#" data-open="${i}">${P[i].name}</a>`).join(', ')}</p>`:''}<p class="ch-m">${e.m}</p></li>`; };
+/* per chi ascolta la pagina: si dice solo la cosa nuova, una risposta o un arrivo, non tutta la lista */
+const chatSay=t=>{ if(SEL==='chat') $('#chSay').textContent=t; };
+/* quello che è scritto nel campo della chat resta anche se il pannello si ridisegna (una scheda aperta e richiusa, per esempio) */
+const chatPut=v=>{ CHAT.draft=v; const f=SEL==='chat'&&$('.ch-i',D); if(f) f.value=v; };
+function chatDraw(){ if(SEL!=='chat') return; const el=$('#chLog',D); if(!el) return; el.innerHTML=[...CHAT.log].reverse().map(chatLine).join('');
+  const ex=$('.ch-ex',D); if(ex) ex.hidden=CHAT.log.some(e=>e.t==='x'); }
+function openChat(q){ const told=TOLD;   /* letto prima di disegnare: aprendo, la riga «Risponde Claude» può comparire in questo stesso istante */
+  if(!ARCH.includes(VIEW)) go('arch');
+  if(SEL!=='chat'){ keepF(); setHov(null); G.hover=null; SEL='chat'; CHATBACK=false; B.classList.remove('adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText(); chatMark();
+    D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
+    const ex=['chi si è aggiunto per ultimo'].concat(PROTO||P.length>=12?QEX.slice(0,2):[]);
+    D.innerHTML=`${XBT}<div class="chat"><div class="d-n" id="chT" tabindex="-1">Chiedi all’archivio</div>
+     <form class="ch-f" autocomplete="off"><input class="ch-i" maxlength="300" enterkeyhint="send" autocomplete="off" spellcheck="false" placeholder="Scrivi una domanda" aria-labelledby="chT" value="${ansEsc(CHAT.draft)}"><button type="submit" class="ch-go" title="Manda" aria-label="Manda la domanda"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></form>
+     <p class="ch-note" aria-live="polite"></p>
+     <div class="ch-ex">${ex.map(x=>`<button type="button" data-chq="${ansEsc(x)}">${ansEsc(x)}</button>`).join('')}</div>
+     <ol class="ch-log" id="chLog" aria-label="Domande, risposte e chi arriva"></ol></div>`;
+    D.scrollTop=0; B.classList.add('has-detail'); stepIn(); chatSeed(); chatDraw(); chatNote(); askProbe();
+    setTimeout(()=>{ const f=$(NAR()?'#chT':'.ch-i',D); if(SEL==='chat'&&f&&!D.contains(document.activeElement)) f.focus({preventScroll:true}); },420); }   /* su telefono il fuoco va al titolo: nel campo aprirebbe la tastiera sopra le risposte */
+  if(q) ask(q,told); }
 /* il carattere ha pochi segni: quelli che mancano diventano virgole o punti. I nomi delle persone citate diventano collegamenti alla scheda */
 const ansEsc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ansNorm=t=>ansEsc(t.replace(/[;:]/g,',').replace(/[()«»"“”]/g,'').replace(/[!?]+/g,'.').replace(/'/g,'’').replace(/\s+/g,' ').replace(/ ([,.])/g,'$1').replace(/([,.])[,.]+/g,'$1').trim());
 function ansHtml(t,ids){ let h=ansNorm(t);
-  ids.map(i=>P[i]).sort((a,b)=>b.name.length-a.name.length).forEach(p=>{ const n=ansNorm(p.name), k=n?h.indexOf(n):-1;   /* stesse sostituzioni nel testo e nel nome, altrimenti chi ha l'apostrofo dritto non si trova */
-    if(k>-1&&!/data-open="\d+">[^<]*$/.test(h.slice(0,k))) h=h.slice(0,k)+`<a href="#" data-open="${p.i}">${n}</a>`+h.slice(k+n.length); });
+  ids.map(i=>P[i]).sort((a,b)=>b.name.length-a.name.length).forEach(p=>{ const n=ansNorm(p.name); if(!n) return;   /* stesse sostituzioni nel testo e nel nome, altrimenti chi ha l'apostrofo dritto non si trova */
+    /* il nome si cerca nel testo: se l'occorrenza trovata cade dentro un collegamento già messo, dentro il suo codice o dentro un'entità, si passa a quella dopo */
+    let k=-1, b; do{ k=h.indexOf(n,k+1); b=k>-1?h.slice(0,k):''; }while(k>-1&&(/<[^>]*$/.test(b)||/data-open="\d+">[^<]*$/.test(b)||/&#?\w*$/.test(b)));
+    if(k>-1) h=h.slice(0,k)+`<a href="#" data-open="${p.i}">${n}</a>`+h.slice(k+n.length); });
   return h; }
 /* PROVA. Risposte vere di Claude Opus, con le stesse istruzioni e le stesse 32 schede che manda il server, registrate il 17 dicembre 2026
    passando dall'app e non dal server. Servono a vedere tono e lunghezza finché il modello non è collegato: valgono solo per queste domande.
@@ -657,12 +764,17 @@ const recKey=q=>norm(q).replace(/\s+/g,' ').trim();
 const recFind=q=>{ const k=recKey(q), r=REC.find(x=>recKey(x[0])===k); return r?{answer:r[1],people:r[2],source:'rec'}:null; };
 let RECI=-1;
 function askDemo(i){ RECI=((i%REC.length)+REC.length)%REC.length; $('#btAsk').textContent='Domanda '+(RECI+1); tell({t:'ask',v:RECI}); if(PHONE) return;
-  if(!ARCH.includes(VIEW)) go('arch'); closeDetail(); askOff(!REC[RECI][3]); $('#q').value=REC[RECI][0]; setQuery(REC[RECI][0]); ask(); }
+  if(!REC[RECI][3]) ASK.hist=[]; openChat(REC[RECI][0]); }
 const QSTOP=new Set('quanti quante quale quali dove come quando cosa sono siete siamo lavora lavorano vive vivono abita abitano sta stanno fanno occupa occupano potrebbe potrebbero aiutarmi aiutare aiuto serve servirebbe conosce conoscono sa sanno archivio qui ora oggi anche tutti tutte mi ti me ce ne dov com cos qual qualche esiste esistono avete abbiamo mestiere'.split(' '));
 /* senza modello: le stesse radici e parole chiave della ricerca, in una frase.
    QVIA: chi resta e chi è via non sta scritto nelle schede. Queste parole contano solo se qualcuno le ha usate nella descrizione */
 const QVIA=/^(via|partit.|andat.|fuori|lontan.|estero|altrove|rest.|restano|restat.|rimast.|rimane|rimangono|tornat.|torna|tornano)$/;
+/* «chi si è aggiunto per ultimo», «chi sta arrivando»: senza modello rispondono le ultime tre schede, che hanno i numeri più alti */
+const QJOIN=/^(aggiunt.|arrivat.|entrat.|unit.|iscritt.|unendo|aggiungendo|arrivando|entrando|arrivi|arriva|arrivano)$/, QJMORE=/^(ultim.|appena|poco|adesso|stasera|nuov.|recente|recenti)$/;
+function askLast(){ const T=P.slice(-3).reverse(), nm=T.map(p=>p.name), names=nm.length>1?nm.slice(0,-1).join(', ')+' e '+nm[nm.length-1]:nm[0];
+  return {answer:!T.length?'L’archivio è ancora vuoto.':T.length===1?`L’ultima scheda arrivata è di ${names}.`:`Le ultime schede arrivate sono di ${names}.`,people:T.map(p=>p.i+1),none:false,source:'local'}; }
 function askLocal(q){ const ws=norm(q).split(' ').filter(w=>w.length>1&&!STOP.has(w)&&!QSTOP.has(w));
+  if(ws.some(w=>QJOIN.test(w)||/^(ultim.|nuov.)$/.test(w))&&ws.every(w=>QJOIN.test(w)||QJMORE.test(w))) return askLast();
   const hit=(p,t)=>t.rx?t.rx.test(p.hay+' '):p.hay.includes(t.s)||t.tags.some(x=>p.tags.includes(x));   /* rx: la parola intera, così «resta» non trova «restauro» */
   const T=ws.map(w=>{ if(QVIA.test(w)) return {rx:new RegExp(' '+(w==='via'?w:w.slice(0,-1)+'[aeio]')+' ')}; const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; }).filter(t=>!t.rx||P.some(p=>hit(p,t)));
   let found=P.filter(p=>T.every(t=>hit(p,t))), near=false;
@@ -675,11 +787,11 @@ function askLocal(q){ const ws=norm(q).split(' ').filter(w=>w.length>1&&!STOP.ha
   else if(n===1) a=[found[0].name,found[0].sub.replace(/[ .]+$/,''),found[0].city].filter(Boolean).join(', ')+'.';
   else a=`${n} persone, ${n>3?'tra cui ':''}${names}.`;
   return {answer:a,people:found.map(p=>p.i+1),none,source:'local'}; }
-$('#q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); if(!e.repeat) ask(); } });
-$('#qGo').addEventListener('click',()=>ask());
-$('#qX').addEventListener('click',()=>{ askOff(true); $('#q').value=''; setQuery(''); $('#q').focus(); });
-$('#bMap').addEventListener('click',()=>go(VIEW==='split'?'list':'split'));
-$('#ansX').addEventListener('click',e=>{ e.preventDefault(); askOff(true); $('#q').value=''; setQuery(''); });
+/* invio nel campo di ricerca, o la sua freccia: la domanda passa alla chat, e il campo torna vuoto per la ricerca */
+const askGo=()=>{ const f=$('#q'), v=f.value.trim(); if(v.length<2) return; f.value=''; setQuery(''); f.blur(); openChat(v); };
+$('#q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); if(!e.repeat) askGo(); } });
+$('#qGo').addEventListener('click',askGo);
+$('#qX').addEventListener('click',()=>{ $('#q').value=''; setQuery(''); $('#q').focus(); });
 function setHov(i,fromGraph){ if(HOV===i) return; HOV=i; $$('.hl').forEach(e=>e.classList.remove('hl'));
   if(i!=null&&fromGraph){ $$(`[data-open="${i}"].row`).forEach(e=>{ e.classList.add('hl'); if(VIEW==='split') e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }); } }
 
@@ -689,7 +801,7 @@ function webHtml(p){ if(!p.webOn) return '';
   return `<div class="d-web"><div class="d-h">Dal web · ricerca automatica</div><p>${p.web||'La ricerca online parte quando il modello è collegato. Qui comparirà un secondo paragrafo sulle cose recenti, con le fonti.'}</p>${p.src.length?`<div class="d-src">Fonti · ${p.src.map(x=>`<a data-link>${x}</a>`).join(', ')}</div>`:''}</div>`; }
 /* da dove si è aperto il pannello: chiudendolo il fuoco torna lì. Non nel campo di ricerca, che su telefono riaprirebbe la tastiera */
 let BACKF=null; const keepF=()=>{ const a=document.activeElement; if(a&&a!==B&&!D.contains(a)) BACKF=a.tagName==='INPUT'?null:a; };
-function openDetail(i){ const p=P[i]; keepF(); setHov(null); G.hover=null; SEL=i;   /* la scheda copre la lista: la mappa deve mostrare lei, non la riga rimasta sotto il mouse */
+function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof SEL==='number'&&CHATBACK), y=D.scrollTop, inD=D.contains(document.activeElement); if(SEL==='chat') CHAT.top=D.scrollTop; if(!quiet) keepF(); setHov(null); G.hover=null; SEL=i; CHATBACK=fromChat; chatMark();   /* la scheda copre la lista: la mappa deve mostrare lei, non la riga rimasta sotto il mouse */
   B.classList.remove('adding'); ghostText();
   D.style.setProperty('--dbg',p.pair[0]); D.style.setProperty('--dink',p.pair[1]);
   D.innerHTML=`${XBT}
@@ -699,15 +811,25 @@ function openDetail(i){ const p=P[i]; keepF(); setHov(null); G.hover=null; SEL=i
    <p class="d-desc">${p.desc}</p>${webHtml(p)}
    <div class="d-links">${p.urls?p.urls.map(u=>`<a href="${u.h}" target="_blank" rel="noopener noreferrer nofollow"><span>${u.l}</span><span>»</span></a>`).join('')+(p.mail?`<a href="mailto:${p.mail}"><span>${p.mail}</span><span>»</span></a>`:''):p.links.map(l=>`<a data-link><span>${l}</span><span>»</span></a>`).join('')}</div>
    <div class="d-h d-th">Tag</div><div class="d-tags">${p.tags.map(t=>`<span>${t}</span>`).join('')}</div>
-   ${p.nb.size?`<div class="d-h">Vicino a</div><div class="d-near">${[...p.nb].map(j=>`<a href="#" data-open="${j}">${P[j].name}</a>`).join('')}</div>`:''}`;
-  D.scrollTop=0; B.classList.add('has-detail'); stepIn();
-  $$('.sel').forEach(e=>e.classList.remove('sel')); $$(`[data-open="${i}"].row`).forEach(e=>e.classList.add('sel')); $('.d-name',D).focus({preventScroll:true}); }
+   ${p.nb.size?`<div class="d-h">Vicino a</div><div class="d-near">${[...p.nb].map(j=>`<a href="#" data-open="${j}" data-num="${P[j].num}">${P[j].name}</a>`).join('')}</div>`:''}`;
+  D.scrollTop=quiet?y:0; B.classList.add('has-detail'); stepIn(fromChat?2:1);
+  $$('.sel').forEach(e=>e.classList.remove('sel')); $$(`[data-open="${i}"].row`).forEach(e=>e.classList.add('sel')); if(!quiet||inD) $('.d-name',D).focus({preventScroll:true}); }
 /* il tasto Indietro, e il gesto del telefono, chiudono la scheda o il modulo invece di uscire dal sito: aprendo si aggiunge un passo
-   alla cronologia. Chi chiude con la X lascia quel passo lì, e l'Indietro dopo lo salta */
-let STEP=false;
-function stepIn(){ if(STEP||EMBED) return; STEP=true; history.pushState({scheda:1},'',location.href); }
-addEventListener('popstate',()=>{ if(!STEP) return; STEP=false; if(SEL!=null) closeDetail(); else history.back(); });
-function closeDetail(){ if(SEL==null) return; const f=D.contains(document.activeElement)?BACKF:null; BACKF=null; SEL=null; B.classList.remove('has-detail','adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
+   alla cronologia. Chi chiude con la X lascia quel passo lì, e l'Indietro dopo lo salta.
+   STEP dice a che passo si è. Una scheda aperta dalla chat ne ha uno suo, messo al momento del clic: così l'Indietro torna alla chat
+   e quello dopo la chiude. Aggiungerlo al ritorno, senza un gesto, farebbe saltare a Chrome tutto il sito all'Indietro seguente.
+   La profondità si legge dal passo su cui si arriva (HK riconosce quelli di questa visita): con il tasto Avanti non si chiude niente,
+   e un salto di più passi chiude tutto */
+let STEP=0; const HK=Math.random();
+function stepIn(n){ if(EMBED) return; for(n=n||1;STEP<n;) history.pushState({scheda:++STEP,k:HK},'',location.href); }
+addEventListener('popstate',e=>{ const s=e.state, d=s&&s.k===HK?s.scheda:0, was=STEP; STEP=d; if(d>=was) return;
+  if(SEL!=null) closeDetail(was-d>1); else history.back(); });
+/* all: si chiude tutto. Senza, una scheda aperta dalla chat torna alla chat, e solo la chiusura dopo esce.
+   Chiusa la chat la lista torna intera: senza la risposta accanto non si capirebbe perché mostra solo alcune persone */
+function closeDetail(all){ if(SEL==null) return;
+  if(typeof SEL==='number'&&CHATBACK&&!all){ SEL=null; $$('.sel').forEach(e=>e.classList.remove('sel')); openChat(); D.scrollTop=CHAT.top; return; }
+  const f=D.contains(document.activeElement)?BACKF:null, chat=SEL==='chat'||CHATBACK; BACKF=null; SEL=null; CHATBACK=false; B.classList.remove('has-detail','adding'); chatMark(); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
+  if(chat){ askOff(false); applyFilter(); }
   if(f&&f.isConnected) f.focus({preventScroll:true}); else if(D.contains(document.activeElement)) document.activeElement.blur(); }
 
 /* ══════════════ HOME · sedia e lettere ══════════════ */
@@ -979,7 +1101,7 @@ function chairNew(){ const ks=CKK[CHAIR].filter(k=>k!=='off'); if(!ks.length) re
   an+=rnd(-.6,.6); c.vx=Math.cos(an)*68; c.vy=Math.sin(an)*68;
   hudEl.before(el); bindChair(c); H.cs.push(c); }
 /* scrivere in home: invio porta in archivio con la domanda già fatta. Il campo sta nello stage, che si ricostruisce, quindi l'ascolto è sullo stage */
-stage.addEventListener('submit',e=>{ e.preventDefault(); const v=$('.hq-i',stage).value.trim(); go('arch'); if(!v) return; askOff(true); $('#q').value=v; setQuery(v); ask(); });
+stage.addEventListener('submit',e=>{ e.preventDefault(); const f=$('.hq-i',stage), v=f.value.trim(); f.value=''; f.blur(); go('arch'); if(v.length>1) openChat(v); });
 
 /* ══════════════ LE SEDIE CHE CADONO ══════════════
    Variante di prova, in tre misure (la prima, doppia, tripla): le sedie dell'identità piovono dall'alto, si urtano e si ammucchiano in fondo alla home.
@@ -1062,43 +1184,69 @@ FA.cv.addEventListener('pointerup',fallUp); FA.cv.addEventListener('pointercance
 
 /* ══════════════ NODI · simulazione di forze ══════════════ */
 const cv=$('#gc'), cx=cv.getContext('2d');
-const G={n:[],l:[],alpha:0,aT:0,tx:0,ty:0,k:1,hover:null,drag:null,pan:null,w:0,h:0,auto:true,dpr:1};
-G.n=P.map(p=>({p,x:0,y:0,vx:0,vy:0,fx:null,a:1,la:0,rr:0,r:1.6+p.nb.size*.62}));
-G.l=LINKS.map(([a,b,w])=>({s:G.n[a],t:G.n[b],w,a:0}));
+const G={n:[],l:[],ord:[],alpha:0,aT:0,tx:0,ty:0,k:1,hover:null,drag:null,pan:null,w:0,h:0,auto:true,dpr:1,done:false};
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* un punto è grande in pixel dello schermo, da 2,5 a 5 secondo quanti legami ha: con lo zoom i punti si allontanano, non si ingrossano */
+const gR=p=>2.5+.5*Math.min(p.nb.size,5);
+const gNode=(p,x,y)=>({p,x,y,vx:0,vy:0,fx:null,a:1,la:0,rr:0,r:gR(p),ph:Math.random()*6.2832,dx:0,dy:0,born:0});
+/* i legami diventano linee. I nomi passano dal più collegato al meno: se non c'è posto per tutti restano quelli che tengono insieme la mappa */
+function relink(){ G.l=LINKS.map(([a,b,w])=>({s:G.n[a],t:G.n[b],w,a:0})); G.n.forEach(n=>n.r=gR(n.p)); G.ord=[...G.n].sort((a,b)=>b.p.nb.size-a.p.nb.size); }
+G.n=P.map(p=>gNode(p,0,0)); relink();
 function gBloom(){ G.n.forEach(n=>{ n.x=rnd(-14,14); n.y=rnd(-14,14); n.vx=n.vy=0; n.fx=null; n.rr=0; }); G.alpha=1; G.aT=0; G.auto=true; G.tx=G.ty=0; G.k=.6; G.hover=null; }
+/* la mappa si apre: la prima volta sboccia dal centro, poi resta com'era, e punti e linee ricompaiono al loro posto.
+   L'inquadratura invece torna ogni volta a comprendere tutti: chi l'aveva trascinata via non ritrova una mappa vuota.
+   La riga che spiega come si usa se ne va dopo qualche secondo, o al primo tocco */
+let HINTED=false, HT=0;
+function gOpen(){ if(G.done&&G.n.length){ G.n.forEach(n=>n.rr=0); G.l.forEach(l=>l.a=0); G.alpha=Math.max(G.alpha,.3); G.auto=true; } else { gBloom(); G.done=G.n.length>0; }
+  if(!HINTED){ clearTimeout(HT); HT=setTimeout(()=>{ HINTED=true; setHints(); },7000); } }
 function gResize(){ const r=$('#graph').getBoundingClientRect(); if(!r.width) return; G.dpr=Math.min(2,devicePixelRatio||1); G.w=r.width; G.h=r.height; cv.width=Math.round(r.width*G.dpr); cv.height=Math.round(r.height*G.dpr); }
 new ResizeObserver(gResize).observe($('#graph'));
 function gTick(){
   G.alpha+=(G.aT-G.alpha)*.0228; const a=G.alpha, N=G.n; if(a<.003) return;
   for(const l of G.l){ let dx=l.t.x+l.t.vx-l.s.x-l.s.vx, dy=l.t.y+l.t.vy-l.s.y-l.s.vy; const d=Math.hypot(dx,dy)||1e-6, f=(d-(74-l.w*12))/d*a*(l.w>1?.5:.22); dx*=f; dy*=f; const ds=l.s.p.nb.size, dt=l.t.p.nb.size, b=ds/(ds+dt); l.t.vx-=dx*b; l.t.vy-=dy*b; l.s.vx+=dx*(1-b); l.s.vy+=dy*(1-b); }
   for(let i=0;i<N.length;i++) for(let j=i+1;j<N.length;j++){ let dx=N[j].x-N[i].x, dy=N[j].y-N[i].y, d2=dx*dx+dy*dy; if(d2<1){ dx=rnd(-1,1); dy=rnd(-1,1); d2=1; } if(d2>250000) continue; const f=260*a/d2; N[j].vx+=dx*f; N[j].vy+=dy*f; N[i].vx-=dx*f; N[i].vy-=dy*f; }
-  for(const n of N){ n.vx-=n.x*.045*a; n.vy-=n.y*.045*a; if(n.fx!=null){ n.x=n.fx; n.y=n.fy; n.vx=n.vy=0; } else { n.x+=n.vx*=.6; n.y+=n.vy*=.6; } }
+  /* la mappa prende la forma del suo spazio, larga su telefono e alta su computer: sul lato corto la spinta verso il centro è più forte.
+     Così riempie il riquadro, resta più grande e ci stanno più nomi. Con poche persone no: sarebbe una fila, e lo spazio basta già */
+  const uw=Math.max(60,G.w-Math.min(160,G.w*.36)), uh=Math.max(60,G.h-(G.h<360?84:190)), ar=uw/uh, sq=clamp((N.length-8)/16,0,1),
+    gx=1+(clamp(ar<1?1/(ar*ar):1,1,2.5)-1)*sq, gy=1+(clamp(ar>1?ar*ar:1,1,2.5)-1)*sq;
+  for(const n of N){ const g=(n.p.nb.size?.045:.12)*a; n.vx-=n.x*g*gx; n.vy-=n.y*g*gy;   /* chi non ha legami è tirato di più verso il centro: resta al bordo del gruppo, non in un angolo */
+    if(n.fx!=null){ n.x=n.fx; n.y=n.fy; n.vx=n.vy=0; } else { n.x+=n.vx*=.6; n.y+=n.vy*=.6; } }
 }
 function gDraw(){
-  const {w,h,dpr}=G; if(!w) return; const T=THEME;
-  if(G.auto){ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const n of G.n){ x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y); }
-    const k=clamp(Math.min((w-110)/Math.max(60,x1-x0),(h-(h<360?84:190))/Math.max(60,y1-y0)),h<360?.12:.35,1.25); G.k+=(k-G.k)*.06; G.tx+=(-(x0+x1)/2*G.k-G.tx)*.06; G.ty+=(-(y0+y1)/2*G.k-14-G.ty)*.06; }
+  const {w,h,dpr}=G; if(!w) return; const T=THEME, N=G.n, now=performance.now();
+  /* la mappa sta da sola nel suo spazio. Con poche persone si ingrandisce di più, così non resta un mucchietto al centro */
+  if(G.auto){ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const n of N){ x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y); }
+    const k=clamp(Math.min((w-Math.min(160,w*.36))/Math.max(60,x1-x0),(h-(h<360?84:190))/Math.max(60,y1-y0)),h<360?.12:.35,clamp(2.6-N.length*.045,1.25,2.4)); G.k+=(k-G.k)*.06; G.tx+=(-(x0+x1)/2*G.k-G.tx)*.06; G.ty+=(-(y0+y1)/2*G.k-14-G.ty)*.06; }
   cx.setTransform(dpr,0,0,dpr,0,0); cx.clearRect(0,0,w,h); cx.translate(w/2+G.tx,h/2+G.ty); cx.scale(G.k,G.k);
-  const foc=G.hover||(HOV!=null?G.n[HOV]:null)||(SEL!=null?G.n[SEL]:null);
+  const foc=G.hover||(HOV!=null?N[HOV]:null)||(typeof SEL==='number'?N[SEL]:null), sel=typeof SEL==='number'?N[SEL]:null;
+  /* anche ferma la mappa respira: ogni punto oscilla di un paio di pixel attorno al suo posto. Chi ha chiesto meno movimento non la vede muoversi */
+  const rs=clamp(G.k/.55,.5,1);   /* molto rimpicciolita, su telefono con tante persone, la mappa stringe anche i punti, fino a metà: altrimenti si ammucchiano */
+  const dr=REDUCE?0:1.7*rs/G.k, t=now/1000; for(const n of N){ const on=n.fx==null; n.dx=on?Math.sin(t*.42+n.ph)*dr:0; n.dy=on?Math.cos(t*.35+n.ph*1.7)*dr:0; }
   for(const l of G.l){ const hi=foc&&(l.s===foc||l.t===foc), mm=match(l.s.p)&&match(l.t.p); const tg=!mm?.04:foc?(hi?.95:.06):.3; l.a+=(tg-l.a)*.16;
-    cx.globalAlpha=l.a; cx.strokeStyle=hi?T.accent:T.ink; cx.lineWidth=(hi?1.5:1)/G.k; cx.beginPath(); cx.moveTo(l.s.x,l.s.y); cx.lineTo(l.t.x,l.t.y); cx.stroke(); }
+    cx.globalAlpha=l.a; cx.strokeStyle=hi?T.accent:T.ink; cx.lineWidth=(hi?1.5:1)/G.k; cx.beginPath(); cx.moveTo(l.s.x+l.s.dx,l.s.y+l.s.dy); cx.lineTo(l.t.x+l.t.dx,l.t.y+l.t.dy); cx.stroke(); }
   cx.textAlign='center'; cx.textBaseline='top';
-  /* i nomi non si coprono: ognuno sta sotto il suo punto, oppure sopra se lì c'è posto, altrimenti compare solo passandoci sopra.
-     Con una persona scelta passano prima il suo nome e quelli dei suoi vicini */
-  const put=[], ord=foc?[foc,...G.n.filter(n=>n!==foc&&foc.p.nb.has(n.p.i))]:G.n; G.n.forEach(n=>n.lab=0);
+  /* i nomi sono grigi, più leggeri del disegno, e non si coprono tra loro né coprono i punti: ognuno sta sotto il suo punto,
+     oppure sopra se lì c'è posto, altrimenti compare solo passandoci sopra. Con una persona scelta passano prima il suo nome e quelli dei suoi vicini,
+     e chi è appena entrato passa davanti a tutti */
+  const fresh=N.filter(n=>n.born&&now-n.born<7000), put=[], dots=N.filter(o=>match(o.p)).map(o=>[o.x*G.k,o.y*G.k,o.r*rs+2]);
+  const ord=foc?[foc,...N.filter(n=>n!==foc&&foc.p.nb.has(n.p.i))]:fresh.length?[...fresh,...G.ord.filter(n=>!fresh.includes(n))]:G.ord; N.forEach(n=>n.lab=0);
   cx.font=`400 ${14/G.k}px "Systemia",ui-sans-serif,system-ui,sans-serif`;
-  for(const n of ord){ if(!match(n.p)) continue; const lw=cx.measureText(n.p.name).width*G.k/2+4, X=n.x*G.k, Y=n.y*G.k, R=n.rr*G.k+5;
-    for(const up of n.up?[1,0]:[0,1]){ const y=up?Y-R-16:Y+R; if(put.some(b=>X-lw<b[1]&&X+lw>b[0]&&y<b[3]&&y+17>b[2])) continue; put.push([X-lw,X+lw,y,y+17]); n.up=up; n.lab=foc?1:.7; break; } }
-  for(const n of G.n){ const near=foc&&(n===foc||foc.p.nb.has(n.p.i)), m=match(n.p); const tg=!m?.09:foc?(near?1:.14):1; n.a+=(tg-n.a)*.16; n.la+=(n.lab-n.la)*.16; n.rr+=((n===foc?n.r*1.55:n.r)-n.rr)*.2;
-    cx.globalAlpha=n.a; cx.fillStyle=n===foc?T.accent:T.ink; cx.beginPath(); cx.arc(n.x,n.y,n.rr,0,6.2832); cx.fill();
-    if(n.la>.02){ cx.globalAlpha=n.la*n.a; cx.fillStyle=n===foc?T.accent:T.ink; cx.fillText(n.p.name,n.x,n.up?n.y-n.rr-21/G.k:n.y+n.rr+5/G.k); } }
+  for(const n of ord){ if(!match(n.p)) continue; const lw=cx.measureText(n.p.name).width*G.k/2+4, X=n.x*G.k, Y=n.y*G.k, R=n.r*rs+6;
+    for(const up of n.up?[1,0]:[0,1]){ const y=up?Y-R-17:Y+R; if(put.some(b=>X-lw<b[1]&&X+lw>b[0]&&y<b[3]&&y+17>b[2])) continue;
+      if(!foc&&dots.some(d=>d[0]>X-lw-d[2]&&d[0]<X+lw+d[2]&&d[1]>y-d[2]&&d[1]<y+17+d[2])) continue;   /* a riposo un nome non copre il punto di un altro */
+      put.push([X-lw,X+lw,y,y+17]); n.up=up; n.lab=1; break; } }
+  for(const n of N){ const near=foc&&(n===foc||foc.p.nb.has(n.p.i)), m=match(n.p), hot=n===foc||(n.born&&now-n.born<7000); const tg=!m?.09:foc?(near?1:.14):1; n.a+=(tg-n.a)*.16; n.la+=(n.lab-n.la)*.16; n.rr+=((n===foc?n.r*1.55:n.r)-n.rr)*.2;
+    const X=n.x+n.dx, Y=n.y+n.dy;
+    cx.globalAlpha=n.a; cx.fillStyle=hot?T.accent:T.ink; cx.beginPath(); cx.arc(X,Y,n.rr*rs/G.k,0,6.2832); cx.fill();
+    if(n===sel){ cx.globalAlpha=.6*n.a; cx.strokeStyle=T.accent; cx.lineWidth=1/G.k; cx.beginPath(); cx.arc(X,Y,(n.rr*rs+4.5)/G.k,0,6.2832); cx.stroke(); }   /* la scheda aperta: un anello attorno al suo punto */
+    if(n.la>.02){ cx.globalAlpha=n.la*n.a; cx.fillStyle=hot?T.accent:near?T.ink:T.mute; cx.fillText(n.p.name,X,n.up?Y-(n.rr*rs+22)/G.k:Y+(n.rr*rs+6)/G.k); } }
   cx.globalAlpha=1;
 }
 const gPt=e=>{ const r=cv.getBoundingClientRect(); return {sx:e.clientX-r.left,sy:e.clientY-r.top,x:(e.clientX-r.left-G.w/2-G.tx)/G.k,y:(e.clientY-r.top-G.h/2-G.ty)/G.k}; };
-const gHit=p=>{ let best=null,bd=1e9; for(const n of G.n){ const d=Math.hypot(n.x-p.x,n.y-p.y); if(d<n.r+9/G.k&&d<bd){ bd=d; best=n; } } return best; };
+const gHit=p=>{ let best=null,bd=1e9; for(const n of G.n){ const d=Math.hypot(n.x-p.x,n.y-p.y); if(d<(n.r+9)/G.k&&d<bd){ bd=d; best=n; } } return best; };
 const GP=new Map();
 const gPinch=()=>{ const [a,b]=[...GP.values()]; return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2-G.w/2,my:(a.y+b.y)/2-G.h/2}; };
-cv.addEventListener('pointerdown',e=>{ const p=gPt(e), n=gHit(p); cv.setPointerCapture(e.pointerId); GP.set(e.pointerId,{x:p.sx,y:p.sy});
+cv.addEventListener('pointerdown',e=>{ const p=gPt(e), n=gHit(p); cv.setPointerCapture(e.pointerId); if(!HINTED){ HINTED=true; setHints(); } GP.set(e.pointerId,{x:p.sx,y:p.sy});
   if(GP.size===2){ if(G.drag){ G.drag.n.fx=null; G.drag=null; G.aT=0; } G.pan=null; G.pinch={d:gPinch().d,k:G.k}; return; }
   if(n){ G.drag={n,sx:p.sx,sy:p.sy,moved:false}; n.fx=n.x; n.fy=n.y; G.aT=.3; } else G.pan={sx:p.sx,sy:p.sy,tx:G.tx,ty:G.ty,moved:false}; });
 cv.addEventListener('pointermove',e=>{ const p=gPt(e); if(GP.has(e.pointerId)) GP.set(e.pointerId,{x:p.sx,y:p.sy});
@@ -1120,8 +1268,11 @@ function frame(t){ const dt=Math.min(.034,(t-last)/1000); last=t; if(PHONE){ req
 /* ══════════════ COMANDI ══════════════ */
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-add]')){ e.preventDefault(); e.stopPropagation(); openAdd(); return; }
+  if(e.target.closest('#bChat')){ e.preventDefault(); if(SEL==='chat') closeDetail(); else openChat(); return; }
+  const cq=e.target.closest('[data-chq]'); if(cq){ e.preventDefault(); ask(cq.dataset.chq); const f=$(matchMedia('(pointer:coarse)').matches?'#chT':'.ch-i',D); if(f) f.focus({preventScroll:true}); return; }
   const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); e.stopPropagation(); setMenu(false); go(g.dataset.go); return; }
-  const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDetail(+o.dataset.open); return; }
+  const o=e.target.closest('[data-open]');   /* dove c'è il numero della persona vale quello: il posto nell'elenco può essere cambiato da quando il collegamento è stato scritto */
+  if(o){ e.preventDefault(); const k=o.dataset.num?P.findIndex(p=>p.num===+o.dataset.num):+o.dataset.open; if(P[k]) openDetail(k); return; }
   if(e.target.closest('[data-close]')){ closeDetail(); return; }
   if(e.target.closest('[data-link]')){ e.preventDefault(); return; }
   const no=e.target.closest('[data-no]'); if(no){ AD.no.push(+no.dataset.no); adPreview(); $('#adNear').focus({preventScroll:true}); return; }
@@ -1138,7 +1289,8 @@ function setPay(i){ PAYI=((i%PAY.length)+PAY.length)%PAY.length; tell({t:'pay',v
 let toastT=0;
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),5000); }
 /* la riga sotto i nodi: come si usano, oppure perché non ce ne sono */
-function setHints(){ $('.ghint').textContent=P.length?(NAR()?'Tocca un nodo per aprire · Pizzica per zoomare':'Trascina un nodo · Scorri per zoomare · Clic per aprire'):LOADING?'':LOADERR?NOLOAD:'L’archivio è ancora vuoto. Comincia tu.'; }
+function setHints(){ const el=$('.ghint'); el.textContent=P.length?(NAR()?'Tocca un nodo per aprire · Pizzica per zoomare':'Trascina un nodo · Scorri per zoomare · Clic per aprire'):LOADING?'':LOADERR?NOLOAD:'L’archivio è ancora vuoto. Comincia tu.';
+  el.classList.toggle('out',HINTED&&P.length>0); }   /* come si usa lo si legge una volta; perché è vuota resta scritto */
 
 /* aggiungiti: si apre nella scheda, accanto alla lista. Mentre scrivi, l'ultima riga della lista prende il tuo nome.
    Nel prototipo la persona entra solo in memoria, fino al ricaricamento. Online va nel database: vedi SITO VERO */
@@ -1146,13 +1298,15 @@ function setHints(){ $('.ghint').textContent=P.length?(NAR()?'Tocca un nodo per 
 const clean=t=>t.replace(/[<>`$\\]/g,'').replace(/&(?=#?\w+;)/g,'').replace(/"([^"]*)"/g,'“$1”').replace(/"/g,'”').replace(/\s+/g,' ').trim();
 /* come ci si aggiunge. false: si compila il modulo e la scheda entra subito nel database, l'email è facoltativa e nessuno la verifica
    (supabase/iscrizione-diretta.sql). true: prima arriva una mail di conferma, poi si ricontrolla la scheda e la si manda.
-   Per true serve un servizio di posta collegato a Supabase: quello incluso manda due mail all'ora in tutto */
+   Per true serve un servizio di posta collegato a Supabase: quello incluso manda due mail all'ora in tutto.
+   Dal 27 dicembre 2026 nel database c'è un blocco che rifiuta ogni utente nuovo (supabase/registrazioni-chiuse.sql, errore 42501):
+   prima di rimettere true va tolto, con le due righe scritte in quel file */
 const POSTA=false;
 /* le tre spunte in fondo al modulo. ok: ha 18 anni e ha letto l'informativa. pub: consenso a pubblicare la scheda.
    inv: consenso a ricevere gli inviti, facoltativo. Nessuna parte già messa: il consenso deve essere un gesto di chi scrive */
 const fld=n=>$('#addForm').elements[n], ADK=['nome','cognome','citta','desc','email'], ADC=['ok','pub','inv','em','web'];
 function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); return; }   /* conferma in sospeso: prima quella */
-  if(!ARCH.includes(VIEW)) go('arch'); keepF(); setHov(null); G.hover=null; SEL='add'; $$('.sel').forEach(e=>e.classList.remove('sel'));
+  if(!ARCH.includes(VIEW)) go('arch'); if(SEL==='chat'||CHATBACK){ CHATBACK=false; askOff(false); applyFilter(); } keepF(); setHov(null); G.hover=null; SEL='add'; chatMark(); $$('.sel').forEach(e=>e.classList.remove('sel'));
   const rev=!!(CONF&&CONF.rev);   /* email già confermata: il modulo torna compilato, da controllare e mandare (vedi confReview) */
   const last=!POSTA||rev;   /* il passo in cui la scheda parte davvero: solo qui si sceglie se mostrare l'email e si danno i consensi */
   D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
@@ -1173,7 +1327,7 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    <label class="ad-ok"><input type="checkbox" name="ok"><span>Ho almeno 18 anni e ho letto l’<a href="${privUrl()}" target="_blank" rel="noopener">informativa sulla privacy</a> *</span></label>
    ${last?`<label class="ad-ok"><input type="checkbox" name="pub"><span>Acconsento a pubblicare la mia scheda nell’archivio, visibile a chiunque *</span></label>
    <label class="ad-ok"><input type="checkbox" name="inv"><span>Voglio ricevere per email gli inviti ai prossimi incontri di Sentài</span></label>`:''}
-   <button type="submit" class="ad-go">${last?'Pubblica la mia scheda':'Mandami la mail di conferma'}</button>
+   <button type="submit" class="ad-go">${last?'Pubblica':'Mandami la mail di conferma'}</button>
    ${last?`<p class="ad-note">Per cambiare o togliere la scheda, dopo, scrivi a ${ML}</p>`:''}</form>`;
   ADK.forEach(k=>fld(k).value=AD[k]); adLinks(AD.links); ADC.forEach(k=>{ if(fld(k)) fld(k).checked=AD[k]; });
   D.scrollTop=0; B.classList.add('has-detail','adding'); stepIn(); adPreview(); if(SENDING) adLock(true);
@@ -1197,10 +1351,12 @@ function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value)
   $('#adTags').innerHTML=tags.map(t=>`<span>${t}</span>`).join(''); ghostText(); }
 /* la riga segnaposto in fondo alla lista: «Il tuo nome», oppure quello che stai scrivendo */
 function ghostText(){ const on=SEL==='add', n=on?clean(AD.nome+' '+AD.cognome):'', d=on?clean(AD.desc):'', c=on?clean(AD.citta):'';
-  const r=$('#rows .ghost'); if(r){ r.classList.toggle('sel',on); $('.nm i',r).textContent=n||'Il tuo nome'; $('.ro',r).textContent=d?cut(d):'Aggiungiti »'; $('.ci',r).textContent=c; }
+  const r=$('#rows .ghost'); if(r){ r.classList.toggle('sel',on); $('.nm i',r).textContent=n||'Il tuo nome'; $('.ro',r).textContent=d?cut(d):''; $('.ci',r).textContent=c; }
   }
-D.addEventListener('input',e=>{ if(e.target.closest('#addForm')){ adErr(); adPreview(); } });
-D.addEventListener('submit',e=>{ e.preventDefault(); if(SEL==='add') adSend(); });
+D.addEventListener('input',e=>{ if(e.target.closest('#addForm')){ adErr(); adPreview(); } else if(e.target.classList.contains('ch-i')){ CHAT.draft=e.target.value; if(HELD&&!CHAT.draft.trim()){ HELD=''; HOLDN++; chatNote(); } } });
+D.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.repeat&&e.target.classList.contains('ch-i')) e.preventDefault(); });
+D.addEventListener('submit',e=>{ e.preventDefault(); if(SEL==='add'){ adSend(); return; }
+  const f=SEL==='chat'&&$('.ch-i',D), v=f?f.value.trim():''; if(v.length>1){ chatPut(''); if(matchMedia('(pointer:coarse)').matches) f.blur(); ask(v); } });   /* su telefono la tastiera si chiude, così la risposta si vede */
 
 /* ══════════════ SITO VERO ══════════════
    Le persone stanno in un database Supabase (tabella persone, vedi supabase/schema.sql). Chiunque le legge, ma solo quelle approvate.
@@ -1216,7 +1372,7 @@ const LIVE=!PROTO&&!!(SB.url&&SB.key);
 const CHI={nome:'Sentài',titolare:'Marco Da Re',mail:'info@marcodare.com'};
 /* la versione dell'informativa (anno-mese-giorno). Viaggia con ogni iscrizione e resta nel database accanto al consenso:
    va cambiata ogni volta che cambia il testo in PRIV. La stessa data sta in carica.html */
-const PRIV_V='2026-12-27';
+const PRIV_V='2026-12-28';
 async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
   /* tempo massimo (o.wait, di norma 15 secondi): una richiesta rimasta appesa finisce come un errore di rete, e si può riprovare */
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),o.wait||15000); let r, j=null;
@@ -1236,24 +1392,53 @@ function urls(t){ const out=[]; for(let w of String(t).split(/[,\s]+/)){ if(out.
   return out; }
 /* una persona entra in archivio: scheda, legami, nodo */
 function addP(r,more){ const p=Object.assign(mk(r,P.length),{num:P.reduce((m,o)=>Math.max(m,o.num),0)+1},more||{}); P.push(p); connect(p);
-  G.n.push({p,x:rnd(-20,20),y:rnd(-20,20),vx:0,vy:0,fx:null,a:1,la:0,rr:0,r:3}); return p; }
-function relink(){ G.l=LINKS.map(([a,b,w])=>({s:G.n[a],t:G.n[b],w,a:0})); G.n.forEach(n=>n.r=1.6+n.p.nb.size*.62); }
+  G.n.push(gNode(p,rnd(-20,20),rnd(-20,20))); return p; }
 function rowIn(x){ const name=clean(x.nome||''); if(name.length<2) return;
   const desc=clean(x.descrizione||''), U=urls(x.link||''), mail=EMRX.test(x.email_pubblica||'')?esc(x.email_pubblica):'';
-  addP([name,'',clean(x.citta||''),new Date(x.creata||Date.now()).getFullYear()||new Date().getFullYear(),tagsFrom(desc).join(' '),desc,U.map(u=>u.l).concat(mail?['Email']:[]).join(' ')],Object.assign({urls:U,mail},x.n?{num:+x.n}:{},Array.isArray(x.vicini)?{vic:x.vicini.map(Number),visti:+x.visti||0}:{})); }
-/* vicini e visti arrivano con supabase/iscrizione-diretta.sql: su un database che non li ha ancora si legge il resto */
-const rowsGet=()=>{ const q=c=>sb('/rest/v1/persone?select=n,nome,citta,descrizione,link,email_pubblica,creata'+c+'&order=n.asc'); return q(',vicini,visti').catch(x=>{ if(x.status!==400) throw x; return q(''); }); };
+  addP([name,'',clean(x.citta||''),+x.anno||new Date(x.creata||Date.now()).getFullYear()||new Date().getFullYear(),tagsFrom(desc).join(' '),desc,U.map(u=>u.l).concat(mail?['Email']:[]).join(' ')],Object.assign({urls:U,mail},x.n?{num:+x.n}:{},Array.isArray(x.vicini)?{vic:x.vicini.map(Number),visti:+x.visti||0}:{})); }
+/* della data di ingresso da fuori si legge solo l'anno (colonna anno, supabase/domande.sql): giorno e ora restano nel database.
+   vicini e visti arrivano con supabase/iscrizione-diretta.sql. Un database di prima, che non ha queste colonne, risponde 400: lì si legge il resto */
+const rowsGet=()=>{ const q=c=>sb('/rest/v1/persone?select=n,nome,citta,descrizione,link,email_pubblica,'+c+'&order=n.asc'), no=x=>{ if(x.status!==400) throw x; };
+  return q('anno,vicini,visti').catch(x=>{ no(x); return q('creata,vicini,visti'); }).catch(x=>{ no(x); return q('creata'); }); };
 async function loadPeople(){ LOADING=true; LOADERR=false; applyFilter(); setHints();
   try{ await reloadPeople(); }
   catch(x){ if(!P.length){ LOADERR=true; toast('L’archivio non risponde. Riprova tra poco'); } }   /* niente persone perché non risponde, non perché è vuoto */
   LOADING=false; applyFilter(); setHints(); }
-function showPeople(){ buildList(); setQuery(F.q); setHints(); qexShow(); if(VIEW==='split') gBloom(); }
-/* dopo un'iscrizione l'archivio si rilegge da capo: entra la scheda nuova, e con lei quelle arrivate nel frattempo da altri telefoni.
-   L'elenco vecchio si butta solo quando quello nuovo è arrivato. Due letture possono incrociarsi: una più vecchia non copre mai una più nuova.
-   Se non è cambiato niente non si tocca niente, così la mappa resta com'era */
-let RN=0, RD=0, RJ='';
-async function reloadPeople(){ const k=++RN, rows=await rowsGet(); if(k<RD) return; RD=k; LOADING=LOADERR=false; const j=JSON.stringify(rows); if(j===RJ) return; RJ=j;
-  P.length=LINKS.length=G.n.length=G.l.length=0; HOV=null; G.hover=G.drag=null; rows.forEach(rowIn); relink(); showPeople(); }
+/* keep: la mappa c'era già e i suoi punti hanno tenuto il posto. Allora non risboccia: si assesta appena, per fare spazio a chi è nuovo */
+function showPeople(keep){ buildList(); setQuery(F.q); setHints(); qexShow(); if(SEL==='chat'){ chatSeed(); chatDraw(); }
+  if(VIEW==='split'){ if(keep&&G.done) G.alpha=Math.max(G.alpha,.4); else { gBloom(); G.done=G.n.length>0; } } else if(!keep) G.done=false; }
+/* dopo un'iscrizione, e ogni volta che arriva qualcuno, l'archivio si rilegge da capo: entra la scheda nuova, e con lei quelle arrivate
+   nel frattempo da altri telefoni. L'elenco vecchio si butta solo quando quello nuovo è arrivato. Due letture possono incrociarsi:
+   una più vecchia non copre mai una più nuova. Se non è cambiato niente non si tocca niente.
+   Quello che c'era resta dov'era: i punti della mappa tengono il posto, e la scheda aperta e le persone di una risposta
+   si ritrovano per numero. Chi è nuovo nasce accanto a una persona vicina, oppure vicino al centro */
+let RN=0, RD=0, RJ='', PK='';
+async function reloadPeople(){ const k=++RN, rows=await rowsGet(); if(k<RD) return; RD=k; LOADING=LOADERR=false; PK=rows.map(x=>x.n).join(' '); const j=JSON.stringify(rows); if(j===RJ) return; RJ=j;
+  const old=new Map(G.n.map(n=>[n.p.num,n])), oa=new Map(G.l.map(l=>[l.s.p.num+' '+l.t.p.num,l.a])), numOf=i=>P[i]?P[i].num:-1;
+  const selN=typeof SEL==='number'?numOf(SEL):null, setN=ASK.set?[...ASK.set].map(numOf):null;
+  P.length=LINKS.length=G.n.length=G.l.length=0; HOV=null; G.hover=G.drag=null; rows.forEach(rowIn); relink();
+  const at=n=>P.findIndex(p=>p.num===n); let kept=0;
+  G.n.forEach(n=>{ const o=old.get(n.p.num); if(o){ kept++; n.x=o.x; n.y=o.y; n.a=o.a; n.la=o.la; n.rr=o.rr; n.up=o.up; n.ph=o.ph; } });
+  G.n.forEach(n=>{ if(old.has(n.p.num)) return; const m=[...n.p.nb].map(i=>G.n[i]).find(o=>old.has(o.p.num)); if(m){ n.x=m.x+rnd(-34,34); n.y=m.y+rnd(-34,34); } });
+  G.l.forEach(l=>{ const a=oa.get(l.s.p.num+' '+l.t.p.num); if(a!=null) l.a=a; });
+  if(setN) ASK.set=new Set(setN.map(at).filter(i=>i>-1));
+  if(selN!=null){ const i=at(selN); if(i<0) closeDetail(true); else if(i!==SEL) openDetail(i,true); }   /* la scheda aperta non c'è più, oppure ha cambiato posto nell'elenco */
+  showPeople(kept>0); joins(); }
+/* CHI ARRIVA. KNOWN sono i numeri delle schede già viste: all'apertura della pagina non si annuncia nessuno, poi ogni numero nuovo
+   è una persona appena entrata. La sua riga e il suo punto restano blu qualche secondo, nella chat compare una riga con il più
+   e, se nessun pannello è aperto, un avviso in basso. Niente suoni. Non si mostra né il giorno né l'ora: della data, in pubblico, c'è solo l'anno */
+let KNOWN=PROTO?new Set(P.map(p=>p.num)):null;
+function joins(){ if(!KNOWN){ KNOWN=new Set(P.map(p=>p.num)); return; }
+  const nu=P.filter(p=>!KNOWN.has(p.num)); if(!nu.length) return; const t=performance.now();
+  if(NOCARDS){ NOCARDS=false; ASKAPI=true; PROBE=null; PROBED=false; TOLD=false; SWAP=SEL==='chat'; chatNote(); if(SWAP) askProbe(); }   /* è arrivato qualcuno: forse ora Claude ha qualcosa da leggere, e glielo si richiede */
+  nu.forEach(p=>{ KNOWN.add(p.num); p.born=t; if(G.n[p.i]) G.n[p.i].born=t; CHAT.log.push({t:'j',num:p.num}); });
+  nu.forEach(p=>$$(`#rows [data-open="${p.i}"]`).forEach(e=>e.classList.add('new')));
+  const say=nu.length===1?nu[0].name+' è in archivio':nu.length+' persone nuove in archivio';
+  if(SEL==='chat'){ chatDraw(); chatSay(say); } else if(SEL==null) toast(say); }
+/* ogni venti secondi, con l'archivio davanti e la pagina in vista, si rileggono i soli numeri delle schede: l'elenco intero solo se sono cambiati.
+   Si chiede e non si ascolta, perché la pagina può parlare con il database solo così (vedi la regola connect-src in cima) */
+async function poll(){ if(!LIVE||document.hidden||!ARCH.includes(VIEW)||LOADING||SENDING||SEL==='add'||G.drag) return;
+  try{ const r=await sb('/rest/v1/persone?select=n&order=n.asc',{wait:9000}); if(LOADERR||r.map(x=>x.n).join(' ')!==PK) await reloadPeople(); }catch(x){} }
 
 /* l'indirizzo di questa pagina, senza codici: è dove torna il link della mail, e dove si resta a conferma finita.
    Sul Mac, in modalità pubblica, tiene ?pub. HERE è sempre la cartella del sito con la barra in fondo (https://sentai.it/ oppure,
@@ -1263,7 +1448,7 @@ const LOCALPUB=!PROTO&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostna
 const HERE=location.origin+location.pathname.replace(/[^\/]*$/,''), BACK=location.pathname+(LOCALPUB?'?pub':'');
 const privUrl=()=>'?view=privacy&pal='+THEME.k+(LOCALPUB?'&pub':'');
 /* un messaggio al posto del modulo, nella stessa scheda */
-function panel(n,t,x,more){ SEL='msg'; B.classList.remove('adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
+function panel(n,t,x,more){ if(SEL==='chat'||CHATBACK){ askOff(false); applyFilter(); } SEL='msg'; CHATBACK=false; chatMark(); B.classList.remove('adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
   D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
   D.innerHTML=`${XBT}<div class="ad ad-msg"><div class="d-n">${n}</div><h2 class="d-name" tabindex="-1">${t}</h2><p class="d-desc">${x}</p>${more||''}</div>`;
   D.scrollTop=0; B.classList.add('has-detail'); stepIn(); $('.d-name',D).focus({preventScroll:true}); }   /* il titolo prende il fuoco: chi usa la tastiera o un lettore di schermo sa che il pannello è cambiato */
@@ -1321,12 +1506,13 @@ function enterErr(x){ if(!x.status) return 'Non riusciamo a collegarci. Controll
   return 'Non siamo riusciti a salvare la scheda. Riprova tra poco'; }
 function adDone(vis,p){ panel(p?'N° '+p.n:'Aggiungiti',vis?'Scheda pubblicata':'Scheda arrivata',
   (vis?'La tua scheda è sul sito, visibile a chiunque.':'La pubblichiamo appena l’abbiamo letta.')+` Per cambiarla o toglierla scrivi a ${ML}.`,
-  p?`<button type="button" class="ad-go" data-open="${p.i}">Guarda la tua scheda</button>`:'');
+  p?`<button type="button" class="ad-go" data-open="${p.i}" data-num="${p.num}">Guarda la tua scheda</button>`:'');
   const row=p&&$(`#rows [data-open="${p.i}"]`); if(row){ row.classList.add('sel'); row.scrollIntoView({block:'center'}); } }
 /* prototipo: la persona entra in memoria, fino al ricaricamento */
 function adJoin(data,web,vic){ adReset();
   const p=addP([data.nome,'',data.citta,new Date().getFullYear(),tagsFrom(data.descrizione).join(' '),data.descrizione,urls(data.link).map(u=>u.l).concat(data.email_visibile?['Email']:[]).join(' ')],Object.assign({webOn:web},vic?{vic,visti:P.length}:{})); relink();
-  askOff(true); $('#q').value=''; setQuery(''); SEL=null; showPeople(); adDone(true,p); }
+  const nd=G.n[p.i], m=G.n[[...p.nb][0]]; if(nd&&m){ nd.x=m.x+rnd(-34,34); nd.y=m.y+rnd(-34,34); }   /* nella mappa nasce accanto a una persona vicina */
+  askOff(true); $('#q').value=''; setQuery(''); SEL=null; showPeople(true); adDone(true,p); joins(); }
 function adSent(email){ panel('Aggiungiti · conferma','Guarda la posta',`Ti abbiamo scritto a ${esc(email)}. Apri il link nella mail per confermare che sei tu: poi ricontrolli la scheda e la mandi. La pubblichiamo dopo averla letta.`,
   '<p class="ad-note">Il link vale un’ora. Se la mail non arriva guarda nello spam. Se dopo qualche minuto non c’è, riapri il modulo e rimandalo: lo ritrovi compilato.</p><button type="button" class="ad-go" data-add>Riapri il modulo</button>'+(PROTO?'<br><button type="button" class="ad-go" data-sim>Nel prototipo · fai finta di aprire il link</button>':'')); }
 /* il ritorno dal link nella mail, in due passi.
@@ -1410,7 +1596,7 @@ const PRIV=[
   <p>Questa informativa segue gli articoli 13 e 14 del Regolamento UE 2016/679, il GDPR, e il Codice privacy italiano, decreto legislativo 196 del 2003.</p>`],
  ['Quali dati',`<p>Dipende da cosa fai sul sito.</p><ul>
   <li>Se lo visiti e basta, noi non raccogliamo niente. I server che ospitano il sito e il database registrano i dati tecnici della connessione, come indirizzo IP, data, ora e pagina richiesta. Servono al funzionamento e alla sicurezza.</li>
-  ${DOMANDE?'<li>Se fai una domanda all’archivio, cioè scrivi nel campo di ricerca e la mandi: la domanda e, per capire il seguito, le ultime due con le loro risposte. Non le salviamo: contiamo solo quante ne arrivano in ogni ora. Finché scrivi senza mandare, la ricerca avviene nel tuo dispositivo e non parte niente.</li>':''}
+  ${DOMANDE?'<li>Se fai una domanda all’archivio, cioè scrivi nel campo di ricerca o nella chat e la mandi: la domanda e, per capire il seguito, le ultime due con le loro risposte. Non le salviamo: contiamo solo quante ne arrivano in ogni ora. Finché scrivi senza mandare, la ricerca avviene nel tuo dispositivo e non parte niente.</li>':''}
   <li>Se ti aggiungi all’archivio: nome e cognome, dove vivi, descrizione, fino a quattro link e, se la lasci, email. Le persone vicine che tieni tra quelle che il modulo ti propone. In più le tue scelte sull’email visibile e sugli inviti, la data in cui mandi la scheda e la versione di questa informativa.</li>
   <li>Se mandi un’immagine: nome, cognome, l’immagine, la descrizione e la data dell’invio. Prima dell’invio la pagina toglie dall’immagine i dati nascosti, come il luogo e l’ora dello scatto.</li>
   <li>Se ci scrivi: il tuo indirizzo e quello che scrivi.</li></ul>
@@ -1424,7 +1610,7 @@ const PRIV=[
   <li>Leggere le schede e togliere quelle che non vanno, riconoscerti quando ci scrivi per la tua scheda, rispondere a chi ci scrive${DOMANDE?', rispondere alle domande fatte all’archivio':''}, proteggere il sito dagli abusi. Base: il legittimo interesse a far funzionare l’archivio in modo corretto e sicuro, lettera f.</li>
   <li>Conservare la prova dei consensi e rispondere alle richieste sui diritti. Base: un obbligo di legge, lettera c.</li></ul>
   <p>Ogni consenso si può ritirare in qualsiasi momento, senza dare spiegazioni. Il ritiro non tocca quello che è stato fatto prima.</p>`],
- ['Cosa è pubblico',`<p>Della scheda sono visibili a chiunque apra il sito nome e cognome, dove vivi, descrizione, link, persone vicine e anno di ingresso. L’email è pubblica solo se lo scegli tu nel modulo. La scheda può comparire sul sito appena la mandi, oppure solo dopo che l’abbiamo letta: te lo dice la pagina quando la mandi.</p>
+ ['Cosa è pubblico',`<p>Della scheda sono visibili a chiunque apra il sito nome e cognome, dove vivi, descrizione, link, persone vicine e anno di ingresso. L’email è pubblica solo se lo scegli tu nel modulo. La scheda può comparire sul sito appena la mandi, oppure solo dopo che l’abbiamo letta: te lo dice la pagina quando la mandi. Quando compare, chi ha il sito aperto in quel momento la vede tra gli ultimi arrivi.</p>
   <p>Dalla descrizione il sito ricava in automatico alcune parole chiave, che servono alla ricerca e possono comparire nella scheda. Con quelle, mentre scrivi, il modulo ti propone alcune persone già in archivio che hanno parole in comune con te. Puoi togliere chi non c’entra. Con quelle che tieni sarai collegato in pubblico, nella mappa e nelle vostre schede. Quelle che togli non vengono salvate. Allo stesso modo chi si aggiunge dopo di te può tenerti tra le sue persone vicine: se un legame non ti va, scrivici e lo togliamo.</p>
   <p>È un confronto di parole, fatto in automatico. Nessuna decisione che ti riguarda viene presa così, e non usiamo i dati per valutarti o per farti pubblicità.</p>
   ${DOMANDE?'<p>Quando qualcuno fa una domanda all’archivio, Claude legge le schede pubbliche, senza le email, e risponde in poche righe indicando le persone che c’entrano. La risposta è scritta in automatico e può sbagliare: se dice di te una cosa non vera, scrivici.</p>':''}
@@ -1467,7 +1653,7 @@ const phf=$('#phf');
 function tell(m){ if(PHONE&&phf.contentWindow) phf.contentWindow.postMessage(m,'*'); }
 function fitPhone(){ const s=Math.min(1,(innerHeight-82)/868,(innerWidth-20)/414), w=$('.ph-wrap'); w.style.transform=`scale(${s})`; w.style.margin=`${-868*(1-s)/2}px ${-414*(1-s)/2}px`; }
 function setPhone(on){ if(EMBED||!PROTO) return; PHONE=on; B.classList.toggle('phone',on); $('#btPhone').classList.toggle('on',on);
-  if(on){ closeDetail(); phf.src=location.pathname+`?embed=1&pal=${THEME.k}&view=${VIEW}&pay=${PAYI}&chair=${CHAIR}${B.classList.contains('show-tags')?'&tags=1':''}`; fitPhone(); }
+  if(on){ closeDetail(true); phf.src=location.pathname+`?embed=1&pal=${THEME.k}&view=${VIEW}&pay=${PAYI}&chair=${CHAIR}${B.classList.contains('show-tags')?'&tags=1':''}`; fitPhone(); }
   else { phf.src='about:blank'; if(VIEW==='home') enterHome(); requestAnimationFrame(gResize); } }
 addEventListener('message',e=>{ if(!PROTO||e.origin!==location.origin) return;   /* i comandi dell'anteprima telefono: solo nel prototipo, solo da questa pagina */
   const m=e.data||{}; if(m.t==='pal'){ if(PALS.some(p=>p.k===m.v)&&m.v!==THEME.k) setPal(m.v); } else if(m.t==='tags') B.classList.toggle('show-tags',!!m.v); else if(m.t==='ask') askDemo(+m.v||0); else if(m.t==='chair'){ setChair(m.v); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } else if(m.t==='pay'){ setPay(+m.v||0); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } });
@@ -1485,6 +1671,7 @@ if(QS.has('pay')) setPay(+QS.get('pay')||0);
 setChair(QS.get('chair'));
 go(['home','list','split','info','privacy'].includes(QS.get('view'))?QS.get('view'):QS.get('view')==='graph'?'split':'home');   /* graph era la mappa da sola: i vecchi link portano alla mappa con la lista */ requestAnimationFrame(frame);
 if(LIVE) LOADP=loadPeople();
+if(LIVE){ setInterval(poll,20000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); }); }
 if(LOCALPUB){ const b=document.createElement('div'); b.textContent='Database vero'; b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:70;padding:4px 9px;background:#C22;color:#fff;font:600 11px/1.3 system-ui;pointer-events:none'; B.append(b); }   /* solo sul Mac con ?pub: quello che si manda da qui resta */
 { const c=QS.get('conferma'), hp=new URLSearchParams(location.hash.slice(1));   /* si torna dal link nella mail */
   if(c&&(LIVE||(PROTO&&c==='sim'))) confAsk(c); else if(LIVE&&hp.get('access_token')) confAsk(null,hp.get('access_token')); else if(LIVE&&hp.get('error_description')) confBad(); }
