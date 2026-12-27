@@ -1,5 +1,6 @@
 -- Sentài · archivio delle persone
--- Da eseguire una volta nel progetto Supabase (SQL Editor). Si può rilanciare: non cancella niente.
+-- Da eseguire una volta nel progetto Supabase (SQL Editor). Si può rilanciare finché non è stato lanciato iscrizione-diretta.sql:
+-- dopo no, perché rimetterebbe la funzione e i permessi di prima e il sito smetterebbe di funzionare. Il blocco qui sotto lo impedisce.
 --
 -- Come funziona
 --   1. Chi si aggiunge scrive il modulo e lascia la propria email. La pagina chiede a Supabase Auth di mandargli un link.
@@ -14,6 +15,14 @@
 --   · la persona stessa (dopo la conferma): anche la propria riga non ancora approvata
 --   · l'email vera sta in auth.users e non si legge da fuori. In `persone` finisce in email_pubblica
 --     solo se la persona ha scelto di mostrarla (email_visibile)
+
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'persone' and column_name = 'utente') then
+    raise exception 'iscrizione-diretta.sql è già stato lanciato: questo file non va rilanciato';
+  end if;
+end;
+$$;
 
 create table if not exists public.persone (
   id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
@@ -137,6 +146,7 @@ create policy "ognuno aggiunge la propria scheda"
 -- ── le schede da leggere ─────────────────────────────────────────────────────
 -- Nessuno ti avvisa di una nuova iscrizione: le schede in attesa si guardano da qui (SQL Editor).
 --
+-- Dopo iscrizione-diretta.sql «Da leggere» e «Non pubblicarla» cambiano: vedi la nota più sotto. Questi non trovano chi si è aggiunto senza conferma.
 -- Da leggere (in attesa di approvazione, con l'email per poter scrivere alla persona):
 --   select p.n, p.nome, p.citta, p.stato, p.descrizione, p.link, p.email_visibile, u.email, p.creata
 --     from public.persone p join auth.users u on u.id = p.id where not p.approvata order by p.creata;
@@ -173,6 +183,27 @@ create policy "ognuno aggiunge la propria scheda"
 -- Gli indirizzi vanno in copia nascosta (Ccn), mai in chiaro, e ogni invito dice come non riceverne più.
 --
 -- Una scheda che decidi di non pubblicare va cancellata entro trenta giorni, come sopra (lo dice l'informativa).
+--
+-- Dopo iscrizione-diretta.sql (iscrizione senza conferma per mail) l'email sta nella colonna email di persone, non verificata,
+-- e chi si è aggiunto così non ha un utente. I comandi diventano questi. Regole su chi può chiedere cosa: PRIVACY.md.
+--   Vedere tutto:            select * from public.persone where email = 'persona@esempio.it';   (oppure where n = NUMERO)
+--   Togliere tutto:          le due righe in fondo a iscrizione-diretta.sql
+--   Basta inviti:            update public.persone set inviti = false where n = NUMERO;
+--   Togliere solo l'email, due righe in quest'ordine (con la prima da sola a chi l'aveva confermata tornerebbe):
+--                            update public.persone set utente = null, email = null, email_visibile = false, inviti = false where n = NUMERO;
+--                            delete from auth.users where id = (select id from public.persone where n = NUMERO);
+--   Da leggere:              select n, nome, citta, descrizione, link, email, email_visibile, inviti, creata from public.persone where not approvata order by n;
+--   Non pubblicarla:         le due righe in fondo a iscrizione-diretta.sql
+--   A chi mandare gli inviti: select email, nome from public.persone where inviti and email is not null order by n;
+--
+-- Le persone vicine (colonne vicini e visti) sono pubbliche: nella mappa e nelle due schede. L'informativa promette che un
+-- legame si toglie se una delle due persone lo chiede. Il legame sta nella riga di chi dei due è arrivato dopo (NUMERO_DOPO):
+--   Togliere un legame:      update public.persone set vicini = array_remove(coalesce(vicini, '{}'), NUMERO_PRIMA),
+--                            visti = greatest(coalesce(visti, 0), NUMERO_PRIMA) where n = NUMERO_DOPO;
+-- Vale anche per i legami messi dal sito da solo. NUMERO_DOPO è il più alto dei due.
+-- Se il legame l'aveva messo il sito da solo, possono sparire anche altri «Vicino a» con numeri più bassi: il sito smette di proporli per quella scheda.
+--   Dopo aver tolto una scheda, il suo numero non deve restare nelle righe degli altri:
+--                            update public.persone set vicini = array_remove(vicini, NUMERO) where NUMERO = any(vicini);
 
 -- pulizia: le richieste mai confermate spariscono dopo trenta giorni (lo dice anche l'informativa).
 -- Serve l'estensione pg_cron: Database → Extensions → pg_cron. Se non è attiva, queste righe danno errore e si possono saltare.

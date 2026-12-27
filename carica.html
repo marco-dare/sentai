@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#35231F">
 <!-- Le stesse regole di index.html: il sito sta su GitHub Pages, che non manda intestazioni di sicurezza, quindi stanno qui dentro.
      La pagina carica solo file suoi e parla solo con il database (lo stesso indirizzo scritto in SB, più sotto: se cambia lì, cambia qui). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cvhdhqjcsxaplzylhdww.supabase.co; base-uri 'self'; form-action 'self'">
@@ -23,14 +24,14 @@
 
 :root{
   --bg:#F3EADB; --ink:#2B1A17; --accent:#18327C; --red:#6C0E03;
-  --mute:color-mix(in srgb,var(--ink) 58%,var(--bg));
-  --rule:color-mix(in srgb,var(--ink) 30%,var(--bg));
+  --mute:#675852; --rule:#B7ACA0;
   --sans:"Systemia",ui-sans-serif,system-ui,sans-serif;
   --hh:66px; --pad:28px; --bb:26px; --logo:var(--ink);
+  --t1:14px; --t2:16px; --t3:28px;   /* le tre grandezze dei testi, le stesse di index.html */
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.35;-webkit-font-smoothing:antialiased;transition:background-color .5s,color .5s}
+body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:var(--t1);line-height:1.35;-webkit-font-smoothing:antialiased;transition:background-color .5s,color .5s}
 a{color:inherit;text-decoration:none;cursor:pointer}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:0}
 [hidden]{display:none!important}
@@ -52,29 +53,31 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border
 
 /* ── pagina · colonna stretta al centro, come Privacy ── */
 .up{max-width:620px;margin:0 auto;padding:calc(var(--hh) + 44px) var(--pad) 150px;animation:fade .5s}
-.inf-t{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:400;text-align:center;margin-bottom:clamp(44px,10vh,104px)}
-.up-lead{font-size:clamp(18px,2vw,24px);line-height:1.3;font-weight:400;text-wrap:pretty;margin-bottom:clamp(36px,7vh,64px)}
-.up-till{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:-18px 0 clamp(36px,7vh,64px)}
+.inf-t{font-size:var(--t1);letter-spacing:.14em;text-transform:uppercase;font-weight:400;text-align:center;margin-bottom:clamp(44px,10vh,104px)}
+.up-lead{font-size:var(--t2);line-height:1.3;font-weight:400;text-wrap:pretty;margin-bottom:clamp(36px,7vh,64px)}
+.up-till{color:var(--mute);margin:-18px 0 clamp(36px,7vh,64px)}
 
 /* ── modulo · le stesse forme di «Aggiungiti» ── */
 .ad input,.ad textarea{display:block;width:100%;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);padding:5px 0;outline:0;border-radius:0;resize:none}
 .ad input:focus,.ad textarea:focus{border-color:currentColor}
-.ad ::placeholder{color:inherit;opacity:.4}
-.ad .d-name{font-size:30px;line-height:1.15;font-weight:500;letter-spacing:-.01em}
-.up-names{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
-.d-h{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:34px 0 8px}
+.ad ::placeholder{color:var(--mute);opacity:.9}
+.up-names{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.f{display:block;min-width:0}
+.f-l{display:block;color:var(--mute)}
+.f input{height:40px;padding:0;font-size:var(--t2);line-height:1.38}
+.d-h{color:var(--mute);margin:34px 0 8px}
 .up-hl{display:flex;justify-content:space-between;align-items:baseline;gap:18px}
-.up-hl span{letter-spacing:.08em;white-space:nowrap;transition:color .2s}
+.up-hl span{white-space:nowrap;transition:color .2s}
 .up-hl span.near{color:var(--ink)}
 .up-hl span.full{color:var(--red)}
-.ad .d-desc{font-size:17px;line-height:1.38;margin:0;max-width:none;overflow:hidden}
-.ad-note{margin-top:7px;font-size:12px;opacity:.6;max-width:34em}
+.ad .d-desc{font-size:var(--t2);line-height:1.38;margin:0;max-width:none;overflow:hidden}
+.ad-note{margin-top:7px;color:var(--mute);max-width:34em}
 .ad-note a{text-decoration:underline;text-underline-offset:3px}
 .ad-note a:hover{color:var(--accent)}
 
 /* l'immagine: una riga sottolineata con il più in fondo. Scelta l'immagine, si vede sopra e la riga dice quale file è */
 .ad input.up-in{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
-.up-pick{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;min-height:36px;padding:5px 0;border-bottom:1px solid var(--rule);font-size:17px;line-height:1.38;text-align:left;transition:color .2s,border-color .2s}
+.up-pick{display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;min-height:36px;padding:5px 0;border-bottom:1px solid var(--rule);font-size:var(--t2);line-height:1.38;text-align:left;transition:color .2s,border-color .2s}
 .up-pick i{font-style:normal;opacity:.4}
 .up-pick .ic{flex:none}
 .up-pick:hover{color:var(--accent)}
@@ -95,39 +98,41 @@ body.drag::after{content:"";position:fixed;inset:10px;border:1px solid var(--acc
 .up-fa{display:flex;gap:16px;white-space:nowrap}
 .up-fa button{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule);transition:color .2s}
 .up-fa button:hover,.up-fa button:focus-visible{color:var(--accent);outline:0}
-.up-err{margin-top:8px;font-size:13px;line-height:1.35;color:var(--red);max-width:34em}
+.up-err{margin-top:8px;color:var(--red);max-width:34em}
 .dots i{font-style:normal;opacity:1;animation:dot 1.2s infinite both}
 .dots i:nth-child(2){animation-delay:.2s}
 .dots i:nth-child(3){animation-delay:.4s}
 @keyframes dot{0%,80%,100%{opacity:.15}40%{opacity:1}}
 
-/* la spunta del consenso e il pulsante, che è una parola sottolineata */
-.ad-ok{display:flex;gap:10px;align-items:flex-start;margin-top:34px;font-size:13px;line-height:1.35;cursor:pointer}
-.ad .ad-ok input{flex:none;display:block;width:15px;height:15px;margin-top:1px;padding:0;border:1px solid currentColor;-webkit-appearance:none;appearance:none;cursor:pointer}
-.ad .ad-ok input:checked{background:currentColor;box-shadow:inset 0 0 0 3px var(--bg)}
+/* la spunta del consenso e il pulsante, uguali a quelli di «Aggiungiti» */
+.ad-ok{display:flex;gap:12px;align-items:flex-start;margin-top:34px;padding:4px 0;cursor:pointer}
+.ad .ad-ok input{flex:none;display:block;width:20px;height:20px;margin-top:-1px;padding:0;border:1px solid currentColor;-webkit-appearance:none;appearance:none;cursor:pointer}
+.ad .ad-ok input:checked{background:currentColor;box-shadow:inset 0 0 0 4px var(--bg)}
 .ad .ad-ok input:focus-visible{outline:1px solid currentColor;outline-offset:2px}
 .ad-ok a{text-decoration:underline;text-underline-offset:3px}
 .ad-ok a:hover{color:var(--accent)}
 .ad-ok + .ad-ok{margin-top:10px}
-.ad-go{display:inline-block;margin-top:22px;font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;transition:color .2s}
-.ad-go:hover,.ad-go:focus-visible{color:var(--accent);outline:0}
+.ad-go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;margin-top:26px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:var(--t2);font-weight:500;line-height:1.2;transition:background-color .2s,border-color .2s}
+form.ad .ad-go{width:100%}
+.ad-go:hover{background:var(--accent);border-color:var(--accent)}
+.ad-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ad-go[disabled]{pointer-events:none}
 .up-proto{margin-top:26px}
 
 /* dopo l'invio, e quando i caricamenti sono chiusi: un messaggio al posto del modulo */
-.ad-msg .d-name{font-size:30px;line-height:1.05;font-weight:500;letter-spacing:-.01em;outline:0}
-.ad-msg .d-desc{font-size:17px;line-height:1.38;margin:14px 0 0;max-width:24em;outline:0}
+.ad-msg .d-name{font-size:var(--t3);line-height:1.1;font-weight:500;letter-spacing:-.01em;outline:0}
+.ad-msg .d-desc{font-size:var(--t2);line-height:1.38;margin:14px 0 0;max-width:24em;outline:0}
 .ad-msg .up-shot{margin:26px 0 0}
 .ad-msg .up-shot canvas{max-height:220px;max-width:min(100%,300px)}
 .ad-msg .ad-go{margin-top:30px}
 .ad-msg .ad-note{margin-top:14px}
 
-#toast{position:fixed;left:50%;bottom:calc(var(--bb) + 8px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:58;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;bottom:calc(var(--bb) + 8px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:58;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1}
 
 /* ── TELEFONO ── */
 @media (max-width:640px){
-  :root{--pad:16px;--hh:62px}
+  :root{--pad:16px;--hh:62px;--t3:24px}
   .brand .logo{--lh:36}
   /* menu: come nel sito, le voci stanno dietro il pulsante a due righe e si aprono a tutto schermo */
   .brand{position:relative;z-index:2}
@@ -141,17 +146,13 @@ body.drag::after{content:"";position:fixed;inset:10px;border:1px solid var(--acc
   #nav nav{position:fixed;inset:0;z-index:1;flex-direction:column;align-items:flex-start;gap:0;padding:calc(var(--hh) + 8vh) var(--pad) 0;background:var(--bg);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
   body.menu-open #nav nav{opacity:1;visibility:visible;transition:opacity .25s}
   body.menu-open{overflow:hidden}
-  #nav nav a{padding:5px 0;font-size:34px;line-height:1.2;letter-spacing:-.01em}
+  #nav nav a{padding:10px 0;font-size:var(--t3);line-height:1.2;letter-spacing:-.01em}
 
   .up{padding-top:calc(var(--hh) + 22px);padding-bottom:110px}
   .inf-t{margin-bottom:44px}
-  /* nome e cognome uno sotto l'altro. I campi stanno tutti sopra i 16px, sotto quella misura iOS ingrandisce la pagina appena ci entri */
-  .up-names{grid-template-columns:1fr;gap:10px 0}
+  /* i campi stanno a 16px: sotto quella misura iOS ingrandisce la pagina appena ci entri */
   .up-pick{min-height:44px}
   .up-file{padding:9px 0 11px}
-  .ad-ok{font-size:14px}
-  .ad .ad-ok input{width:18px;height:18px;margin-top:0}
-  .ad-go{padding:6px 0}
 }
 </style>
 <script>
@@ -164,12 +165,13 @@ if(self!==top){ let mine=false; try{ mine=top.location.origin===location.origin;
 if(window.PROTO_ON){ document.title='Sentài · Carica · prototipo'; document.write('<style>@font-face{font-family:"Systemia";src:url("fonts/SystemiaVFTest-Sans.ttf") format("truetype");font-weight:100 900;font-stretch:100% 125%;font-display:block}</style>'); }
 /* i due colori del sito, chiaro e scuro. Qui in alto, così la pagina nasce già del colore giusto se arriva con ?pal=s26 */
 window.PALS=[
- {k:'s26l',bg:'#F3EADB',ink:'#2B1A17',accent:'#18327C',red:'#6C0E03'},
- {k:'s26', bg:'#35231F',ink:'#DCDCDC',accent:'#7F97F0',red:'#D9452F',mute:'#B2B2B2'}
+ {k:'s26l',bg:'#F3EADB',ink:'#2B1A17',accent:'#18327C',red:'#6C0E03',mute:'#675852',rule:'#B7ACA0'},
+ {k:'s26', bg:'#35231F',ink:'#DCDCDC',accent:'#7F97F0',red:'#F0705A',mute:'#B2B2B2',rule:'#675B58'}
 ];
 window.palVars=function(p){ const s=document.documentElement.style;
-  s.setProperty('--bg',p.bg); s.setProperty('--ink',p.ink); s.setProperty('--accent',p.accent); s.setProperty('--red',p.red); p.mute?s.setProperty('--mute',p.mute):s.removeProperty('--mute'); };
-(function(){ const m=/[?&]pal=([a-z0-9]+)/.exec(location.search), p=m&&PALS.find(x=>x.k===m[1]); window.PAL0=p||PALS[0]; palVars(PAL0); })();
+  s.setProperty('--bg',p.bg); s.setProperty('--ink',p.ink); s.setProperty('--accent',p.accent); s.setProperty('--red',p.red); s.setProperty('--mute',p.mute); s.setProperty('--rule',p.rule);
+  s.setProperty('color-scheme',p.k==='s26'?'dark':'light'); const tc=document.querySelector('meta[name=theme-color]'); if(tc) tc.content=p.bg; };
+(function(){ const m=/[?&]pal=([a-z0-9]+)/.exec(location.search), p=m&&PALS.find(x=>x.k===m[1]); window.PAL0=p||PALS[1]; palVars(PAL0);   /* si parte dallo scuro, come il sito */ })();
 </script>
 </head>
 <body>
@@ -196,8 +198,8 @@ window.palVars=function(p){ const s=document.documentElement.style;
 
   <form class="ad" id="f" novalidate hidden>
     <div class="up-names">
-      <input class="d-name" name="nome" maxlength="40" placeholder="Nome" aria-label="Nome" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="next">
-      <input class="d-name" name="cognome" maxlength="40" placeholder="Cognome" aria-label="Cognome" autocomplete="family-name" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+      <label class="f"><span class="f-l">Nome</span><input name="nome" maxlength="40" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label>
+      <label class="f"><span class="f-l">Cognome</span><input name="cognome" maxlength="40" autocomplete="family-name" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
     </div>
 
     <div class="d-h" id="imgL">Immagine</div>
@@ -219,7 +221,7 @@ window.palVars=function(p){ const s=document.documentElement.style;
     <label class="ad-ok"><input type="checkbox" name="ok"><span>Ho almeno 18 anni e ho letto l’<a data-home="privacy" href="./?view=privacy" target="_blank" rel="noopener">informativa sulla privacy</a></span></label>
     <label class="ad-ok"><input type="checkbox" name="mostra"><span>Acconsento a che Sentài mostri questa immagine durante l’incontro, con il mio nome e la descrizione</span></label>
     <label class="ad-ok"><input type="checkbox" name="mia"><span>L’immagine è mia o ho il permesso di usarla, e chi vi è riconoscibile è d’accordo</span></label>
-    <button type="submit" class="ad-go" id="go">Invia »</button>
+    <button type="submit" class="ad-go" id="go">Invia</button>
     <p class="ad-note up-proto" id="protoN" hidden>Prototipo · niente viene caricato davvero, l’immagine resta su questo computer.</p>
   </form>
 
@@ -228,7 +230,7 @@ window.palVars=function(p){ const s=document.documentElement.style;
     <h2 class="d-name" id="doneH" tabindex="-1">Ricevuto</h2>
     <p class="d-desc" id="doneT"></p>
     <div class="up-shot" id="doneShot"></div>
-    <a class="ad-go" data-home href="./">Torna a Sentài »</a>
+    <a class="ad-go" data-home href="./">Torna a Sentài</a>
     <p class="ad-note"><a id="again" role="button" tabindex="0">Manda un’altra immagine</a></p>
     <p class="ad-note" id="doneP" hidden></p>
   </section>
@@ -236,7 +238,7 @@ window.palVars=function(p){ const s=document.documentElement.style;
   <!-- quando non si può caricare: non ancora aperto, oppure chiuso -->
   <section class="ad ad-msg" id="shut" hidden>
     <p class="d-desc" id="shutT" tabindex="-1"></p>
-    <a class="ad-go" data-home href="./">Torna a Sentài »</a>
+    <a class="ad-go" data-home href="./">Torna a Sentài</a>
   </section>
 
   <noscript><p class="up-lead">Per caricare un’immagine serve JavaScript attivo nel browser.</p></noscript>
@@ -256,7 +258,7 @@ const SB={url:'https://cvhdhqjcsxaplzylhdww.supabase.co',key:'sb_publishable_0Ug
 /* a chi scrivere per far togliere un'immagine: lo stesso indirizzo dell'informativa (CHI.mail in index.html) */
 const CHI={mail:'info@marcodare.com'};
 /* la versione dell'informativa che la persona ha letto: la stessa PRIV_V di index.html. Resta nel database accanto al consenso */
-const PRIV_V='2026-12-25';
+const PRIV_V='2026-12-27';
 /* i testi in alto. La frase nomina l'incontro, perché è di quello che parla il consenso più sotto */
 const TESTI={
   titolo:'Carica',
@@ -286,7 +288,7 @@ let THEME=window.PAL0, IMG=null, TAKE=0, BUSY=false, SENDING=false, MODE='form';
 
 /* ══════════════ TEMA ══════════════ */
 /* i collegamenti verso il sito portano con sé il tema scelto, come fa il sito con l'informativa */
-function links(){ $$('[data-home]').forEach(a=>{ const p=new URLSearchParams(); if(a.dataset.home) p.set('view',a.dataset.home); if(THEME.k!=='s26l') p.set('pal',THEME.k);
+function links(){ $$('[data-home]').forEach(a=>{ const p=new URLSearchParams(); if(a.dataset.home) p.set('view',a.dataset.home); p.set('pal',THEME.k);
     let s=p.toString(); if(QS.has('pub')) s+=(s?'&':'')+'pub'; a.href='./'+(s?'?'+s:''); }); }
 function setPal(k){ const p=PALS.find(x=>x.k===k)||PALS[0]; palVars(p); THEME=p; const dk=p.k==='s26', sun=$('#sun');
   sun.setAttribute('aria-pressed',dk?'true':'false'); sun.setAttribute('aria-label',dk?'Passa al tema chiaro':'Passa al tema scuro'); links(); }

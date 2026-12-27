@@ -1,15 +1,16 @@
 <!--
-  Sentài · la mail di conferma.
+  Sentài · la mail di conferma. Serve solo se in index.html POSTA è true: con l'iscrizione diretta non parte nessuna mail.
   Va incollata in Supabase → Authentication → Emails, in DUE modelli: «Confirm sign up» e «Magic link»
-  (il primo parte per un'email nuova, il secondo per una già confermata). Oggetto: Conferma la tua scheda su Sentài
+  (il primo parte per un'email nuova, il secondo per una già confermata). Oggetto: Conferma il tuo nome su Sentài
+  Con il piano gratuito il testo si può cambiare solo dopo aver collegato un servizio di posta (SMTP).
 
   Il link porta sul sito, non direttamente a Supabase: la conferma avviene lì, con un clic della persona.
   Così i servizi di posta che aprono i link per controllarli non consumano il codice.
   {{ .RedirectTo }} è l'indirizzo del sito da cui è partita la richiesta: deve stare tra i Redirect URLs del progetto.
 -->
 <p>Ciao,</p>
-<p>qualcuno, speriamo tu, ha chiesto di entrare nell'archivio di Sentài con questo indirizzo.</p>
-<p><a href="{{ .RedirectTo }}?conferma={{ .TokenHash }}">Conferma e manda la tua scheda</a></p>
-<p>Il link vale un'ora e funziona una volta sola. Se non sei stato tu, lascia perdere questa mail: senza conferma non succede niente, e la richiesta si cancella da sola dopo trenta giorni.</p>
+<p>stai aggiungendo il tuo nome a Sentài. Conferma, poi controlla le tue informazioni.</p>
+<p><a href="{{ .RedirectTo }}?conferma={{ .TokenHash }}">Conferma e controlla</a></p>
+<p>Il link vale un'ora. Se non sei stato tu, ignora questa mail.</p>
 <p>Sentài</p>
-<p style="font-size:12px;color:#777">Ricevi questa mail perché il tuo indirizzo è stato scritto nel modulo di Sentài. Dei dati risponde Marco Da Re, info@marcodare.com. <a href="{{ .RedirectTo }}?view=privacy">Informativa sulla privacy</a></p>
+<p style="font-size:12px;color:#777">Dei dati risponde Marco Da Re, info@marcodare.com. <a href="{{ .RedirectTo }}?view=privacy">Informativa sulla privacy</a></p>
