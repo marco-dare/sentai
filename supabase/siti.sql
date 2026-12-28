@@ -262,3 +262,9 @@ grant execute on function public.legami_pubblici() to anon, authenticated, servi
 --   update public.siti set tag = '{moda,tessuti}' where n = NUMERO;
 -- Togliere un legame per sempre (A è il numero più basso, B il più alto). Se l'aveva scelto una delle due persone, vedi anche iscrizione-diretta.sql:
 --   update public.legami set forza = 0, perche = 'tolto' where a = A and b = B;
+-- Vedere come ragiona su certe persone senza cambiare niente. Costa pochi centesimi a prova, al massimo quattro persone alla volta.
+--   da_capo: come se non avessero ancora connessioni. solo_scheda: senza gli appunti dal sito e dal web, come mentre si aggiungono.
+--   select net.http_post(url := 'https://cvhdhqjcsxaplzylhdww.supabase.co/functions/v1/siti',
+--     headers := jsonb_build_object('Content-Type', 'application/json', 'x-codice', (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'sentai_siti')),
+--     body := '{"prova": {"n": [NUMERO], "da_capo": true}}'::jsonb, timeout_milliseconds := 120000);
+--   Dopo un minuto o due:  select r.content from net._http_response r order by r.id desc limit 1;

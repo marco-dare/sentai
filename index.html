@@ -623,14 +623,9 @@ for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const s=shared(P[i],P
    scheda che c'era in quel momento. Fin lì vale la sua scelta, per chi è arrivato dopo vale la regola di tutti.
    Quando ci sono i legami del sistema (LEG) si vedono solo quelli, sempre con un motivo, anche tra le persone che aveva tenuto */
 function connect(p){ const letto=()=>LEG.fatte.size>0, auto=o=>o!==p&&(!p.vic||o.num>p.visti)&&!letto(o);
-  /* chi il modulo proponeva e la persona ha tolto non torna. Dalla scheda SUGN in poi si sa chi era stato proposto (proposti): torna nascosto solo chi
-     era tra quelli e non è stato tenuto. Per le schede di prima il modulo sceglieva per tag, a parità chi aveva meno legami, e non si può rifare il conto:
-     tra le schede che c'erano proponeva solo quelle con tag in comune, e non più di quattro, o di otto. Se le ha tenute tutte non ha tolto nessuno.
-     UX, UI e interaction design sono lo stesso ambito, design di prodotto: chi ci lavora resta collegato anche se nel modulo aveva tolto l'altra persona */
-  const prodotto=q=>(LEG.tag.get(q.num)||[]).some(t=>/\b(ux|ui|interaction|interfacce|prodotto)\b/.test(t));
-  const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; if(!a.vic||b.num>a.visti||a.vic.includes(b.num)||(prodotto(a)&&prodotto(b))) return false;
-    if(a.num>SUGN) return proposti(a).has(b.num); if(!shared(a,b)) return false;
-    const s=P.filter(q=>q!==a&&q.num<=a.visti).map(q=>shared(a,q)).filter(Boolean), due=s.filter(x=>x>1).length; return a.vic.length<(due>4?Math.min(8,due):Math.min(4,s.length)); };
+  /* le connessioni le decide il ragionamento sulle schede (supabase/functions/_shared/affinita.ts), qui non ci sono eccezioni. Resta fuori solo chi una persona
+     ha tolto di proposito nel modulo: era tra i nomi proposti (proposti) e non è stato tenuto. Per le schede fino a SUGN non si sa chi fosse stato proposto: si vedono tutte */
+  const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; return a.num>SUGN&&!!a.vic&&b.num<=a.visti&&!a.vic.includes(b.num)&&proposti(a).has(b.num); };
   P.forEach(o=>{ const l=o!==p&&letto(o)&&LEG.m.get(pk(p.num,o.num)); if(l&&!tolto(o)){ link(p,o,l[0]+1); WHY.set(pk(p.num,o.num),l[1]); } });
   if(p.vic) P.forEach(o=>{ if(o!==p&&p.vic.includes(o.num)&&!letto(o)) link(p,o,Math.max(1,shared(p,o))); });
   P.forEach(o=>{ if(auto(o)){ const s=shared(p,o); if(s>=2) link(p,o,s); } });
@@ -1328,7 +1323,9 @@ function gResize(){ const r=$('#graph').getBoundingClientRect(); if(!r.width) re
 new ResizeObserver(gResize).observe($('#graph'));
 function gTick(){
   G.alpha+=(G.aT-G.alpha)*.0228; const a=G.alpha, N=G.n; if(a<.003) return;
-  for(const l of G.l){ let dx=l.t.x+l.t.vx-l.s.x-l.s.vx, dy=l.t.y+l.t.vy-l.s.y-l.s.vy; const d=Math.hypot(dx,dy)||1e-6, f=(d-(74-l.w*12))/d*a*(l.w>1?.5:.22); dx*=f; dy*=f; const ds=l.s.p.nb.size, dt=l.t.p.nb.size, b=ds/(ds+dt); l.t.vx-=dx*b; l.t.vy-=dy*b; l.s.vx+=dx*(1-b); l.s.vy+=dy*(1-b); }
+  /* un legame tira meno se tutte e due le persone ne hanno tanti: così anche con molte connessioni la mappa resta larga e i nomi si leggono, invece di stringersi al centro */
+  for(const l of G.l){ const ds=l.s.p.nb.size, dt=l.t.p.nb.size, b=ds/(ds+dt); let dx=l.t.x+l.t.vx-l.s.x-l.s.vx, dy=l.t.y+l.t.vy-l.s.y-l.s.vy;
+    const d=Math.hypot(dx,dy)||1e-6, f=(d-(74-l.w*12))/d*a*(l.w>1?.5:.22)*Math.min(1,3/Math.min(ds,dt)); dx*=f; dy*=f; l.t.vx-=dx*b; l.t.vy-=dy*b; l.s.vx+=dx*(1-b); l.s.vy+=dy*(1-b); }
   for(let i=0;i<N.length;i++) for(let j=i+1;j<N.length;j++){ let dx=N[j].x-N[i].x, dy=N[j].y-N[i].y, d2=dx*dx+dy*dy; if(d2<1){ dx=rnd(-1,1); dy=rnd(-1,1); d2=1; } if(d2>250000) continue; const f=260*a/d2; N[j].vx+=dx*f; N[j].vy+=dy*f; N[i].vx-=dx*f; N[i].vy-=dy*f; }
   /* la mappa prende la forma del suo spazio, larga su telefono e alta su computer: sul lato corto la spinta verso il centro è più forte.
      Così riempie il riquadro, resta più grande e ci stanno più nomi. Con poche persone no: sarebbe una fila, e lo spazio basta già */
