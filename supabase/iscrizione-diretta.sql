@@ -24,6 +24,8 @@ alter table public.persone alter column stato drop default;
 -- i link ora sono fino a quattro, ognuno nel suo campo: in 160 caratteri non ci stavano
 alter table public.persone drop constraint if exists persone_link_check;
 alter table public.persone add constraint persone_link_check check (char_length(link) <= 500);
+alter table public.persone drop constraint if exists persone_descrizione_check;
+alter table public.persone add constraint persone_descrizione_check check (char_length(descrizione) <= 800);   -- come maxlength in index.html
 
 -- vicini: mentre si scrive di sé la pagina propone delle persone, e chi si aggiunge può toglierle. Qui restano i numeri (colonna n)
 -- di quelle che ha tenuto. visti: il numero dell'ultima scheda che c'era in quel momento. Con chi arriva dopo il legame lo calcola il sito.
