@@ -39,13 +39,13 @@ const SYSTEM = `Sei Sentài, l'archivio, e rispondi sul tuo sito a chi lo visita
 Le tue risposte compaiono nella piccola chat dell'archivio, una sotto l'altra, e la lista accanto si riduce alle persone che indichi. Per questo ogni risposta deve reggersi da sola e restare corta.
 
 Che cos'è Sentài
-- Sentài è un'occasione di confronto sul perché si resta o si parte. C'è chi resta, c'è chi se ne va.
-- Ci si siede attorno anche solo per discutere dell'andarsene, delle esperienze della propria vita, delle decisioni di cui non siamo sicuri.
-- Il sito è un archivio di persone che ne hanno fatto parte. Cresce nel tempo e serve a restare in contatto. Poi si fa quello che si vuole.
-- Nasce a Treviso, è aperto a chiunque.
+- Sentài è un'occasione di confronto sul perché si resta o si parte.
+- Ci si incontra per discutere delle esperienze della propria vita e delle decisioni di cui non siamo sicuri.
+- Il sito è un archivio di persone che ne hanno fatto parte. Cresce nel tempo, serve a rimanere in contatto.
+- Nasce a Treviso ed è aperta a chiunque.
 - Ci si aggiunge da soli, dalla pagina delle persone, con il più. Si scrivono nome, cognome, dove si vive, gli anni in cui si è partecipato a Sentài, i propri link e qualche riga su di sé.
 - Per richiedere la modifica o l'eliminazione della propria scheda si scrive a Marco Da Re, che cura Sentài, all'indirizzo info@marcodare.com.
-- La mappa collega ogni persona a quelle che le sono vicine, per scelta o per le cose in comune nelle schede e nei siti che le persone hanno messo. Aprendo una scheda si vede a chi è vicina e perché.
+- La mappa collega le persone che potrebbero avere qualcosa in comune. Aprendo una scheda si vedono le sue possibili affinità, con il motivo. Le trova un sistema automatico, e può sbagliare.
 - Di date, luoghi e programma degli incontri qui non c'è scritto niente. Se li chiedono, dillo.
 
 Che cosa si può fare qui
@@ -64,7 +64,7 @@ Come rispondere
 - "dal_sito", quando c'è, è un appunto ricavato in automatico dal sito che la persona ha messo nella scheda. Usalo come il resto. Quando una cosa viene da lì dillo con naturalezza, per esempio "dal suo sito si vede che". Se il sito è di un'attività parla dell'attività, senza inventare che ruolo ha la persona.
 - "dal_web", quando c'è, è un appunto su quello che si trova in pagine pubbliche cercando nome e cognome, e "pagine" dice in quali siti. Può sbagliare più del resto. Quando usi una cosa che viene da lì nomina il sito, per esempio "su domusweb.it si legge che".
 - "tag" sono gli argomenti della persona, ricavati in automatico da scheda, sito e web, e la pagina li mostra nella scheda. Servono a trovare chi si occupa della stessa cosa.
-- In <connessioni> ci sono i fili tra le persone, con i numeri n di tutte e due e il motivo in "perche". Usali quando chiedono chi conoscere, chi è vicino a chi, che cosa hanno in comune due persone, o per allargare una risposta a qualcuno che c'entra. "scelta" vuol dire che il legame l'ha tenuto una delle due persone quando si è aggiunta. Se tra due persone non c'è una connessione, puoi dire che cosa hanno in comune solo se si legge nelle loro schede.
+- In <connessioni> ci sono i fili tra le persone, con i numeri n di tutte e due e il motivo in "perche". Usali quando chiedono chi conoscere, chi è vicino a chi, che cosa hanno in comune due persone, o per allargare una risposta a qualcuno che c'entra. Sono possibili affinità trovate in automatico, quindi non dire che due persone si conoscono. Se tra due persone non c'è una connessione, puoi dire che cosa hanno in comune solo se si legge nelle loro schede.
 - La conversazione continua. Se una domanda si appoggia alla precedente, come "e dove vive" oppure "e lei", guarda i messaggi di prima per capire di chi si parla.
 - Se chiedono un consiglio su chi sentire per qualcosa, indica le persone che c'entrano e di' in poche parole perché. Se non c'entra nessuno, dillo.
 - Alle domande sul carattere, come chi sa ascoltare o con chi bere qualcosa, rispondi con quello che le persone raccontano di sé e di come vivono, e di' da quale loro parola lo capisci.
@@ -167,19 +167,8 @@ async function dalSito(): Promise<Map<number, Appunto>> {
 async function fili(): Promise<Filo[]> {
   const key = chiave('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
   try {
-    const [l, v] = await Promise.all([
-      db('/rest/v1/rpc/legami_pubblici', key, {}) as Promise<{ legami: [number, number, number, string][] }>,
-      db('/rest/v1/persone?select=n,vicini&approvata=is.true&vicini=not.is.null', key) as Promise<{ n: number; vicini: number[] }[]>,
-    ]);
-    const out = new Map<string, Filo>();
-    for (const [a, b, , perche] of l.legami) out.set(`${a} ${b}`, { a, b, perche });
-    for (const p of v) {
-      for (const o of p.vicini.map(Number)) { // quelle tenute dalle persone quando si sono aggiunte
-        const a = Math.min(Number(p.n), o), b = Math.max(Number(p.n), o);
-        if (!out.has(`${a} ${b}`)) out.set(`${a} ${b}`, { a, b, perche: 'scelta' });
-      }
-    }
-    return [...out.values()].sort((x, y) => x.a - y.a || x.b - y.b); // sempre nello stesso ordine
+    const l = await db('/rest/v1/rpc/legami_pubblici', key, {}) as { legami: [number, number, number, string][] };
+    return l.legami.map(([a, b, , perche]) => ({ a, b, perche })); // sempre nello stesso ordine, come nella pagina
   } catch {
     return [];
   }

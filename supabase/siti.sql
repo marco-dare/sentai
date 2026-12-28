@@ -69,12 +69,12 @@ revoke all on public.siti_turno from anon, authenticated;
 -- Per gli altri valgono il nome e quello che c'è scritto sul loro sito.
 drop function if exists public.siti_lavoro();
 create function public.siti_lavoro()
-returns table (n bigint, nome text, citta text, descrizione text, link text, testo text, temi text[], tag text[], web text, tentativi integer,
+returns table (n bigint, nome text, citta text, descrizione text, link text, testo text, temi text[], tag text[], web text, vicini bigint[], tentativi integer,
                impronta text, per text, da_leggere boolean, da_cercare boolean, da_collegare boolean)
 language sql stable security definer set search_path = ''
 as $$
   with v as (
-    select p.n, p.nome, p.link, p.informativa ~ '^\d{4}-\d{2}-\d{2}$' and p.informativa collate "C" >= '2026-12-30' as cerca,
+    select p.n, p.nome, p.link, coalesce(p.vicini, '{}') as vicini, p.informativa ~ '^\d{4}-\d{2}-\d{2}$' and p.informativa collate "C" >= '2026-12-30' as cerca,
            case when c.ok then p.citta else '' end as citta,
            -- il ruolo solo se l'ha scritto o confermato la persona (iscrizione-diretta.sql)
            case when c.ok then concat_ws('. ', case when not p.ruolo_proposto then nullif(p.ruolo, '') end, nullif(p.descrizione, '')) else '' end as descrizione
@@ -96,7 +96,7 @@ as $$
   ), i as (
     select s.*, md5(concat_ws('|', s.nome, s.citta, s.descrizione, s.testo, nullif(s.web, ''))) as impronta from s
   )
-  select i.n, i.nome, i.citta, i.descrizione, i.link, i.testo, i.temi, i.tag, i.web, i.tentativi, i.impronta, i.per, i.da_leggere, i.da_cercare,
+  select i.n, i.nome, i.citta, i.descrizione, i.link, i.testo, i.temi, i.tag, i.web, i.vicini, i.tentativi, i.impronta, i.per, i.da_leggere, i.da_cercare,
          not i.da_leggere and not i.da_cercare and i.collegata is distinct from i.impronta
     from i order by i.n limit 2000
 $$;
@@ -168,7 +168,7 @@ end;
 $$;
 
 -- ── quello che legge la pagina ───────────────────────────────────────────────
--- fatte: le schede già confrontate da Claude. Tra due di queste valgono solo i legami qui sotto; con le altre la pagina usa le parole in comune.
+-- fatte: le schede già confrontate da Claude. Se ce ne sono, la pagina mostra solo i legami qui sotto. Chi si è appena aggiunto li ha dopo un paio di minuti.
 create or replace function public.legami_pubblici()
 returns jsonb language sql stable security definer set search_path = ''
 as $$

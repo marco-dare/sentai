@@ -10,11 +10,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cvhdhqjcsxaplzylhdww.supabase.co; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Sentài</title>
-<meta name="description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso, è aperto a chiunque.">
+<meta name="description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso ed è aperta a chiunque.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="it_IT">
 <meta property="og:title" content="Sentài">
-<meta property="og:description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso, è aperto a chiunque.">
+<meta property="og:description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso ed è aperta a chiunque.">
 <meta name="twitter:card" content="summary">
 <!-- icona provvisoria: una sedia a fili, disegnata qui dentro per non dipendere da un altro file -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3EADB'/%3E%3Cpath d='M10 5v22M10 17h12v10' fill='none' stroke='%2318327C' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -353,6 +353,11 @@ body.has-detail[data-view=split] #lbar{right:50vw}
 .d-near.pq{flex-direction:column;flex-wrap:nowrap;gap:11px}
 .d-near.pq span{display:block;margin-top:2px;line-height:1.38;color:var(--mute);text-wrap:pretty}
 .d-near a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule)}
+/* in fondo alla scheda, in piccolo: a chi scrivere per cambiarla o toglierla. Se la scheda è corta sta alla base del pannello, se è lunga dopo tutto il resto */
+.d-in{min-height:100%;display:flex;flex-direction:column}
+.d-own{margin-top:auto;padding-top:40px;font-size:12px;line-height:1.45;color:var(--mute);text-wrap:pretty}
+.d-own a{text-decoration:underline;text-underline-offset:3px}
+#detail:has(>.d-in){padding-bottom:max(20px,env(safe-area-inset-bottom))}
 .d-tags{display:none;flex-wrap:wrap;gap:5px;margin-top:8px}
 .d-tags.on{display:flex;gap:6px}
 .d-tags span{border:1px solid var(--rule);padding:1px 7px}
@@ -531,17 +536,17 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
   </section>
 
   <section id="graph">
-    <canvas id="gc" role="img" aria-label="Mappa delle persone e dei loro legami. Gli stessi legami sono in ogni scheda, alla voce Vicino a"></canvas>
+    <canvas id="gc" role="img" aria-label="Mappa delle persone e dei loro legami. Gli stessi legami sono in ogni scheda, alla voce Possibili affinità"></canvas>
     <div class="ghint"></div>
   </section>
 
   <!-- INFO · titolo piccolo al centro, testo grande con rientro. Le frasi sono di Marco. L'informativa si apre dal modulo -->
   <section id="info"><div class="inf">
     <h2 class="ttl">Info</h2>
-    <p class="inf-p">Sentài è un’occasione di confronto sul perché si resta o si parte. C’è chi resta, c’è chi se ne va.</p>
-    <p class="inf-p">Ci si siede attorno anche solo per discutere dell’andarsene, delle esperienze della propria vita, delle decisioni di cui non siamo sicuri.</p>
-    <p class="inf-p">Questa piattaforma è un archivio di persone che ne hanno fatto parte. Cresce nel tempo e serve a restare in contatto. Poi si fa quello che si vuole.</p>
-    <p class="inf-p">Nasce a Treviso, è aperto a chiunque.</p>
+    <p class="inf-p">Sentài è un’occasione di confronto sul perché si resta o si parte.</p>
+    <p class="inf-p">Ci si incontra per discutere delle esperienze della propria vita e delle decisioni di cui non siamo sicuri.</p>
+    <p class="inf-p">Questa piattaforma è un archivio di persone che ne hanno fatto parte. Cresce nel tempo, serve a rimanere in contatto.</p>
+    <p class="inf-p">Nasce a Treviso ed è aperta a chiunque.</p>
     <p class="inf-c">Per richiedere la modifica o l’eliminazione della propria scheda, scrivere a Marco Da Re (<a href="mailto:info@marcodare.com">info@marcodare.com</a>).</p>
   </div></section>
 
@@ -591,17 +596,18 @@ const P=RAW.map(mk); P.forEach(p=>p.num=p.i+1);   /* num è il numero della sche
 const LINKS=[];
 const shared=(a,b)=>a.tags.filter(t=>b.tags.includes(t)).length;
 /* LEG: i legami trovati leggendo le schede e i siti delle persone, con il motivo (legami_pubblici, supabase/siti.sql). fatte sono le schede già confrontate:
-   tra due di queste valgono solo quei legami, con le altre restano le parole in comune. WHY tiene i motivi da mostrare nella scheda */
+   se ce ne sono valgono solo quei legami, e chi si è appena aggiunto li ha dopo un paio di minuti. Se il database non li dà, restano le parole in comune. WHY tiene i motivi da mostrare nella scheda */
 const LEG={fatte:new Set(),m:new Map(),tag:new Map()}, WHY=new Map(), pk=(a,b)=>Math.min(a,b)+' '+Math.max(a,b);
 const link=(a,b,w)=>{ if(a.nb.has(b.i)) return; a.nb.add(b.i); b.nb.add(a.i); LINKS.push([a.i,b.i,w]); };
 for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const s=shared(P[i],P[j]); if(s>=2) link(P[i],P[j],s); }
 /* chi si è aggiunto dal modulo ha visto le persone proposte e può averne tolte: p.vic sono quelle rimaste, p.visti il numero dell'ultima
-   scheda che c'era in quel momento. Fin lì vale la sua scelta, per chi è arrivato dopo vale la regola di tutti */
-function connect(p){ const letto=o=>LEG.fatte.has(p.num)&&LEG.fatte.has(o.num), auto=o=>o!==p&&(!p.vic||o.num>p.visti)&&!letto(o);
+   scheda che c'era in quel momento. Fin lì vale la sua scelta, per chi è arrivato dopo vale la regola di tutti.
+   Quando ci sono i legami del sistema (LEG) si vedono solo quelli, sempre con un motivo, anche tra le persone che aveva tenuto */
+function connect(p){ const letto=()=>LEG.fatte.size>0, auto=o=>o!==p&&(!p.vic||o.num>p.visti)&&!letto(o);
   /* chi il modulo proponeva e la persona ha tolto non torna: tra le schede che c'erano, proponeva solo quelle con parole in comune */
   const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; return !!a.vic&&b.num<=a.visti&&!a.vic.includes(b.num)&&shared(a,b)>0; };
   P.forEach(o=>{ const l=o!==p&&letto(o)&&LEG.m.get(pk(p.num,o.num)); if(l&&!tolto(o)){ link(p,o,l[0]+1); WHY.set(pk(p.num,o.num),l[1]); } });
-  if(p.vic) P.forEach(o=>{ if(o!==p&&p.vic.includes(o.num)) link(p,o,Math.max(1,shared(p,o))); });
+  if(p.vic) P.forEach(o=>{ if(o!==p&&p.vic.includes(o.num)&&!letto(o)) link(p,o,Math.max(1,shared(p,o))); });
   P.forEach(o=>{ if(auto(o)){ const s=shared(p,o); if(s>=2) link(p,o,s); } });
   if(p.nb.size<4) P.filter(o=>auto(o)&&!p.nb.has(o.i)).map(o=>[shared(p,o),o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1].nb.size-b[1].nb.size).slice(0,4-p.nb.size).forEach(([s,o])=>link(p,o,s)); }
 /* le persone da proporre a chi scrive di sé: chi ha almeno due tag in comune, e se sono poche anche chi ne ha uno */
@@ -859,20 +865,21 @@ function webHtml(p){ if(!p.webOn) return '';
 /* le persone vicine. Quando si sa il motivo sta sotto il nome, e prima vengono i legami più forti */
 function nearHtml(p){ if(!p.nb.size) return ''; const w=j=>WHY.get(pk(p.num,P[j].num))||'', f=j=>(LEG.m.get(pk(p.num,P[j].num))||[0])[0], L=[...p.nb].sort((a,b)=>!!w(b)-!!w(a)||f(b)-f(a)), pq=L.some(w);
   const a=j=>`<a href="#" data-open="${j}" data-num="${P[j].num}">${P[j].name}</a>`;
-  return `<div class="d-h">Vicino a</div><div class="d-near${pq?' pq':''}">${L.map(j=>pq?`<div>${a(j)}${w(j)?`<span>${w(j)}</span>`:''}</div>`:a(j)).join('')}</div>`; }
+  return `<div class="d-h">Possibili affinità</div><div class="d-near${pq?' pq':''}">${L.map(j=>pq?`<div>${a(j)}${w(j)?`<span>${w(j)}</span>`:''}</div>`:a(j)).join('')}</div>`; }
 /* da dove si è aperto il pannello: chiudendolo il fuoco torna lì. Non nel campo di ricerca, che su telefono riaprirebbe la tastiera */
 let BACKF=null; const keepF=()=>{ const a=document.activeElement; if(a&&a!==B&&!D.contains(a)) BACKF=a.tagName==='INPUT'?null:a; };
 function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof SEL==='number'&&CHATBACK), y=D.scrollTop, inD=D.contains(document.activeElement); if(SEL==='chat') CHAT.top=($('#chLog',D)||D).scrollTop; if(!quiet) keepF(); setHov(null); G.hover=null; SEL=i; CHATBACK=fromChat; chatMark();   /* la scheda copre la lista: la mappa deve mostrare lei, non la riga rimasta sotto il mouse */
   B.classList.remove('adding'); ghostText();
   D.style.setProperty('--dbg',p.pair[0]); D.style.setProperty('--dink',p.pair[1]);
-  D.innerHTML=`${XBT}
+  D.innerHTML=`${XBT}<div class="d-in"><div>
    <div class="d-n">N° ${p.n} · ${p.sy}</div>
    <h2 class="d-name" tabindex="-1"><i>${p.name}</i></h2>
    <div class="d-meta">${[p.role,p.city,p.ed&&p.ed.length?'Sentài '+p.ed.join(', '):'dal '+p.year].filter(Boolean).join(' · ')}</div>
    <p class="d-desc">${p.desc}</p>${webHtml(p)}
    <div class="d-links">${p.urls?p.urls.map(u=>`<a href="${u.h}" target="_blank" rel="noopener noreferrer nofollow"><span>${u.l}</span><span>»</span></a>`).join('')+(p.mail?`<a href="mailto:${p.mail}"><span>${p.mail}</span><span>»</span></a>`:'')+(p.tel?`<a href="tel:${p.tel}"><span>${p.tel}</span><span>»</span></a>`:''):p.links.map(l=>`<a data-link><span>${l}</span><span>»</span></a>`).join('')}</div>
    ${p.tg.length?`<div class="d-h">Tag</div><div class="d-tags on">${p.tg.map(t=>`<button type="button" data-tag="${t}" aria-label="Chi ha il tag ${t}">${t}</button>`).join('')}</div>`:''}
-   ${nearHtml(p)}`;
+   ${nearHtml(p)}</div>
+   <p class="d-own">Se questa scheda è tua e vuoi modificarla o eliminarla, scrivi a ${ML}.</p></div>`;
   D.scrollTop=quiet?y:0; B.classList.add('has-detail'); stepIn(fromChat?2:1);
   $$('.sel').forEach(e=>e.classList.remove('sel')); $$(`[data-open="${i}"].row`).forEach(e=>e.classList.add('sel')); if(!quiet||inD) $('.d-name',D).focus({preventScroll:true}); }
 /* il tasto Indietro, e il gesto del telefono, chiudono la scheda o il modulo invece di uscire dal sito: aprendo si aggiunge un passo
@@ -1395,11 +1402,11 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    <h2 class="d-name">${rev?'Controlla e manda':'Aggiungiti'}</h2>
    ${rev?'<p class="ad-rev">Email confermata. Controlla la scheda, correggi quello che vuoi, metti le spunte e mandala.</p>':''}
    <div class="f2"><label class="f"><span class="f-l">Nome *</span><input name="nome" maxlength="28" autocomplete="given-name" required></label><label class="f"><span class="f-l">Cognome *</span><input name="cognome" maxlength="31" autocomplete="family-name" required></label></div>
-   <label class="f"><span class="f-l">Che cosa fai</span><input name="ruolo" maxlength="40" autocomplete="off" placeholder="Grafica editoriale, sound designer ..."></label>
-   <div class="f f-c"><label class="f-l" for="adCt">Dove vivi</label><input id="adCt" name="citta" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="adCl"><div class="cl" id="adCl" role="listbox" aria-label="Città" hidden></div></div>
-   <div class="f" id="adEd" role="group" aria-labelledby="adEdL"${ANNI?'':' hidden'}><span class="f-l" id="adEdL">Sentài a cui hai partecipato</span><div class="ed">${sentaiYears().map(y=>`<label><input type="checkbox" name="ed" value="${y}"><span>${y}</span></label>`).join('')}</div></div>
-   <label class="f"><span class="f-l">Su di te</span><textarea name="desc" rows="4" maxlength="400"></textarea></label>
-   <div class="f" id="adNear" tabindex="-1" role="group" aria-label="Persone vicine a te" hidden></div>
+   <label class="f"><span class="f-l">Che cosa fai *</span><input name="ruolo" maxlength="40" autocomplete="off" placeholder="Grafica editoriale, sound designer ..." required></label>
+   <div class="f f-c"><label class="f-l" for="adCt">Dove vivi *</label><input id="adCt" name="citta" required maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="adCl"><div class="cl" id="adCl" role="listbox" aria-label="Città" hidden></div></div>
+   <div class="f" id="adEd" role="group" aria-labelledby="adEdL"${ANNI?'':' hidden'}><span class="f-l" id="adEdL">Sentài a cui hai partecipato *</span><div class="ed">${sentaiYears().map(y=>`<label><input type="checkbox" name="ed" value="${y}"><span>${y}</span></label>`).join('')}</div></div>
+   <label class="f"><span class="f-l">Su di te *</span><textarea name="desc" rows="4" maxlength="400" required></textarea></label>
+   <div class="f" id="adNear" tabindex="-1" role="group" aria-label="Possibili affinità" hidden></div>
    <div class="d-h d-th">Tag</div><div class="d-tags" id="adTags"></div>
    ${PROTO?`<label class="ad-ok"><input type="checkbox" name="web"><span>Cerca online cose recenti su di me e aggiungile alla scheda</span></label>`:''}
    <label class="f"><span class="f-l">Instagram</span><span class="f-at"><span aria-hidden="true">@</span><input name="ig" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="120" placeholder="nomeutente"></span></label>
@@ -1437,13 +1444,13 @@ function adLinks(L){ AD.links=L.length?L:['']; $('#adLinks').innerHTML=AD.links.
 const adMore=()=>{ $('[data-altro]',D).hidden=AD.links.length>=LMAX||!AD.links[AD.links.length-1].trim(); };
 /* un avviso dentro il modulo. Con un campo va sotto quel campo e ci porta, senza va sopra il pulsante. Sparisce appena si scrive */
 function adErr(t,k){ $$('.ad-err',D).forEach(e=>e.remove()); const f=$('#addForm'); if(!t||!f) return; const p=document.createElement('p'); p.className='ad-err'; p.setAttribute('role','alert'); p.textContent=t;
-  const el=k&&(k.nodeType?k:fld(k)); if(el){ (el.closest('.ad-ok,.f-at')||el).after(p); el.focus({preventScroll:true}); } else $('.ad-go',f).before(p); (el||p).scrollIntoView({block:'center'}); }
+  const el=k&&(k.nodeType?k:fld(k)); if(el){ (el.closest('.ad-ok,.f-at,.ed')||el).after(p); el.focus({preventScroll:true}); } else $('.ad-go',f).before(p); (el||p).scrollIntoView({block:'center'}); }
 function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); ADC.forEach(k=>AD[k]=!!(fld(k)&&fld(k).checked)); AD.links=$$('[name=link]',D).map(e=>e.value); AD.ed=$$('[name=ed]:checked',D).map(e=>+e.value); adMore();
   const em=$('#adEm'); if(em) em.hidden=!AD.email.trim();   /* la scelta di mostrare l'email compare quando c'è un'email. Lo stesso per il telefono */
   const tv=$('#adTv'); if(tv) tv.hidden=!AD.tel.trim();
   const tags=tagsFrom(AD.ruolo+' '+AD.desc), all=POSTA||(CONF&&CONF.rev)?[]:suggest(tags), near=all.filter(o=>!AD.no.includes(o.num)), nb=$('#adNear'); AD.vic=near.map(o=>o.num);
   /* le persone vicine compaiono solo quando quello che si scrive ne richiama qualcuna */
-  const h=!all.length?'':`<span class="f-l">Persone vicine a te</span>${near.length?`<div class="chips">${near.map(o=>`<button type="button" data-no="${o.num}" aria-label="Togli ${o.name}"><span>${o.name}</span><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`).join('')}</div><p class="f-h">Sarete collegati nella mappa e nella scheda. Togli chi non c’entra.</p>`:''}${near.length<all.length?'<button type="button" class="ad-more" data-rimetti>Rimetti chi hai tolto</button>':''}`;
+  const h=!all.length?'':`<span class="f-l">Possibili affinità</span>${near.length?`<div class="chips">${near.map(o=>`<button type="button" data-no="${o.num}" aria-label="Togli ${o.name}"><span>${o.name}</span><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`).join('')}</div><p class="f-h">Se avete qualcosa in comune sarete collegati nella mappa e nella scheda. Togli chi non c’entra.</p>`:''}${near.length<all.length?'<button type="button" class="ad-more" data-rimetti>Rimetti chi hai tolto</button>':''}`;
   if(nb.dataset.h!==h){ nb.dataset.h=h; nb.innerHTML=h; } nb.hidden=!h;
   $('#adTags').innerHTML=tags.map(t=>`<span>${t}</span>`).join(''); ghostText(); }
 /* la riga segnaposto in fondo alla lista: «Il tuo nome», oppure quello che stai scrivendo */
@@ -1489,7 +1496,7 @@ const LIVE=!PROTO&&!!(SB.url&&SB.key);
 const CHI={nome:'Sentài',titolare:'Marco Da Re',mail:'info@marcodare.com'};
 /* la versione dell'informativa (anno-mese-giorno). Viaggia con ogni iscrizione e resta nel database accanto al consenso:
    va cambiata ogni volta che cambia il testo in PRIV. La stessa data sta in carica.html */
-const PRIV_V='2026-12-30';
+const PRIV_V='2026-12-31';
 async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
   /* tempo massimo (o.wait, di norma 15 secondi): una richiesta rimasta appesa finisce come un errore di rete, e si può riprovare */
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),o.wait||15000); let r, j=null;
@@ -1596,6 +1603,10 @@ function sendErr(x){ if(!x.status) return 'Non riusciamo a collegarci. Controlla
 async function adSend(){ if(SENDING) return; igTidy(); adPreview(); const nm=clean(AD.nome), cg=clean(AD.cognome), name=(nm+' '+cg).trim(), email=AD.email.trim(), rev=!!(CONF&&CONF.rev);
   if(!nm){ adErr('Scrivi il tuo nome','nome'); return; }
   if(!cg){ adErr('Scrivi il tuo cognome','cognome'); return; }
+  if(!clean(AD.ruolo)){ adErr('Scrivi che cosa fai','ruolo'); return; }
+  if(!clean(AD.citta)){ adErr('Scrivi dove vivi','citta'); return; }
+  if(ANNI&&!AD.ed.length){ adErr('Scegli almeno un Sentài a cui hai partecipato',$('[name=ed]',D)); return; }   /* senza la colonna nel database gli anni sono nascosti, e non si chiedono */
+  if(!clean(AD.desc)){ adErr('Scrivi qualcosa su di te','desc'); return; }
   if(AD.ig.trim()&&!igName(AD.ig)){ adErr('Questo nome utente non sembra valido. Scrivi solo il nome, senza spazi','ig'); return; }
   const bad=$$('[name=link]',D).find(e=>e.value.trim()&&!urls(e.value).length); if(bad){ adErr('Questo link non sembra valido. Per esempio tuosito.it',bad); return; }
   if(POSTA&&!rev&&!EMRX.test(email)){ adErr('Scrivi la tua email, serve per la conferma','email'); return; }
@@ -1732,7 +1743,7 @@ const PRIV=[
   <li>Se non hai scritto che cosa fai, può averlo aggiunto chi cura l’archivio, ricavandolo dalla tua scheda e dal tuo sito. Se non va bene scrivici e lo cambiamo.</li>
   <li>Se mandi un’immagine: nome, cognome, l’immagine, la descrizione e la data dell’invio. Prima dell’invio la pagina toglie dall’immagine i dati nascosti, come il luogo e l’ora dello scatto.</li>
   <li>Se ci scrivi: il tuo indirizzo e quello che scrivi.</li></ul>
-  <p>Per aggiungerti servono solo nome e cognome, il resto è facoltativo. Il telefono resta riservato, a meno che tu scelga di mostrarlo. L’email non è obbligatoria e non la verifichiamo: se la lasci, serve a riconoscerti quando ci scrivi per la tua scheda e, solo se metti la spunta, a mandarti gli inviti. Per mandare un’immagine servono nome, cognome e immagine. Senza questi dati non possiamo fare quello che chiedi.</p>`],
+  <p>Per aggiungerti servono nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài e una descrizione. Il resto è facoltativo. Il telefono resta riservato, a meno che tu scelga di mostrarlo. L’email non è obbligatoria e non la verifichiamo: se la lasci, serve a riconoscerti quando ci scrivi per la tua scheda e, solo se metti la spunta, a mandarti gli inviti. Per mandare un’immagine servono nome, cognome e immagine. Senza questi dati non possiamo fare quello che chiedi.</p>`],
  ['Cosa non scrivere',`<p>Nella descrizione non scrivere dati delicati su di te, come salute, opinioni politiche, fede o vita sessuale, a meno che tu voglia davvero renderli pubblici: in quel caso li rendi pubblici tu, per tua scelta. Non scrivere dati di altre persone senza il loro accordo.${DOMANDE?' Vale anche per le domande che fai all’archivio.':''}</p>
   <p>Manda solo immagini tue o che hai il permesso di usare. Se si riconoscono altre persone devono essere d’accordo, e per chi è minorenne devono esserlo i genitori.</p>`],
  ['Perché li usiamo',`<p>Ogni uso ha la sua base nel GDPR.</p><ul>
@@ -1744,7 +1755,7 @@ const PRIV=[
   <li>Conservare la prova dei consensi e rispondere alle richieste sui diritti. Base: un obbligo di legge, lettera c.</li></ul>
   <p>Ogni consenso si può ritirare in qualsiasi momento, senza dare spiegazioni. Il ritiro non tocca quello che è stato fatto prima.</p>`],
  ['Cosa è pubblico',`<p>Della scheda sono visibili a chiunque apra il sito nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài, descrizione, link, persone vicine e anno di ingresso. Email e telefono sono pubblici solo se lo scegli tu nel modulo. La scheda può comparire sul sito appena la mandi, oppure solo dopo che l’abbiamo letta: te lo dice la pagina quando la mandi. Quando compare, chi ha il sito aperto in quel momento la vede tra gli ultimi arrivi.</p>
-  <p>Da scheda, sito e pagine sul web il sistema ricava in automatico alcuni tag, cioè parole che dicono di che cosa ti occupi. Sono pubblici nella tua scheda e servono alla ricerca. Se uno non va, scrivici e lo cambiamo. Mentre scrivi la descrizione il sito ci trova alcune parole chiave: con quelle il modulo ti propone alcune persone già in archivio che hanno parole in comune con te. Puoi togliere chi non c’entra. Con quelle che tieni sarai collegato in pubblico, nella mappa e nelle vostre schede. Quelle che togli non vengono salvate. Allo stesso modo chi si aggiunge dopo di te può tenerti tra le sue persone vicine.</p>
+  <p>Da scheda, sito e pagine sul web il sistema ricava in automatico alcuni tag, cioè parole che dicono di che cosa ti occupi. Sono pubblici nella tua scheda e servono alla ricerca. Se uno non va, scrivici e lo cambiamo. Mentre scrivi la descrizione il sito ci trova alcune parole chiave: con quelle il modulo ti propone alcune persone già in archivio che hanno parole in comune con te. Puoi togliere chi non c’entra. Con quelle che tieni sarai collegato in pubblico, nella mappa e nelle vostre schede, solo se il sistema trova qualcosa in comune. Quelle che togli non vengono salvate. Allo stesso modo chi si aggiunge dopo di te può tenerti tra le sue persone vicine.</p>
   <p>Dopo qualche minuto un sistema automatico di intelligenza artificiale confronta la tua scheda e gli appunti sul tuo sito e sul web con quelli degli altri, e può collegarti ad altre persone. Il legame e il suo motivo, una frase breve, sono pubblici nelle vostre schede. Gli appunti non sono pubblicati, ma le risposte alle domande possono riportare quello che dicono. Se un legame, un motivo o una risposta non ti va, scrivici e lo togliamo.</p>
   <p>Sono confronti fatti in automatico, e possono sbagliare. Nessuna decisione che ti riguarda viene presa così, e non usiamo i dati per valutarti o per farti pubblicità.</p>
   ${DOMANDE?'<p>Quando qualcuno fa una domanda all’archivio, il sistema automatico legge le schede pubbliche, senza email e telefoni, gli appunti sui siti e sul web e i legami, e risponde in poche righe indicando le persone che c’entrano. La risposta è scritta in automatico e può sbagliare: se dice di te una cosa non vera, scrivici.</p>':''}
