@@ -542,7 +542,7 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
   <button id="sun" type="button" title="Chiaro / scuro" aria-label="Passa al tema chiaro" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></button>
   <button id="mb" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
   <nav id="menu">
-    <a href="?view=list" data-go="arch">Persone</a><a href="?view=info" data-go="info">Info</a>
+    <a href="#persone" data-go="arch">Persone</a><a href="#info" data-go="info">Info</a>
   </nav>
 </header>
 
@@ -723,7 +723,8 @@ function go(v){ if(v==='arch') v=LASTV; if(v===VIEW&&v!=='home') return; const w
   $$('#nav nav a').forEach(a=>a.classList.toggle('on',a.dataset.go===v||(a.dataset.go==='arch'&&ARCH.includes(v))));
   const mp=v==='split'; $('#vList').setAttribute('aria-pressed',v==='list'?'true':'false'); $('#vMap').setAttribute('aria-pressed',mp?'true':'false');
   if(v==='home') enterHome();
-  if(mp){ gOpen(); requestAnimationFrame(gResize); } }
+  if(mp){ gOpen(); requestAnimationFrame(gResize); }
+  mark(); }
 
 /* ══════════════ LISTA ══════════════ */
 function buildList(){
@@ -857,7 +858,7 @@ function openChat(q){ const told=TOLD;   /* letto prima di disegnare: aprendo, l
      <form class="ch-f" autocomplete="off"><input class="ch-i" maxlength="300" enterkeyhint="send" autocomplete="off" spellcheck="false" placeholder="Scrivi una domanda" aria-labelledby="chT" value="${ansEsc(CHAT.draft)}"><button type="submit" class="ch-go" title="Manda" aria-label="Manda la domanda"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></form>
      <p class="ch-note" aria-live="polite"></p>
      </div></div>`;
-    D.scrollTop=0; B.classList.add('has-detail'); stepIn(); chatEx(); chatNote(); chatDraw(1); askProbe();   /* prima la riga sotto il campo, poi la conversazione: così il fondo si misura giusto */
+    D.scrollTop=0; B.classList.add('has-detail'); mark(); chatEx(); chatNote(); chatDraw(1); askProbe();   /* prima la riga sotto il campo, poi la conversazione: così il fondo si misura giusto */
     setTimeout(()=>{ const f=$(NAR()?'#chT':'.ch-i',D); if(SEL==='chat'&&f&&!D.contains(document.activeElement)) f.focus({preventScroll:true}); },420); }   /* su telefono il fuoco va al titolo: nel campo aprirebbe la tastiera sopra le risposte */
   if(q) ask(q,told); }
 /* il carattere ha pochi segni: quelli che mancano diventano virgole o punti. I nomi delle persone citate diventano collegamenti alla scheda */
@@ -945,23 +946,47 @@ function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof
    ${p.tg.length?`<div class="d-h">Tag</div><div class="d-tags on">${p.tg.map(t=>`<button type="button" data-tag="${t}" aria-label="Chi ha il tag ${t}">${t}</button>`).join('')}</div>`:''}
    ${nearHtml(p)}</div>
    <p class="d-own">Se questa scheda è tua e vuoi modificarla o eliminarla, scrivi a ${ML}.</p></div>`;
-  D.scrollTop=quiet?y:0; B.classList.add('has-detail'); stepIn(fromChat?2:1);
+  D.scrollTop=quiet?y:0; B.classList.add('has-detail'); mark();
   $$('.sel').forEach(e=>e.classList.remove('sel')); $$(`[data-open="${i}"].row`).forEach(e=>e.classList.add('sel')); if(!quiet||inD) $('.d-name',D).focus({preventScroll:true}); }
-/* il tasto Indietro, e il gesto del telefono, chiudono la scheda o il modulo invece di uscire dal sito: aprendo si aggiunge un passo
-   alla cronologia. Chi chiude con la X lascia quel passo lì, e l'Indietro dopo lo salta.
-   STEP dice a che passo si è. Una scheda aperta dalla chat ne ha uno suo, messo al momento del clic: così l'Indietro torna alla chat
-   e quello dopo la chiude. Aggiungerlo al ritorno, senza un gesto, farebbe saltare a Chrome tutto il sito all'Indietro seguente.
-   La profondità si legge dal passo su cui si arriva (HK riconosce quelli di questa visita): con il tasto Avanti non si chiude niente,
-   e un salto di più passi chiude tutto */
-let STEP=0; const HK=Math.random();
-function stepIn(n){ if(EMBED) return; for(n=n||1;STEP<n;) history.pushState({scheda:++STEP,k:HK},'',location.href); }
-addEventListener('popstate',e=>{ const s=e.state, d=s&&s.k===HK?s.scheda:0, was=STEP; STEP=d; if(d>=was) return;
-  if(SEL!=null) closeDetail(was-d>1); else history.back(); });
+/* GLI INDIRIZZI. Ogni sezione ha il suo, dopo il cancelletto: #persone, #mappa, #info, #privacy, #aggiungiti, #chat, #scheda-10 (il numero
+   della scheda). Un pannello aperto con la mappa accanto è #mappa/aggiungiti. Ricaricando si resta lì, e il link si può mandare.
+   Il cancelletto perché GitHub Pages non riscrive gli indirizzi: un percorso senza un file risponde 404.
+   mark() si chiama dopo ogni cambio e scrive l'indirizzo una volta sola, a cambio finito (openAdd passa da go, ma il passo è uno).
+   Una sezione o un pannello nuovi aggiungono un passo alla cronologia: l'Indietro, e il gesto del telefono, tornano dov'eri.
+   Da una scheda all'altra, e tra lista e mappa, il passo resta lo stesso. In ogni passo «da» è l'indirizzo di prima: chi chiude con la X
+   torna su quello, se è lì che si arriva, così l'Indietro dopo non riapre quello che si è appena chiuso.
+   AT è dov'eravamo all'ultima scrittura. WANT è la scheda chiesta dall'indirizzo, finché l'elenco non è arrivato */
+const SEZ={home:'',list:'persone',split:'mappa',info:'info',privacy:'privacy'}, secNow=()=>typeof SEL==='number'?'scheda':SEL;
+let AT={v:'home',k:null}, MARK=false, WANT=null;
+function addr(){ const k=secNow(), x=k==='scheda'?'scheda-'+P[SEL].num:k==='add'?'aggiungiti':k==='chat'?'chat':''; return x?(VIEW==='split'?'mappa/':'')+x:SEZ[VIEW]; }
+/* l'indirizzo intero. Il resto della riga (?pub, ?pal) non cambia, tranne il vecchio ?view=, che ora si legge dopo il cancelletto */
+function addrUrl(h){ let q=location.search; if(/[?&]view=/.test(q)){ const u=new URLSearchParams(q); u.delete('view'); q=u.size||[...u].length?'?'+u:''; } return location.pathname+q+(h?'#'+h:''); }
+function mark(){ if(MARK||EMBED) return; MARK=true; queueMicrotask(()=>{ MARK=false; if(!PHONE) addrPut(); }); }
+function addrPut(){ const v0=AT.v, k0=AT.k, v=VIEW, k=secNow(), h=addr(), st=history.state||{}, now=location.hash.slice(1); AT={v,k};
+  const same=()=>{ if(addrUrl(h)!==location.pathname+location.search+location.hash) history.replaceState(st,'',addrUrl(h)); };
+  if(v===v0&&k===k0){ if(WANT==null) same(); return; }
+  WANT=null;
+  if(v===v0&&((k0&&!k)||(k0==='scheda'&&k==='chat'))){ if(st.da===h) history.back(); else same(); return; }   /* chiuso */
+  if((k===k0&&ARCH.includes(v)&&ARCH.includes(v0))||(k==='msg'&&k0)){ same(); return; }   /* lista o mappa; il messaggio al posto del modulo */
+  history.pushState({da:now},'',addrUrl(h)); }
+/* dall'indirizzo alla pagina: all'apertura, con Indietro e Avanti, e se si scrive a mano un altro cancelletto */
+function route(h,first){ let [a,b='']=h.split('/'); if(/^(scheda-\d+|chat|aggiungiti)$/.test(a)){ b=a; a='persone'; }
+  const v=Object.keys(SEZ).find(x=>SEZ[x]===a)||'home', m=ARCH.includes(v)&&/^scheda-(\d+)$/.exec(b); WANT=null;
+  if(first||v!==VIEW) go(v);
+  if(m){ const i=P.findIndex(p=>p.num===+m[1]); if(i>-1){ if(SEL!==i) openDetail(i); } else { closeDetail(true); if(LIVE&&!RD) WANT=+m[1]; else lost(); } }
+  else if(ARCH.includes(v)&&b==='chat'){ if(typeof SEL==='number'&&CHATBACK) closeDetail(); else if(SEL!=='chat') openChat(); }
+  else if(ARCH.includes(v)&&b==='aggiungiti') openAdd();
+  else closeDetail(true);
+  AT={v:VIEW,k:secNow()}; mark(); }
+const lost=()=>toast('Questa scheda non è in archivio');
+/* l'elenco è arrivato: si apre la scheda chiesta dall'indirizzo, se nel frattempo non si è andati altrove */
+function wanted(){ const i=P.findIndex(p=>p.num===WANT); WANT=null; if(SEL!=null||!ARCH.includes(VIEW)) return; if(i>-1) openDetail(i); else lost(); AT={v:VIEW,k:secNow()}; mark(); }
+addEventListener('popstate',()=>{ if(!EMBED&&!PHONE) route(location.hash.slice(1)); });
 /* all: si chiude tutto. Senza, una scheda aperta dalla chat torna alla chat, e solo la chiusura dopo esce.
    Chiusa la chat la lista torna intera: senza la risposta accanto non si capirebbe perché mostra solo alcune persone */
 function closeDetail(all){ if(SEL==null) return;
   if(typeof SEL==='number'&&CHATBACK&&!all){ SEL=null; $$('.sel').forEach(e=>e.classList.remove('sel')); openChat(); ($('#chLog',D)||D).scrollTop=CHAT.top; return; }
-  const f=D.contains(document.activeElement)?BACKF:null, chat=SEL==='chat'||CHATBACK; BACKF=null; SEL=null; CHATBACK=false; B.classList.remove('has-detail','adding'); chatMark(); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
+  const f=D.contains(document.activeElement)?BACKF:null, chat=SEL==='chat'||CHATBACK; BACKF=null; SEL=null; CHATBACK=false; B.classList.remove('has-detail','adding'); mark(); chatMark(); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
   if(chat){ askOff(false); applyFilter(); }
   if(f&&f.isConnected) f.focus({preventScroll:true}); else if(D.contains(document.activeElement)) document.activeElement.blur(); }
 
@@ -1498,7 +1523,7 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    <button type="submit" class="ad-go">${last?'Pubblica':'Mandami la mail di conferma'}</button>
    ${last?`<p class="ad-note">Per richiedere la modifica o l’eliminazione della scheda scrivi a ${esc(CHI.titolare)} (${ML}).</p>`:''}</form>`;
   ADK.forEach(k=>fld(k).value=AD[k]); adLinks(AD.links); $$('[name=ed]',D).forEach(e=>e.checked=AD.ed.includes(+e.value)); ADC.forEach(k=>{ if(fld(k)) fld(k).checked=AD[k]; });
-  D.scrollTop=0; B.classList.add('has-detail','adding'); stepIn(); adPreview(); if(SENDING) adLock(true);
+  D.scrollTop=0; B.classList.add('has-detail','adding'); mark(); adPreview(); if(SENDING) adLock(true);
   $$('.ghost').forEach(e=>{ e.classList.add('sel'); e.scrollIntoView({block:'center',inline:'center'}); });
   if(!NAR()) setTimeout(()=>{ if(SEL==='add'&&!D.contains(document.activeElement)) fld('nome').focus({preventScroll:true}); },420);
   if(LIVE) reloadPeople().then(()=>{ if(SEL==='add'){ $('.d-n',D).textContent=String(P.length+1).padStart(3,'0'); $('#adEd').hidden=!ANNI; adPreview(); } },()=>{}); }   /* l'elenco si aggiorna, così tra le persone proposte c'è anche chi è entrato da poco */
@@ -1631,7 +1656,7 @@ async function reloadPeople(){ const k=++RN, [rows,lg]=await Promise.all([rowsGe
   G.l.forEach(l=>{ const a=oa.get(l.s.p.num+' '+l.t.p.num); if(a!=null) l.a=a; });
   if(setN) ASK.set=new Set(setN.map(at).filter(i=>i>-1));
   if(selN!=null){ const i=at(selN); if(i<0) closeDetail(true); else if(i!==SEL) openDetail(i,true); }   /* la scheda aperta non c'è più, oppure ha cambiato posto nell'elenco */
-  showPeople(kept>0); joins(); }
+  showPeople(kept>0); if(WANT!=null) wanted(); joins(); }
 /* CHI ARRIVA. KNOWN sono i numeri delle schede già viste: all'apertura della pagina non si annuncia nessuno, poi ogni numero nuovo
    è una persona appena entrata. La sua riga e il suo punto restano blu qualche secondo
    e, se nessun pannello è aperto, compare un avviso in basso. Niente suoni. Non si mostra né il giorno né l'ora: della data, in pubblico, c'è solo l'anno */
@@ -1657,12 +1682,12 @@ async function poll(){ if(!LIVE||document.hidden||!ARCH.includes(VIEW)||LOADING|
    barra compresa, altrimenti il link della mail porta al Site URL */
 const LOCALPUB=!PROTO&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const HERE=location.origin+location.pathname.replace(/[^\/]*$/,''), BACK=location.pathname+(LOCALPUB?'?pub':'');
-const privUrl=()=>'?view=privacy&pal='+THEME.k+(LOCALPUB?'&pub':'');
+const privUrl=()=>'?pal='+THEME.k+(LOCALPUB?'&pub':'')+'#privacy';
 /* un messaggio al posto del modulo, nella stessa scheda */
 function panel(n,t,x,more){ if(SEL==='chat'||CHATBACK){ askOff(false); applyFilter(); } SEL='msg'; CHATBACK=false; chatMark(); B.classList.remove('adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText();
   D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
   D.innerHTML=`${XBT}<div class="ad ad-msg"><div class="d-n">${n}</div><h2 class="d-name" tabindex="-1">${t}</h2><p class="d-desc">${x}</p>${more||''}</div>`;
-  D.scrollTop=0; B.classList.add('has-detail'); stepIn(); $('.d-name',D).focus({preventScroll:true}); }   /* il titolo prende il fuoco: chi usa la tastiera o un lettore di schermo sa che il pannello è cambiato */
+  D.scrollTop=0; B.classList.add('has-detail'); mark(); $('.d-name',D).focus({preventScroll:true}); }   /* il titolo prende il fuoco: chi usa la tastiera o un lettore di schermo sa che il pannello è cambiato */
 let SENDING=false, CONF=null, SIM=null;
 /* mentre la scheda parte il modulo è fermo: quello che si corregge in quei secondi non arriverebbe */
 function adLock(on,t){ const f=$('#addForm'); if(!f) return; f.inert=on; $('.ad-go',f).textContent=on?'Un momento ...':t; }
@@ -1906,7 +1931,9 @@ if(PALS.some(p=>p.k===QS.get('pal'))) setPal(QS.get('pal'));
 if(QS.has('tags')) B.classList.add('show-tags');
 if(QS.has('pay')) setPay(+QS.get('pay')||0);
 setChair(QS.get('chair'));
-go(['home','list','split','info','privacy'].includes(QS.get('view'))?QS.get('view'):QS.get('view')==='graph'?'split':'home');   /* graph era la mappa da sola: i vecchi link portano alla mappa con la lista */ requestAnimationFrame(frame);
+/* si parte dalla sezione scritta nell'indirizzo. I vecchi link con ?view= valgono ancora: graph era la mappa da sola, ora è con la lista */
+route(location.hash.length>1&&!EMBED?location.hash.slice(1):QS.get('view')==='graph'?'mappa':SEZ[QS.get('view')]||'',true);
+requestAnimationFrame(frame);
 if(LIVE) LOADP=loadPeople();
 if(LIVE){ setInterval(poll,20000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); }); }
 if(LOCALPUB){ const b=document.createElement('div'); b.textContent='Database vero'; b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:70;padding:4px 9px;background:#C22;color:#fff;font:600 11px/1.3 system-ui;pointer-events:none'; B.append(b); }   /* solo sul Mac con ?pub: quello che si manda da qui resta */
