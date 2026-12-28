@@ -616,30 +616,64 @@ const LINKS=[];
 const shared=(a,b)=>a.tags.filter(t=>b.tags.includes(t)).length;
 /* LEG: i legami trovati leggendo le schede e i siti delle persone, con il motivo (legami_pubblici, supabase/siti.sql). fatte sono le schede già confrontate:
    se ce ne sono valgono solo quei legami, e chi si è appena aggiunto li ha dopo un paio di minuti. Se il database non li dà, restano le parole in comune. WHY tiene i motivi da mostrare nella scheda */
-const LEG={fatte:new Set(),m:new Map(),tag:new Map()}, WHY=new Map(), pk=(a,b)=>Math.min(a,b)+' '+Math.max(a,b);
+const SUGN=45, LEG={fatte:new Set(),m:new Map(),tag:new Map()}, WHY=new Map(), pk=(a,b)=>Math.min(a,b)+' '+Math.max(a,b);
 const link=(a,b,w)=>{ if(a.nb.has(b.i)) return; a.nb.add(b.i); b.nb.add(a.i); LINKS.push([a.i,b.i,w]); };
 for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const s=shared(P[i],P[j]); if(s>=2) link(P[i],P[j],s); }
 /* chi si è aggiunto dal modulo ha visto le persone proposte e può averne tolte: p.vic sono quelle rimaste, p.visti il numero dell'ultima
    scheda che c'era in quel momento. Fin lì vale la sua scelta, per chi è arrivato dopo vale la regola di tutti.
    Quando ci sono i legami del sistema (LEG) si vedono solo quelli, sempre con un motivo, anche tra le persone che aveva tenuto */
 function connect(p){ const letto=()=>LEG.fatte.size>0, auto=o=>o!==p&&(!p.vic||o.num>p.visti)&&!letto(o);
-  /* chi il modulo proponeva e la persona ha tolto non torna: tra le schede che c'erano, proponeva solo quelle con parole in comune, e non più di quante ne dà suggest().
-     Se le ha tenute tutte non ha tolto nessuno: chi manca non gliel'avevamo proposto.
+  /* chi il modulo proponeva e la persona ha tolto non torna. Dalla scheda SUGN in poi si sa chi era stato proposto (proposti): torna nascosto solo chi
+     era tra quelli e non è stato tenuto. Per le schede di prima il modulo sceglieva per tag, a parità chi aveva meno legami, e non si può rifare il conto:
+     tra le schede che c'erano proponeva solo quelle con tag in comune, e non più di quattro, o di otto. Se le ha tenute tutte non ha tolto nessuno.
      UX, UI e interaction design sono lo stesso ambito, design di prodotto: chi ci lavora resta collegato anche se nel modulo aveva tolto l'altra persona */
   const prodotto=q=>(LEG.tag.get(q.num)||[]).some(t=>/\b(ux|ui|interaction|interfacce|prodotto)\b/.test(t));
-  const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; if(!a.vic||b.num>a.visti||a.vic.includes(b.num)||!shared(a,b)||(prodotto(a)&&prodotto(b))) return false;
+  const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; if(!a.vic||b.num>a.visti||a.vic.includes(b.num)||(prodotto(a)&&prodotto(b))) return false;
+    if(a.num>SUGN) return proposti(a).has(b.num); if(!shared(a,b)) return false;
     const s=P.filter(q=>q!==a&&q.num<=a.visti).map(q=>shared(a,q)).filter(Boolean), due=s.filter(x=>x>1).length; return a.vic.length<(due>4?Math.min(8,due):Math.min(4,s.length)); };
   P.forEach(o=>{ const l=o!==p&&letto(o)&&LEG.m.get(pk(p.num,o.num)); if(l&&!tolto(o)){ link(p,o,l[0]+1); WHY.set(pk(p.num,o.num),l[1]); } });
   if(p.vic) P.forEach(o=>{ if(o!==p&&p.vic.includes(o.num)&&!letto(o)) link(p,o,Math.max(1,shared(p,o))); });
   P.forEach(o=>{ if(auto(o)){ const s=shared(p,o); if(s>=2) link(p,o,s); } });
   if(p.nb.size<4) P.filter(o=>auto(o)&&!p.nb.has(o.i)).map(o=>[shared(p,o),o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1].nb.size-b[1].nb.size).slice(0,4-p.nb.size).forEach(([s,o])=>link(p,o,s)); }
-/* le persone da proporre a chi scrive di sé: chi ha almeno due tag in comune, e se sono poche anche chi ne ha uno */
-const suggest=tags=>{ const L=P.map(o=>[o.tags.filter(x=>tags.includes(x)).length,o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1].nb.size-b[1].nb.size), two=L.filter(x=>x[0]>1); return (two.length>4?two.slice(0,8):L.slice(0,4)).map(x=>x[1]); };
 /* i tag nascono dalla descrizione, con parole chiave cercate a inizio parola: senza questo «parte» accendeva arte, «prendere» 3d, «andati» codice.
    Uno spazio in fondo vuol dire parola intera */
 const KW={design:['design','progett'],grafica:['grafic','logo ','loghi ','identita visiv'],tipografia:['tipograf','caratteri ','font','lettering'],'3d':['3d','render ','rendering','modellaz','modellin'],brand:['brand','marchi ','marchio','marketing','strateg'],foto:['foto'],video:['video','film','regist','montagg','documentar'],illustrazione:['illustr','disegn','fumett'],arte:['arte ','arti ','artist','mostra ','mostre ','curator','curatric','galleri','pittur','pittor','scultur','scultor'],suono:['suon','audio','registr'],musica:['music','suon','concert','band ','canzon','cantant','cantaut','cantare ','canto ','canta ','coro ','corist','violonc','violin','pianofort','pianist','chitarr','orchestr','batterist','sassofon','dj '],eventi:['evento ','eventi ','festival','serate','organizz'],scrittura:['scriv','scritt','testi ','giornal','copy'],editoria:['libr','rivist','editor','stamp','fanzine'],ricerca:['ricerc','studi','universit','dottorat'],cibo:['cibo','cucin','cuoc','ristor','pane ','panett','pizz','barist','caff'],vino:['vino','vini ','cantin','vign','enolog','birr'],territorio:['territor','provincia','paes','collin','montagn','agricol'],artigianato:['artigian','ceramic','laborator','a mano'],legno:['legno','falegn'],moda:['moda ','tessut','abiti ','stilist','sartor'],architettura:['architett','urban','edific'],spazi:['spazi','interni ','interior','arred','allestiment'],codice:['codice','svilupp','software','programm','dati '],web:['web','siti ','sito ','digital','app '],
  scuola:['insegn','scuol','maestr','educat','educaz','asilo'],cura:['infermier','medic','ospedal','psicolog','fisioterap','farmac','veterinar'],natura:['natura ','ambient','giardin','orto ','bosc','agronom'],sport:['sport','allenat','allenament','calcio','rugby','cicl','palestr'],impresa:['impres','aziend','negozi','startup','commerc','vendit'],tecnica:['ingegn','meccanic','elettric','idraulic','officin'],teatro:['teatr','danza','ballerin','attore','attric','cinema'],viaggi:['viagg'],sociale:['volontar','associazion','comunita ','cooperativ'],lingue:['traduz','traduttor','traduttric','lingue ','interprete ']};
 const tagsFrom=t=>{ t=' '+norm(t).replace(/\s+/g,' ')+' '; return Object.keys(KW).filter(k=>KW[k].some(w=>t.includes(' '+w))).slice(0,5); };
+/* LE PERSONE PROPOSTE NEL MODULO. Si scelgono per mestiere e argomenti, non più per i tag generici: a una regista si proponevano i designer.
+   KS sono le parole dei tag con l'inglese e i mestieri che mancavano. Servono solo qui: i tag delle schede non cambiano.
+   Di chi scrive si leggono ruolo e descrizione, degli altri anche i tag dati dal sistema. Contano tre cose:
+   gli argomenti in comune (sk); i mestieri vicini o complementari, come foto e video o grafica e brand (FAM), che valgono la metà;
+   le parole uguali tra quello che si scrive e i ruoli e i tag degli altri, quando non sono già un argomento (sx).
+   Una cosa che hanno in tanti pesa poco, una che hanno in pochi pesa molto, e pesa il doppio se sta nel ruolo di tutti e due:
+   prima viene chi fa un mestiere simile. A parità viene prima chi è arrivato dopo. Sotto 1 non si propone: è un mestiere solo vicino, e non nel ruolo.
+   Di norma le proposte sono quattro. Diventano fino a otto quando più di quattro persone sono vicine davvero: SBIG è quanto pesa
+   avere nel ruolo lo stesso mestiere di un quarto dell'archivio, e non cambia quando l'archivio cresce.
+   Niente dipende da quanti legami ha una persona: rifacendo il conto più tardi si ritrovano le stesse proposte (proposti) */
+const KS=Object.assign({},KW,{design:['design','progettaz','progettist'],grafica:['grafic','graphic','visual','logo ','loghi ','identita visiv','impaginaz','art direct'],
+ prodotto:['ux ','ui ','interaction','interfacc','user experience','prodotti digital','prodotto digital','product design'],oggetti:['industrial','arred','oggett','mobili ','furniture','stampa 3d'],
+ brand:['brand','marchi ','marchio'],marketing:['marketing','strateg','pubblicit','advertis'],comunicazione:['comunicaz','social ','content','contenut','podcast','ufficio stampa'],
+ foto:['foto','photo'],video:['video','film','regist','regia','montagg','documentar','cinema','sceneggiat','cortometr','motion'],arte:KW.arte.concat('installaz'),
+ musica:KW.musica.concat('batteri','dj'),eventi:['evento ','eventi ','event ','events ','festival','serate','organizz'],editoria:['libr','rivist','editor','fanzine','lettur','leggo ','book','risograf','serigraf','stampator'],
+ ricerca:['ricercat','ricerca e ','ricerca su','faccio ricerca','universit','dottorat','research','r d ','phd '],
+ moda:['moda ','fashion','tessut','fabric','textile','abiti ','abbigliament','stilist','sartor','swimwear','costumi','vintage','leather','pelle '],
+ codice:['codice','software','programm','dati ','data ','informatic','tecnolog','tech ','automaz','intelligenza artificial','sviluppat','sviluppo software','sviluppo web','frontend','backend'],
+ gestione:['project manag','gestione progett','gestione dei progett','manager','consulen'],natura:KW.natura.concat('sostenib'),sport:KW.sport.concat('corsa ','corro ','running'),impresa:[],
+ montagna:['montagn','alpin','sci ','sciare','arrampic','trekking'],teatro:['teatr','danza','ballerin','attore','attric','recit'],viaggi:['viagg','travel','gira il mondo'],sociale:KW.sociale.concat('impatto social','sostenibilita social')});
+const FAM=['grafica tipografia illustrazione brand','foto video','prodotto web codice','marketing comunicazione brand scrittura','moda artigianato legno oggetti','architettura spazi oggetti','musica suono eventi','teatro video','teatro musica','cibo vino','editoria scrittura'].map(x=>x.split(' '));
+const SBIG=2*Math.log(5), SXNO=new Set('mondo settore gruppo freelance esperienza intorno lavoro sempre molto tempo anche sono nuovi nuove libero libera professionista progetti progetto project gestione'.split(' '));
+const sk=t=>{ t=(' '+norm(t).replace(/\s+/g,' ')+' ').replace(' di natura ',' '); const k=Object.keys(KS).filter(k=>KS[k].some(w=>t.includes(' '+w))); return k.concat(FAM.map((g,i)=>g.some(x=>k.includes(x))?'+'+i:'').filter(Boolean)); };
+const SKW=[].concat(...Object.values(KS)).map(w=>w.trim()).filter(w=>!w.includes(' '));
+const sx=t=>norm(t).split(' ').filter(w=>w.length>4&&!STOP.has(w)&&!SXNO.has(w)&&!SKW.some(k=>w.startsWith(k))).map(w=>'·'+w.slice(0,6));
+/* r: quello che sta nel ruolo. a: tutto. c è il testo dove cercare gli argomenti, w quello dove contano anche le parole */
+const sf=(role,c,w)=>{ const r=new Set(sk(role).concat(sx(role))); return {r,a:new Set([...r,...sk(c),...sx(w)])}; };
+const suggest=(ruolo,desc,pool)=>{ pool=pool||P; const me=sf(ruolo,desc,desc), F=pool.map(o=>{ const t=(o.tg||[]).join(' '); return sf(o.role,o.desc+' '+t,t); }), df=new Map();
+  F.forEach(f=>f.a.forEach(k=>me.a.has(k)&&df.set(k,(df.get(k)||0)+1)));
+  const L=pool.map((o,i)=>{ let s=0; F[i].a.forEach(k=>{ if(me.a.has(k)) s+=Math.log(1+pool.length/df.get(k))*(me.r.has(k)&&F[i].r.has(k)?2:1)*(k[0]==='+'?.5:1); }); return [s,o]; })
+    .filter(x=>x[0]>=1).sort((a,b)=>b[0]-a[0]||b[1].num-a[1].num), big=L.filter(x=>x[0]>=SBIG).length;
+  return L.slice(0,big>4?Math.min(8,big):4).map(x=>x[1]); };
+/* chi il modulo ha proposto a una persona, rifacendo il conto con le schede che c'erano quando si è aggiunta */
+const proposti=a=>a.sg||(a.sg=new Set(suggest(a.role,a.desc,P.filter(q=>q!==a&&q.num<=a.visti)).map(q=>q.num)));
 P.forEach(p=>{ if(p.nb.size>=4) return;
   P.filter(o=>o!==p&&!p.nb.has(o.i)).map(o=>[shared(p,o),o]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||a[1].nb.size-b[1].nb.size)
    .slice(0,4-p.nb.size).forEach(([s,o])=>link(p,o,s)); });
@@ -1482,7 +1516,7 @@ D.addEventListener('focusin',e=>nearW(e.target)); D.addEventListener('focusout',
 function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); ADC.forEach(k=>AD[k]=!!(fld(k)&&fld(k).checked)); AD.links=$$('[name=link]',D).map(e=>e.value); AD.ed=$$('[name=ed]:checked',D).map(e=>+e.value); adMore();
   const em=$('#adEm'); if(em) em.hidden=!AD.email.trim();   /* la scelta di mostrare l'email compare quando c'è un'email. Lo stesso per il telefono */
   const tv=$('#adTv'); if(tv) tv.hidden=!AD.tel.trim();
-  const tags=tagsFrom(AD.ruolo+' '+AD.desc), all=POSTA||(CONF&&CONF.rev)?[]:suggest(tags), near=all.filter(o=>!AD.no.includes(o.num)), nb=$('#adNear'); AD.vic=near.map(o=>o.num);
+  const tags=tagsFrom(AD.ruolo+' '+AD.desc), all=POSTA||(CONF&&CONF.rev)?[]:suggest(AD.ruolo,AD.desc), near=all.filter(o=>!AD.no.includes(o.num)), nb=$('#adNear'); AD.vic=near.map(o=>o.num);
   /* le persone vicine compaiono solo quando quello che si scrive ne richiama qualcuna */
   const h=!all.length?'':`${tipL('adNe','Possibili affinità','Nascono da quello che scrivi di te e si aggiornano finché non hai finito. Togli solo chi non c’entra: di norma non sarete collegati. Dopo la pubblicazione possiamo trovarne altre.',1)}${near.length?`<div class="chips">${near.map(o=>`<button type="button" data-no="${o.num}" aria-label="Togli ${o.name}"><span>${o.name}</span><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`).join('')}</div><div class="near-h"><p class="f-h">Se avete qualcosa in comune sarete collegati nella mappa e nella scheda. Togli chi non c’entra.</p><p class="f-h">Si aggiornano mentre scrivi. Quando hai finito di raccontarti puoi togliere chi non c’entra.</p></div>`:''}${near.length<all.length?'<button type="button" class="ad-more" data-rimetti>Rimetti chi hai tolto</button>':''}`;
   if(nb.dataset.h!==h){ nb.dataset.h=h; nb.innerHTML=h; } nb.hidden=!h; nearW(document.activeElement);
