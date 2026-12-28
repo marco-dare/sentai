@@ -203,6 +203,8 @@ body.q-has .q-go,body.q-has .q-x{display:grid}
 .row .nm i{font-style:normal}
 .row .yr{text-align:right}
 .row:hover,.row.hl,.row.sel{color:var(--accent)}
+.row{scroll-margin:36px 0}   /* con le frecce si vede sempre anche la riga dopo */
+.row:focus-visible{color:var(--accent);outline:0;box-shadow:inset 0 -2px var(--accent)}
 .row.off{display:none}
 /* con la mappa accanto la lista ha metà pagina: restano numero, nome, che cosa fa e, se c'è posto, il luogo */
 body[data-view=split] .rows{max-width:none}
@@ -1806,7 +1808,20 @@ function setPhone(on){ if(EMBED||!PROTO) return; PHONE=on; B.classList.toggle('p
   else { phf.src='about:blank'; if(VIEW==='home') enterHome(); requestAnimationFrame(gResize); } }
 addEventListener('message',e=>{ if(!PROTO||e.origin!==location.origin) return;   /* i comandi dell'anteprima telefono: solo nel prototipo, solo da questa pagina */
   const m=e.data||{}; if(m.t==='pal'){ if(PALS.some(p=>p.k===m.v)&&m.v!==THEME.k) setPal(m.v); } else if(m.t==='tags') B.classList.toggle('show-tags',!!m.v); else if(m.t==='ask') askDemo(+m.v||0); else if(m.t==='chair'){ setChair(m.v); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } else if(m.t==='pay'){ setPay(+m.v||0); if(VIEW!=='home'){ PAYQ=true; go('home'); PAYQ=false; } } });
-addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA/.test(e.target.tagName)){ if(e.key==='Escape') e.target.blur(); return; }
+/* le frecce su e giù della tastiera passano da una persona all'altra, tra quelle che la lista mostra in quel momento. Con una scheda aperta aprono
+   quella prima o dopo. Senza, si spostano tra le righe e Invio apre. Dal campo di ricerca la freccia giù entra nella lista, e dalla prima riga su ci torna.
+   Nel modulo e nella chat restano quelle di sempre */
+function arrow(e){ const d={ArrowDown:1,ArrowUp:-1}[e.key], card=typeof SEL==='number', q=e.target.id==='q';
+  if(!d||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.isComposing||PHONE||!ARCH.includes(VIEW)||(SEL!=null&&!card)||$('dialog[open]')) return false;
+  if(q&&d<0) return false;
+  const R=$$('#rows .row[data-open]:not(.off)'), at=document.activeElement.closest('#rows .row'), cur=card&&!q?SEL:at?(at.dataset.open?+at.dataset.open:P.length):null; if(!R.length) return false;
+  let r; if(q) r=R[0]; else if(cur==null){ if(d<0) return false; const y=$('#list').getBoundingClientRect().top; r=R.find(x=>x.getBoundingClientRect().top>=y)||R[0]; }
+  else r=d>0?R.find(x=>+x.dataset.open>cur):[...R].reverse().find(x=>+x.dataset.open<cur);
+  e.preventDefault(); if(!r){ if(d<0&&!card) $('#q').focus(); return true; }
+  if(card&&!q){ openDetail(+r.dataset.open); BACKF=r; } else r.focus({preventScroll:true});
+  r.scrollIntoView({block:'nearest'}); return true; }
+addEventListener('keydown',e=>{ if((e.target.id==='q'||!/INPUT|TEXTAREA/.test(e.target.tagName))&&arrow(e)) return;
+  if(/INPUT|TEXTAREA/.test(e.target.tagName)){ if(e.key==='Escape') e.target.blur(); return; }
   /* in home basta cominciare a scrivere: la prima lettera porta nel campo */
   if(VIEW==='home'&&!PHONE&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^[a-zà-ÿ]$/i.test(e.key)){ const f=$('.hq-i',stage); if(f){ f.focus(); return; } }
   if(e.key==='Escape'){ setMenu(false); closeDetail(); } });
