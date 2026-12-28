@@ -246,6 +246,7 @@ Di ogni persona hai quello che ha scritto di sé, "su_di_se", e quando c'è un a
 Quando collegare
 - Solo se le due persone hanno in comune una cosa precisa che si può dire in poche parole, come lo stesso mestiere, lo stesso argomento, lo stesso materiale, la stessa passione. Vale anche se usano parole diverse per la stessa cosa.
 - Una cosa vicina ma diversa non basta. Musica e organizzazione di eventi, costumi da bagno e fotografia, libri venduti e libri disegnati non sono la stessa cosa. Se però lavorano nello stesso settore, come la moda, puoi collegarle con forza 1 e dire solo il settore.
+- UX, UI, interaction design e progettazione di interfacce sono lo stesso ambito del design. Chi fa una di queste cose e chi ne fa un'altra vanno collegati, con forza 3 e un motivo come "Design di interfacce e interazione".
 - Abitare nella stessa città non basta mai, nemmeno all'estero. Non bastano nemmeno cose generiche, come essere creativi, curiosi, lavorare nel design in senso largo o nella salute in senso largo.
 - Se per spiegare il legame serve un giro di parole, il legame non c'è. Ogni persona ha di solito da zero a quattro connessioni. Restare senza va bene.
 - In fondo trovi anche le coppie proposte dal modulo. Guardale una per una con le stesse regole, e collega solo quelle che hanno davvero qualcosa in comune.
