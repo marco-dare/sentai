@@ -206,7 +206,7 @@ alter table public.persone add column if not exists edizioni integer[]
 grant select (edizioni) on public.persone to anon, authenticated;
 comment on column public.persone.edizioni is 'Gli anni dei Sentài a cui ha partecipato, detti dalla persona. Vuota: non l''ha detto';
 
--- La funzione che chiama la pagina di oggi. Fa quello che fa aggiungi_scheda, con gli stessi controlli e gli stessi freni, e segna gli anni
+-- La funzione che chiamava la pagina fino al 29 dicembre 2026. Fa quello che fa aggiungi_scheda, con gli stessi controlli e gli stessi freni, e segna gli anni
 -- nella stessa scheda. È tutto un passo solo: se una parte non va, non si salva niente. Dopo un'ora la scheda non cambia più, come là.
 -- aggiungi_scheda resta com'è: la usa ancora chi ha aperto il sito prima di questa versione.
 create or replace function public.aggiungi_scheda_anni(
@@ -245,6 +245,79 @@ $$;
 
 revoke all on function public.aggiungi_scheda_anni(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint, integer[]) from public;
 grant execute on function public.aggiungi_scheda_anni(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint, integer[]) to anon, authenticated;
+
+-- ── che cosa fai, e il telefono ──────────────────────────────────────────────
+-- ruolo: poche parole, si vede nella lista e nella scheda. ruolo_proposto: l'ha scritto chi cura l'archivio per chi c'era già, e la persona
+-- non l'ha ancora confermato. Il telefono è come l'email: da fuori si legge solo telefono_pubblico, che si riempie se la persona lo vuole mostrare.
+alter table public.persone add column if not exists ruolo text not null default '' check (char_length(ruolo) <= 60);
+alter table public.persone add column if not exists ruolo_proposto boolean not null default false;
+alter table public.persone add column if not exists telefono text check (telefono ~ '^\+?[0-9]{6,15}$');
+alter table public.persone add column if not exists telefono_visibile boolean not null default false;
+alter table public.persone add column if not exists telefono_pubblico text;
+grant select (ruolo, telefono_pubblico) on public.persone to anon, authenticated;
+comment on column public.persone.ruolo is 'Che cosa fa, in poche parole. Si vede nella lista e nella scheda';
+comment on column public.persone.ruolo_proposto is 'Il ruolo l''ha scritto chi cura l''archivio e la persona non l''ha ancora confermato';
+comment on column public.persone.telefono is 'Il telefono lasciato dalla persona. Da fuori non si legge';
+comment on column public.persone.telefono_pubblico is 'Si riempie da sola, solo se la persona ha scelto di mostrare il telefono';
+
+create or replace function public.persone_telefono()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  new.telefono_pubblico := case when new.telefono_visibile then new.telefono else null end;
+  return new;
+end;
+$$;
+revoke all on function public.persone_telefono() from public, anon, authenticated;
+drop trigger if exists persone_telefono on public.persone;
+create trigger persone_telefono before insert or update on public.persone
+  for each row execute function public.persone_telefono();
+
+-- La funzione che chiama la pagina di oggi: come aggiungi_scheda_anni, più ruolo e telefono. Le altre due restano per chi ha il sito già aperto.
+create or replace function public.aggiungi_scheda_completa(
+  scheda uuid,
+  nome text,
+  citta text default '',
+  descrizione text default '',
+  link text default '',
+  email text default '',
+  email_visibile boolean default false,
+  inviti boolean default false,
+  informativa text default '',
+  vicini bigint[] default null,
+  visti bigint default null,
+  edizioni integer[] default null,
+  ruolo text default '',
+  telefono text default '',
+  telefono_visibile boolean default false
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r alias for $13;
+  t alias for $14;
+  tv alias for $15;
+  vis boolean;
+  tel text := nullif(regexp_replace(coalesce(t, ''), '[\s().\-]', '', 'g'), '');
+begin
+  vis := public.aggiungi_scheda_anni($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
+  update public.persone as p
+     set ruolo = btrim(coalesce(r, '')), ruolo_proposto = false,
+         telefono = tel, telefono_visibile = coalesce(tv, false) and tel is not null
+   where p.id = md5($1::text)::uuid and p.utente is null and p.creata >= now() - interval '1 hour';
+  return vis;
+end;
+$$;
+revoke all on function public.aggiungi_scheda_completa(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint, integer[], text, text, boolean) from public;
+grant execute on function public.aggiungi_scheda_completa(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint, integer[], text, text, boolean) to anon, authenticated;
+
+-- Una persona conferma il ruolo proposto, o lo cambia (NUMERO è la colonna n):
+--   update public.persone set ruolo = 'IL RUOLO', ruolo_proposto = false where n = NUMERO;
+-- I ruoli ancora da confermare:
+--   select n, nome, ruolo from public.persone where ruolo_proposto order by n;
 
 -- ── per lavorarci dal pannello ───────────────────────────────────────────────
 -- Gli arrivi, dal più recente:

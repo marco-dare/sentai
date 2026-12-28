@@ -64,6 +64,7 @@ grant select (anno) on public.persone to anon, authenticated;
 -- «posto» è il numero che la pagina mostra accanto alla persona (il posto tra tutte le schede pubblicate, in ordine di arrivo):
 -- a Claude va quello, così «chi è il numero 3» vuol dire la stessa persona sul sito e nella risposta.
 -- «pubblicate» è quante schede mostra la pagina: se sono più di quelle che tornano qui, Claude sa che ne legge solo una parte.
+-- il ruolo (iscrizione-diretta.sql) entra davanti alla descrizione, solo se l'ha scritto o confermato la persona
 drop function if exists public.schede_per_domande();   -- serve per cambiare le colonne: «create or replace» da solo non basta
 create function public.schede_per_domande()
 returns table (n bigint, posto bigint, pubblicate bigint, nome text, citta text, descrizione text, link text, anno integer)
@@ -73,7 +74,7 @@ security definer
 set search_path = ''
 as $$
   select t.n, t.posto, t.pubblicate, t.nome, t.citta, t.descrizione, t.link, t.anno
-    from (select p.n, p.nome, p.citta, p.descrizione, p.link, p.anno, p.informativa,
+    from (select p.n, p.nome, p.citta, concat_ws('. ', case when not p.ruolo_proposto then nullif(p.ruolo, '') end, nullif(p.descrizione, '')) as descrizione, p.link, p.anno, p.informativa,
                  row_number() over (order by p.n) as posto,
                  count(*) over () as pubblicate
             from public.persone p
