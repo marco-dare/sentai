@@ -1407,7 +1407,7 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    <h2 class="d-name">${rev?'Controlla e manda':'Aggiungiti'}</h2>
    ${rev?'<p class="ad-rev">Email confermata. Controlla la scheda, correggi quello che vuoi, metti le spunte e mandala.</p>':''}
    <div class="f2"><label class="f"><span class="f-l">Nome *</span><input name="nome" maxlength="28" autocomplete="given-name" required></label><label class="f"><span class="f-l">Cognome *</span><input name="cognome" maxlength="31" autocomplete="family-name" required></label></div>
-   <label class="f"><span class="f-l">Che cosa fai *</span><input name="ruolo" maxlength="40" autocomplete="off" placeholder="Grafica editoriale, sound designer ..." required></label>
+   <label class="f"><span class="f-l">Che cosa fai *</span><input name="ruolo" maxlength="40" autocomplete="off" placeholder="Sound designer, Marketing - Nome azienda" required></label>
    <div class="f f-c"><label class="f-l" for="adCt">Dove vivi *</label><input id="adCt" name="citta" required maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="adCl"><div class="cl" id="adCl" role="listbox" aria-label="Città" hidden></div></div>
    <div class="f" id="adEd" role="group" aria-labelledby="adEdL"${ANNI?'':' hidden'}><span class="f-l" id="adEdL">Sentài a cui hai partecipato *</span><div class="ed">${sentaiYears().map(y=>`<label><input type="checkbox" name="ed" value="${y}"><span>${y}</span></label>`).join('')}</div></div>
    <label class="f"><span class="f-l">Su di te *</span><textarea name="desc" rows="4" maxlength="400" required></textarea></label>
