@@ -1509,7 +1509,7 @@ function urls(t){ const out=[]; for(let w of String(t).split(/[,\s]+/)){ if(out.
       out.push({l:esc((u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/+$/,'')).slice(0,44)),h:esc(u.href)}); }catch(x){} }
   return out; }
 /* una persona entra in archivio: scheda, legami, nodo */
-function addP(r,more){ const p=Object.assign(mk(r,P.length),{num:P.reduce((m,o)=>Math.max(m,o.num),0)+1},more||{}); if(LEG.tag.has(p.num)){ p.tg=LEG.tag.get(p.num); p.hay+=' '+norm(p.tg.join(' ')); }   /* i tag del sistema si vedono e si cercano. p.tags, le parole chiave, restano per le persone vicine proposte dal modulo */
+function addP(r,more){ const p=Object.assign(mk(r,P.length),{num:P.reduce((m,o)=>Math.max(m,o.num),0)+1},more||{}); if(!PROTO){ p.tg=LEG.tag.get(p.num)||[]; p.hay+=' '+norm(p.tg.join(' ')); }   /* si vedono e si cercano solo i tag dati dal sistema: chi non ne ha resta senza. p.tags, le parole chiave, restano per le persone vicine proposte dal modulo */
   if(p.ed&&p.ed.length>1) p.hay+=' '+p.ed.slice(1).join(' '); P.push(p); connect(p);
   G.n.push(gNode(p,rnd(-20,20),rnd(-20,20))); return p; }
 function rowIn(x){ const name=clean(x.nome||''); if(name.length<2) return;
