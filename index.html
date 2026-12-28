@@ -10,11 +10,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cvhdhqjcsxaplzylhdww.supabase.co; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Sentài</title>
-<meta name="description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso ed è aperta a chiunque.">
+<meta name="description" content="Sentài è un progetto no profit che riunisce giovani di Treviso e dintorni: chi vive in città e chi si è trasferito altrove. Questo sito raccoglie i partecipanti delle edizioni.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="it_IT">
 <meta property="og:title" content="Sentài">
-<meta property="og:description" content="Sentài è un’occasione di confronto sul perché si resta o si parte. Un archivio di persone. Nasce a Treviso ed è aperta a chiunque.">
+<meta property="og:description" content="Sentài è un progetto no profit che riunisce giovani di Treviso e dintorni: chi vive in città e chi si è trasferito altrove. Questo sito raccoglie i partecipanti delle edizioni.">
 <meta name="twitter:card" content="summary">
 <!-- icona provvisoria: una sedia a fili, disegnata qui dentro per non dipendere da un altro file -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3EADB'/%3E%3Cpath d='M10 5v22M10 17h12v10' fill='none' stroke='%2318327C' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -58,9 +58,10 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 .logo svg{display:block;width:100%;height:100%;overflow:visible}
 .logo path{fill:none;stroke:var(--logo);stroke-width:calc(690px / var(--lh) * var(--lp) * var(--k,1));stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s}
 body[data-dir=a][data-view=home] .brand{visibility:hidden}
-/* in home, in alto a sinistra, al posto del marchio che lì è già grande: ci si aggiunge da qui, con il più e la parola */
-#hAdd{display:none;position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);z-index:2;align-items:center;gap:7px;height:40px;padding:0 15px 0 10px;border:1px solid var(--ink);font-size:var(--t2);line-height:1;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s}
-#hAdd:hover{background:var(--ink);color:var(--bg)}
+/* in home, in alto a sinistra, al posto del marchio che lì è già grande: ci si aggiunge da qui, con il più e la parola. È scritta come le voci del menu: stessa grandezza, niente riquadro */
+#hAdd{display:none;position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);z-index:2;align-items:center;gap:6px;height:40px;font:inherit;white-space:nowrap;transition:color .2s}
+#hAdd .ic{width:14px;height:14px}
+#hAdd:hover{color:var(--accent)}
 body[data-dir=a][data-view=home] #hAdd{display:inline-flex}
 /* menu a icone: persone, info. I segni seguono i simboli di Systemia: tratto sottile, forme geometriche */
 .ic{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:square;stroke-linejoin:miter;overflow:visible}
@@ -240,8 +241,11 @@ body.asking .empty{visibility:hidden}
   body.has-detail .qw{visibility:hidden}
 }
 @media (min-width:901px){ body.has-detail .qw{visibility:visible} }
-.inf-p{font-size:var(--t3);line-height:1.38;text-indent:1em;text-wrap:pretty}
-.inf-p + .inf-p{margin-top:.35em}
+/* la prima frase dice cos'è Sentài e sta in grande. Il racconto che segue è testo da leggere: piccolo, in una colonna più stretta */
+.inf-p{max-width:40em;font-size:var(--t2);line-height:1.5;text-wrap:pretty}
+.inf-p + .inf-p{margin-top:.8em}
+.inf-l{max-width:none;font-size:var(--t3);line-height:1.3}
+.inf-l + .inf-p{margin-top:clamp(22px,4.5vh,44px)}
 .inf-c{margin-top:clamp(28px,6vh,56px);font-size:var(--t2);line-height:1.45;color:var(--mute);text-wrap:pretty}
 .inf-c a{text-decoration:underline;text-underline-offset:3px}
 /* informativa: colonna stretta, testo piccolo, si può selezionare */
@@ -559,13 +563,15 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
     <div class="ghint"></div>
   </section>
 
-  <!-- INFO · titolo piccolo al centro, testo grande con rientro. Le frasi sono di Marco. L'informativa si apre dal modulo -->
+  <!-- INFO · titolo piccolo al centro, la prima frase in grande, il resto piccolo. Le frasi sono di Marco. L'informativa si apre dal modulo -->
   <section id="info"><div class="inf">
     <h2 class="ttl">Info</h2>
-    <p class="inf-p">Sentài è un’occasione di confronto sul perché si resta o si parte.</p>
-    <p class="inf-p">Ci si incontra per discutere delle esperienze della propria vita e delle decisioni di cui non siamo sicuri.</p>
-    <p class="inf-p">Questa piattaforma è un archivio di persone che ne hanno fatto parte. Cresce nel tempo, serve a rimanere in contatto.</p>
-    <p class="inf-p">Nasce a Treviso ed è aperta a chiunque.</p>
+    <p class="inf-p inf-l">Sentài è un progetto no profit che riunisce giovani di Treviso e dintorni: chi vive in città e chi si è trasferito altrove.</p>
+    <p class="inf-p">Tutto inizia la vigilia di Natale del 2023. Quella sera organizziamo un aperitivo improvvisato, con l’idea di ritrovarci attorno allo stesso tavolo, dato che durante le feste molti rientrano.</p>
+    <p class="inf-p">Spesso si considera il luogo da cui si proviene, ancor più se di periferia, come vuoto, senza talento, dov’è difficile trovare il proprio posto. Con quell’aperitivo ci siamo resi conto che trovare persone brillanti con cui passare del tempo è solo questione di volerle mettere insieme.</p>
+    <p class="inf-p">Nel dicembre 2025 gli aperitivi si formalizzano e nasce Sentài. Trentacinque persone con i background più disparati, mosse dalla curiosità, si fanno domande come: perché partire? Perché restare? Partire è stata una scelta o una necessità? Restare è una scelta o un’inerzia? «Qui non cambia niente»: è vero, o è perché non ci incrociamo?</p>
+    <p class="inf-p">Questo sito raccoglie i partecipanti delle edizioni di Sentài. L’ultima si è tenuta il 27 dicembre 2026.</p>
+    <p class="inf-p">Sentài sta ancora prendendo forma, ed è ben felice di ricevere idee su dove andare, anche fuori dalle mura trevigiane. Questo archivio è solo il punto di partenza.</p>
     <p class="inf-c">Per richiedere la modifica o l’eliminazione della propria scheda, scrivere a Marco Da Re (<a href="mailto:info@marcodare.com">info@marcodare.com</a>).</p>
   </div></section>
 
