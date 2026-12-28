@@ -875,7 +875,7 @@ function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof
   B.classList.remove('adding'); ghostText();
   D.style.setProperty('--dbg',p.pair[0]); D.style.setProperty('--dink',p.pair[1]);
   D.innerHTML=`${XBT}<div class="d-in"><div>
-   <div class="d-n">N° ${p.n} · ${p.sy}</div>
+   <div class="d-n">N° ${p.n}</div>
    <h2 class="d-name" tabindex="-1"><i>${p.name}</i></h2>
    <div class="d-meta">${[p.role,p.city,p.ed&&p.ed.length?'Sentài '+p.ed.join(', '):'dal '+p.year].filter(Boolean).join(' · ')}</div>
    <p class="d-desc">${p.desc}</p>${webHtml(p)}
