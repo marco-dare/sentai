@@ -97,12 +97,19 @@ body[data-view=privacy] #privacy{display:block;overflow:auto}
 /* campo per scrivere in home: è la stessa domanda della barra dell'archivio */
 .hq{display:flex;align-items:center;border-bottom:1px solid var(--rule);transition:border-color .2s}
 .hq:focus-within{border-color:var(--ink)}
-.hq-i{flex:1;min-width:0;font:inherit;font-size:var(--t2);color:var(--ink);background:none;border:0;outline:0;border-radius:0;padding:3px 0;text-overflow:ellipsis;user-select:text;-webkit-user-select:text}
-.hq-i::placeholder{color:var(--mute);opacity:1}
+.hq-i{flex:1;min-width:0;font:inherit;color:var(--ink);background:none;border:0;outline:0;border-radius:0;padding:3px 0;text-overflow:ellipsis;user-select:text;-webkit-user-select:text}
+/* l'esempio nel campo è scritto come il menu, ma tenue: al 40% dell'inchiostro. Quello che si scrive è pieno */
+.hq-i::placeholder{color:var(--ink);opacity:.4}
+/* sui telefoni Safari ingrandisce la pagina quando si tocca un campo con il testo sotto i 16px: il campo resta a 16px e viene rimpicciolito a 14, così non succede.
+   46px sono la lente con il suo margine e la freccia */
+@media (hover:none) and (pointer:coarse){
+  .hq-i{flex:none;width:calc((100% - 46px) / .875);margin-right:calc((100% - 46px) * -.142857);font-size:16px;transform:scale(.875);transform-origin:0 50%}
+}
 /* la lente: dice che lì si cerca. Il clic passa al campo */
 .hq-s,.q-s{flex:none;width:17px;height:17px;color:var(--mute);pointer-events:none;transition:color .2s}
-.hq-s{margin-right:9px}
-.hq:focus-within .hq-s,.qw:focus-within .q-s{color:var(--ink)}
+.hq-s{margin-right:9px;color:var(--ink);opacity:.4;transition:opacity .2s}
+.hq:focus-within .hq-s{opacity:1}
+.qw:focus-within .q-s{color:var(--ink)}
 .hq-go{width:26px;height:26px;margin-right:-6px;display:grid;place-items:center;color:var(--mute);transition:color .2s,opacity .2s}
 .hq-go .ic{width:16px;height:16px}
 .hq-go:hover{color:var(--accent)}
@@ -144,7 +151,7 @@ body:not([data-view=home]) .chair,body:not([data-view=home]) #hud,body[data-dir=
 /* home · il payoff e il campo per scrivere con la freccia (è da lì che si entra), la scritta in fondo */
 .hA .lead{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(24vh + 34px);font-size:var(--t3);line-height:1.3;font-weight:400}
 .hA .hq{position:absolute;left:var(--pad);bottom:calc(24vh - 7px);width:min(26em,calc(100vw - var(--pad)*2))}
-.hA .hq-go{color:var(--accent)} .hA .hq-go:hover{color:var(--ink)} .hA .hq-go .ic{width:18px;height:18px}
+.hA .hq-go{color:var(--ink)} .hA .hq-go:hover{color:var(--accent)} .hA .hq-go .ic{width:18px;height:18px}
 .hA .foot{position:absolute;left:var(--pad);right:var(--pad);bottom:var(--bb);display:flex;justify-content:space-between;align-items:flex-end}
 .hA .foot .logo{--lh:84;--lp:1.35}
 
