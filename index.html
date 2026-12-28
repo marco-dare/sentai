@@ -810,7 +810,7 @@ $('#q').addEventListener('input',e=>{ ASK.on=false; ASK.set=null; setQuery(e.tar
    Sul Mac il server è server.py. Online è la funzione «chiedi» di Supabase (supabase/functions/chiedi): le schede le legge lei dal database,
    la pagina manda solo la domanda e le ultime due con le risposte. DOMANDE la accende. Prima di mandare una domanda la pagina chiede
    alla funzione se Claude è collegato (askProbe): finché manca la chiave non parte niente, risponde la ricerca qui dentro
-   e la riga sotto il campo lo dice. Il testo in PRIV cambia da solo con DOMANDE: se cambia, serve una PRIV_V nuova qui e in carica.html */
+   e la riga sotto il campo lo dice. Il testo in PRIV cambia da solo con DOMANDE: se cambia, serve una PRIV_V nuova */
 const DOMANDE=true;
 const askRow=p=>({n:p.i+1,nome:p.name,ruolo:p.role,citta:p.city,dal:p.year,sentai:p.ed&&p.ed.length?p.ed:undefined,su_di_se:p.desc,dal_web:p.web||undefined,link:p.links,tag:p.tags,vicini:[...p.nb].map(i=>i+1).sort((a,b)=>a-b)});
 /* la chat: domande e risposte, dalla più vecchia alla più nuova. Sta solo in memoria: chiusa la pagina non resta niente.
@@ -1664,7 +1664,7 @@ const LIVE=!PROTO&&!!(SB.url&&SB.key);
    (o un ente), perché «Sentài» da solo per la legge non è nessuno. mail è l'indirizzo per ogni richiesta sui dati */
 const CHI={nome:'Sentài',titolare:'Marco Da Re',mail:'info@marcodare.com'};
 /* la versione dell'informativa (anno-mese-giorno). Viaggia con ogni iscrizione e resta nel database accanto al consenso:
-   va cambiata ogni volta che cambia il testo in PRIV. La stessa data sta in carica.html */
+   va cambiata ogni volta che cambia il testo in PRIV */
 const PRIV_V='2027-01-01';
 async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
   /* tempo massimo (o.wait, di norma 15 secondi): una richiesta rimasta appesa finisce come un errore di rete, e si può riprovare */
@@ -1887,15 +1887,15 @@ function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset
   else panel('Aggiungiti','Scheda arrivata','La pubblichiamo appena l’abbiamo letta.'+fix); }
 
 /* ══════════════ PRIVACY ══════════════
-   L'informativa per chi visita, per chi si aggiunge e per chi manda un'immagine da carica.html: articoli 13 e 14 del GDPR
+   L'informativa per chi visita e per chi si aggiunge: articoli 13 e 14 del GDPR
    (Regolamento UE 2016/679) e Codice privacy italiano (d.lgs. 196/2003). Vale anche come informativa sui cookie: il sito non ne usa.
    Il testo descrive quello che il sito fa davvero, e vale finché resta vero. Va aggiornato, cambiando anche PRIV_V, quando cambia
    un fornitore (database, hosting, posta), un dato raccolto, un uso dei dati o un tempo di conservazione, e quando si accende
    qualcosa che oggi online è spento: la ricerca sul web, statistiche, immagini pubblicate.
    La lettura dei siti messi nelle schede e i legami con il motivo (supabase/siti.sql) ci sono dalla versione 2026-12-30. Chi si oppone: vedi in fondo a siti.sql.
-   Le persone proposte nel modulo da Claude, prima che la scheda parta (supabase/affinita.sql e la funzione «proponi»), ci sono dalla versione 2027-01-01.
+   Le persone proposte nel modulo da Claude, prima che la scheda parta (supabase/affinita.sql e la funzione «proponi»), ci sono dalla versione 2027-01-01. Con la stessa versione escono le immagini per l'incontro: la pagina «Carica» non c'è più.
    Le domande a Claude sono già scritte: le frasi che le riguardano compaiono da sole quando DOMANDE è true, così il testo è vero
-   nei due casi. Accenderle cambia l'informativa: serve una PRIV_V nuova, uguale in carica.html, e chi è già in archivio va avvisato
+   nei due casi. Accenderle cambia l'informativa: serve una PRIV_V nuova, e chi è già in archivio va avvisato
    prima. Descrivono la funzione «chiedi» com'è oggi: se cambia cosa manda, il modello o dove gira, vanno riviste.
    Chi fa cosa dietro le quinte (registro, fornitori, richieste delle persone) sta in PRIVACY.md.
    Questa versione descrive l'iscrizione diretta: un passo solo, nessuna mail di conferma, email facoltativa e non verificata,
@@ -1903,7 +1903,7 @@ function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset
    su Supabase che manda la mail e sulle richieste cancellate dopo trenta giorni, con una PRIV_V nuova.
    È scritta con cura ma non è il parere di un avvocato: prima di aprire le iscrizioni va fatta rileggere a chi lo fa di mestiere. */
 const PRIV=[
- ['In breve',`<p>Sentài raccoglie i dati che scrivi tu e, se nella scheda metti un tuo sito, legge anche quello. Li usa per pubblicare la tua scheda, se lo chiedi, per invitarti agli incontri, se lo vuoi, e per mostrare la tua immagine all’incontro, se ce la mandi. Mentre compili il modulo un sistema automatico di intelligenza artificiale legge quello che scrivi di te, per proporti chi ha qualcosa in comune. Il sito non usa cookie e non traccia chi lo visita.${DOMANDE?' Alle domande che fai all’archivio risponde un sistema automatico di intelligenza artificiale: noi non le salviamo.':''} I dati non vengono venduti né ceduti. Puoi farli correggere o cancellare quando vuoi, scrivendo a ${ML}.</p>`],
+ ['In breve',`<p>Sentài raccoglie i dati che scrivi tu e, se nella scheda metti un tuo sito, legge anche quello. Li usa per pubblicare la tua scheda, se lo chiedi, e per invitarti agli incontri, se lo vuoi. Mentre compili il modulo un sistema automatico di intelligenza artificiale legge quello che scrivi di te, per proporti chi ha qualcosa in comune. Il sito non usa cookie e non traccia chi lo visita.${DOMANDE?' Alle domande che fai all’archivio risponde un sistema automatico di intelligenza artificiale: noi non le salviamo.':''} I dati non vengono venduti né ceduti. Puoi farli correggere o cancellare quando vuoi, scrivendo a ${ML}.</p>`],
  ['Chi risponde dei dati',`<p>Il titolare del trattamento, cioè chi decide come vengono usati i dati e ne risponde, è ${esc(CHI.titolare)}, che cura il progetto Sentài. Per ogni richiesta scrivi a ${ML}.</p>
   <p>Questa informativa segue gli articoli 13 e 14 del Regolamento UE 2016/679, il GDPR, e il Codice privacy italiano, decreto legislativo 196 del 2003.</p>`],
  ['Quali dati',`<p>Dipende da cosa fai sul sito.</p><ul>
@@ -1914,15 +1914,12 @@ const PRIV=[
   <li>Se tra i link c’è un sito che si può leggere senza entrare con un account: un appunto di poche righe su quello che c’è scritto nelle sue pagine pubbliche, gli argomenti e l’elenco delle pagine lette. Questi dati non ce li dai tu, li prendiamo dal sito che hai indicato, e ogni tanto lo rileggiamo. Instagram, LinkedIn e gli altri social non li leggiamo, e nemmeno le pagine che un sito chiede ai programmi di non aprire.</li>
   <li>Un appunto di poche righe su quello che si trova sul web cercando il tuo nome e cognome, con gli indirizzi delle pagine. Per capire se si parla proprio di te la ricerca usa anche la tua scheda e il tuo nome utente di Instagram. Teniamo solo cose pubbliche su lavoro, studi e progetti, e solo se siamo abbastanza sicuri che si tratti di te. Niente su salute, famiglia, idee o vita privata. La ricerca parte quando ti aggiungi, se la scheda cambia e ogni sei mesi. Chi si è aggiunto prima del 30 dicembre 2026 non viene cercato senza averlo saputo.</li>
   <li>Se non hai scritto che cosa fai, può averlo aggiunto chi cura l’archivio, ricavandolo dalla tua scheda e dal tuo sito. Se non va bene scrivici e lo cambiamo.</li>
-  <li>Se mandi un’immagine: nome, cognome, l’immagine, la descrizione e la data dell’invio. Prima dell’invio la pagina toglie dall’immagine i dati nascosti, come il luogo e l’ora dello scatto.</li>
   <li>Se ci scrivi: il tuo indirizzo e quello che scrivi.</li></ul>
-  <p>Per aggiungerti servono nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài e una descrizione. Il resto è facoltativo. Il telefono resta riservato, a meno che tu scelga di mostrarlo. L’email non è obbligatoria e non la verifichiamo: se la lasci, serve a riconoscerti quando ci scrivi per la tua scheda e, solo se metti la spunta, a mandarti gli inviti. Per mandare un’immagine servono nome, cognome e immagine. Senza questi dati non possiamo fare quello che chiedi.</p>`],
- ['Cosa non scrivere',`<p>Nella descrizione non scrivere dati delicati su di te, come salute, opinioni politiche, fede o vita sessuale, a meno che tu voglia davvero renderli pubblici: in quel caso li rendi pubblici tu, per tua scelta. Non scrivere dati di altre persone senza il loro accordo.${DOMANDE?' Vale anche per le domande che fai all’archivio.':''}</p>
-  <p>Manda solo immagini tue o che hai il permesso di usare. Se si riconoscono altre persone devono essere d’accordo, e per chi è minorenne devono esserlo i genitori.</p>`],
+  <p>Per aggiungerti servono nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài e una descrizione. Il resto è facoltativo. Il telefono resta riservato, a meno che tu scelga di mostrarlo. L’email non è obbligatoria e non la verifichiamo: se la lasci, serve a riconoscerti quando ci scrivi per la tua scheda e, solo se metti la spunta, a mandarti gli inviti. Senza questi dati non possiamo fare quello che chiedi.</p>`],
+ ['Cosa non scrivere',`<p>Nella descrizione non scrivere dati delicati su di te, come salute, opinioni politiche, fede o vita sessuale, a meno che tu voglia davvero renderli pubblici: in quel caso li rendi pubblici tu, per tua scelta. Non scrivere dati di altre persone senza il loro accordo.${DOMANDE?' Vale anche per le domande che fai all’archivio.':''}</p>`],
  ['Perché li usiamo',`<p>Ogni uso ha la sua base nel GDPR.</p><ul>
   <li>Pubblicare la tua scheda nell’archivio${DOMANDE?', dove chi visita può cercarla e fare domande a cui risponde un sistema automatico':''}. Base: il tuo consenso, articolo 6, paragrafo 1, lettera a.</li>
   <li>Invitarti per email ai prossimi incontri, solo se hai messo la spunta. Ogni invito dice come non riceverne più. Base: il tuo consenso, come chiede anche l’articolo 130 del Codice privacy.</li>
-  <li>Mostrare la tua immagine durante l’incontro, con il tuo nome e la descrizione. Base: il tuo consenso.</li>
   <li>Leggere le schede e togliere quelle che non vanno, riconoscerti quando ci scrivi per la tua scheda, rispondere a chi ci scrive${DOMANDE?', rispondere alle domande fatte all’archivio':''}, proteggere il sito dagli abusi. Base: il legittimo interesse a far funzionare l’archivio in modo corretto e sicuro, lettera f.</li>
   <li>Confrontare con le schede in archivio quello che scrivi di te nel modulo, per proporti chi ha qualcosa in comune con te. Base: il legittimo interesse a far incontrare le persone dell’archivio, lettera f.</li>
   <li>Leggere il sito che hai messo nella scheda, cercare sul web il tuo nome, e confrontare quello che c’è per trovare chi ha qualcosa in comune e per rispondere meglio alle domande. Base: il legittimo interesse a far incontrare le persone dell’archivio, lettera f, usando solo pagine che sono già pubbliche. Puoi opporti quando vuoi, senza dare spiegazioni: scrivi a ${ML}, cancelliamo gli appunti, non leggiamo più il sito e non ti cerchiamo più. La scheda resta com’è.</li>
@@ -1934,36 +1931,34 @@ const PRIV=[
   <p>Dopo qualche minuto un sistema automatico di intelligenza artificiale confronta la tua scheda e gli appunti sul tuo sito e sul web con quelli degli altri, e può collegarti ad altre persone. Il legame e il suo motivo, una frase breve, sono pubblici nelle vostre schede. Gli appunti non sono pubblicati, ma le risposte alle domande possono riportare quello che dicono. Se un legame, un motivo o una risposta non ti va, scrivici e lo togliamo.</p>
   <p>Sono confronti fatti in automatico, e possono sbagliare. Nessuna decisione che ti riguarda viene presa così, e non usiamo i dati per valutarti o per farti pubblicità.</p>
   ${DOMANDE?'<p>Quando qualcuno fa una domanda all’archivio, il sistema automatico legge le schede pubbliche, senza email e telefoni, gli appunti sui siti e sul web e i legami, e risponde in poche righe indicando le persone che c’entrano. La risposta è scritta in automatico e può sbagliare: se dice di te una cosa non vera, scrivici.</p>':''}
-  <p>Una pagina pubblica può essere trovata dai motori di ricerca e copiata da altri. Se togliamo la tua scheda sparisce dal sito, ma non possiamo cancellare le copie fatte da terzi.</p>
-  <p>Le immagini non vanno online. Le vede chi organizza Sentài e vengono mostrate, proiettate o stampate, alle persone presenti all’incontro.</p>`],
+  <p>Una pagina pubblica può essere trovata dai motori di ricerca e copiata da altri. Se togliamo la tua scheda sparisce dal sito, ma non possiamo cancellare le copie fatte da terzi.</p>`],
  ['Chi riceve i dati',`<p>I dati non vengono venduti, ceduti o usati per pubblicità. Li vedono le persone che organizzano Sentài e i fornitori tecnici che fanno funzionare il sito.</p><ul>
-  <li>Supabase, per il database${DOMANDE?', la lettura dei siti, il passaggio delle domande e di quello che scrivi nel modulo a chi risponde':''} e il deposito delle immagini. Tratta i dati per nostro conto, come responsabile del trattamento. I dati stanno su server a Francoforte, in Germania.</li>
+  <li>Supabase, per il database${DOMANDE?', la lettura dei siti e il passaggio delle domande e di quello che scrivi nel modulo a chi risponde':''}. Tratta i dati per nostro conto, come responsabile del trattamento. I dati stanno su server a Francoforte, in Germania.</li>
   ${DOMANDE?'<li>Anthropic, che fornisce Claude, il modello di intelligenza artificiale che risponde alle domande, riassume i siti, cerca sul web, propone le persone nel modulo e trova i legami. Riceve la domanda, che cosa fai e la descrizione che scrivi nel modulo, anche prima che tu mandi la scheda, le schede pubbliche senza email e telefoni, il testo delle pagine pubbliche dei siti, gli appunti e i legami. Per la ricerca sul web usa un motore di ricerca, a cui arrivano le parole cercate, come nome, cognome, città e mestiere. Li tratta per nostro conto e non li usa per addestrare i suoi modelli.</li>':''}
-  <li>GitHub, che ospita le pagine del sito con GitHub Pages. Non riceve schede, email o immagini. Registra i dati tecnici della connessione di chi visita, come l’indirizzo IP, per la sicurezza del servizio e secondo la propria informativa.</li>
+  <li>GitHub, che ospita le pagine del sito con GitHub Pages. Non riceve schede o email. Registra i dati tecnici della connessione di chi visita, come l’indirizzo IP, per la sicurezza del servizio e secondo la propria informativa.</li>
   <li>Il servizio di posta con cui Sentài riceve le tue mail e manda gli inviti.</li></ul>`],
- ['Fuori dall’Unione Europea',`<p>Schede, email, telefoni e immagini stanno su server nell’Unione Europea. Supabase e GitHub sono società degli Stati Uniti e possono trattare lì alcuni dati, soprattutto tecnici.${DOMANDE?' Anche Anthropic è una società degli Stati Uniti: le domande, quello che scrivi di te nel modulo, le schede pubbliche e i testi dei siti vengono trattati negli Stati Uniti e possono esserlo in altri paesi fuori dall’Unione.':''} In questi casi il trasferimento avviene con le garanzie degli articoli 45 e 46 del GDPR: l’adesione del fornitore al Data Privacy Framework tra Unione Europea e Stati Uniti, oppure le clausole contrattuali standard della Commissione europea. Puoi chiederci una copia di queste garanzie.</p>`],
+ ['Fuori dall’Unione Europea',`<p>Schede, email e telefoni stanno su server nell’Unione Europea. Supabase e GitHub sono società degli Stati Uniti e possono trattare lì alcuni dati, soprattutto tecnici.${DOMANDE?' Anche Anthropic è una società degli Stati Uniti: le domande, quello che scrivi di te nel modulo, le schede pubbliche e i testi dei siti vengono trattati negli Stati Uniti e possono esserlo in altri paesi fuori dall’Unione.':''} In questi casi il trasferimento avviene con le garanzie degli articoli 45 e 46 del GDPR: l’adesione del fornitore al Data Privacy Framework tra Unione Europea e Stati Uniti, oppure le clausole contrattuali standard della Commissione europea. Puoi chiederci una copia di queste garanzie.</p>`],
  ['Per quanto tempo',`<ul>
   <li>La scheda, l’email e il telefono: finché la scheda resta in archivio, cioè finché non chiedi di toglierla o l’archivio non chiude.</li>
   <li>Gli appunti sul tuo sito e sul web, e i legami: finché resta la scheda, o finché non ti opponi. Le pagine non le conserviamo.</li>
   <li>Quello che scrivi nel modulo senza mandare la scheda: noi non lo conserviamo. L’elenco delle persone che il modulo ti ha proposto: meno di un giorno. La nota su chi hai tolto: finché resta la scheda.</li>
   <li>Le schede che decidiamo di non pubblicare o di togliere dal sito: cancellate entro trenta giorni dalla decisione.</li>
   <li>Gli inviti: finché non ritiri il consenso o non togli la scheda.</li>
-  <li>Le immagini, con nome e descrizione: cancellate entro trenta giorni dall’incontro.</li>
   <li>I messaggi che ci scrivi: il tempo che serve a risponderti e a poter dimostrare di averlo fatto.</li>
   ${DOMANDE?'<li>Le domande all’archivio: noi non le conserviamo. Anthropic tiene quello che riceve, anche dal modulo, quando legge i siti e quando cerca i legami, e quello che risponde fino a trenta giorni, poi lo cancella. Può tenerlo più a lungo, fino a due anni, solo se i suoi controlli di sicurezza lo segnalano o se lo impone la legge.</li>':''}
   <li>I dati tecnici di connessione: li conservano i fornitori, per il tempo previsto dalle loro regole.</li></ul>`],
- ['Come li proteggiamo',`<p>Il sito e il database usano connessioni cifrate. Da fuori si leggono solo le schede pubblicate, mai email e telefoni riservati e mai le immagini. Dell’archivio teniamo una copia di sicurezza su un computer di chi organizza, non in rete: quando una scheda viene cancellata la togliamo anche da lì. Se una violazione dovesse mettere a rischio i tuoi dati, avvisiamo te e il Garante, come vuole la legge.</p>`],
+ ['Come li proteggiamo',`<p>Il sito e il database usano connessioni cifrate. Da fuori si leggono solo le schede pubblicate, mai email e telefoni riservati. Dell’archivio teniamo una copia di sicurezza su un computer di chi organizza, non in rete: quando una scheda viene cancellata la togliamo anche da lì. Se una violazione dovesse mettere a rischio i tuoi dati, avvisiamo te e il Garante, come vuole la legge.</p>`],
  ['I tuoi diritti',`<p>In ogni momento puoi</p><ul>
   <li>sapere quali dati abbiamo su di te e averne una copia</li>
   <li>farli correggere o completare</li>
-  <li>farli cancellare, e far togliere la scheda o l’immagine</li>
+  <li>farli cancellare, e far togliere la scheda</li>
   <li>ritirare un consenso, per esempio per non ricevere più gli inviti</li>
   <li>chiedere di limitarne l’uso, oppure opporti</li>
   <li>riceverli in un formato leggibile da un computer</li></ul>
   <p>Sono i diritti degli articoli da 15 a 22 del GDPR. Dal sito la scheda non si può cambiare: per correggerla, toglierla o per ogni altra richiesta basta una mail a ${ML}. Scrivi dall’indirizzo che hai lasciato nella scheda. Se non l’hai lasciato, dicci come riconoscerti. Non costa niente e rispondiamo entro un mese.</p>
   <p>Se pensi che i tuoi dati siano trattati in modo scorretto puoi presentare reclamo al Garante per la protezione dei dati personali, su <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">www.garanteprivacy.it</a>, oppure rivolgerti al giudice.</p>`],
  ['Cookie',`<p>Il sito non usa cookie né altri strumenti che salvano o leggono informazioni sul tuo dispositivo, nemmeno tecnici. Non ha statistiche, pubblicità o pulsanti dei social. Per questo non c’è nessun banner da accettare. I link nelle schede portano a siti di altri, che hanno regole proprie.</p>`],
- ['Età',`<p>L’archivio e la pagina per mandare immagini sono per chi ha compiuto 18 anni. Se ci accorgiamo di avere dati di una persona minorenne, li cancelliamo.</p>`],
+ ['Età',`<p>L’archivio è per chi ha compiuto 18 anni. Se ci accorgiamo di avere dati di una persona minorenne, li cancelliamo.</p>`],
  ['Schede e segnalazioni',`<p>Ogni scheda va scritta dalla persona a cui appartiene, che risponde di quello che scrive. Non si aggiungono altre persone. Non verifichiamo l’identità di chi si aggiunge né l’indirizzo email che lascia. Leggiamo le schede che arrivano, prima o dopo che compaiono sul sito, e possiamo non pubblicarle o toglierle.</p>
   <p>Se trovi sul sito una scheda a tuo nome che non hai scritto tu, dati che ti riguardano o contenuti che ledono i tuoi diritti, scrivi a ${ML}. Li togliamo al più presto.</p>`],
  ['Modifiche',`<p>Se questa informativa cambia in modo importante lo scriviamo qui e avvisiamo per email chi è in archivio e ci ha lasciato un indirizzo. Se cambia un uso che si basa sul tuo consenso, te lo chiediamo di nuovo.</p>`]
