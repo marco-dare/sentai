@@ -1443,11 +1443,13 @@ INFO.addEventListener('touchstart',e=>{ const t=e.touches[0]; if(e.touches.lengt
 const cv=$('#gc'), cx=cv.getContext('2d');
 const G={n:[],l:[],ord:[],alpha:0,aT:0,tx:0,ty:0,k:1,hover:null,drag:null,pan:null,w:0,h:0,auto:true,dpr:1,done:false};
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* quanto tira un legame dentro un gruppo e tra due gruppi diversi */
+const ZIN=1.2, ZOUT=.6;
 /* un punto è grande in pixel dello schermo, da 2,5 a 5 secondo quanti legami ha: con lo zoom i punti si allontanano, non si ingrossano */
 const gR=p=>2.5+.5*Math.min(p.nb.size,5);
-const gNode=(p,x,y)=>({p,x,y,vx:0,vy:0,fx:null,a:1,la:0,rr:0,r:gR(p),ph:Math.random()*6.2832,dx:0,dy:0,born:0});
+const gNode=(p,x,y)=>({p,x,y,vx:0,vy:0,fx:null,a:1,la:0,rr:0,r:gR(p),ph:Math.random()*6.2832,dx:0,dy:0,born:0,z:-1});
 /* i legami diventano linee. I nomi passano dal più collegato al meno: se non c'è posto per tutti restano quelli che tengono insieme la mappa */
-function relink(){ G.l=LINKS.map(([a,b,w])=>({s:G.n[a],t:G.n[b],w,a:0})); G.n.forEach(n=>n.r=gR(n.p)); G.ord=[...G.n].sort((a,b)=>b.p.nb.size-a.p.nb.size); }
+function relink(){ G.l=LINKS.map(([a,b,w])=>({s:G.n[a],t:G.n[b],w,a:0})); G.n.forEach(n=>n.r=gR(n.p)); G.ord=[...G.n].sort((a,b)=>b.p.nb.size-a.p.nb.size); gZoneSet(); }
 G.n=P.map(p=>gNode(p,0,0)); relink();
 function gBloom(){ G.n.forEach(n=>{ n.x=rnd(-14,14); n.y=rnd(-14,14); n.vx=n.vy=0; n.fx=null; n.rr=0; }); G.alpha=1; G.aT=0; G.auto=true; G.tx=G.ty=0; G.k=.6; G.hover=null; }
 /* la mappa si apre: la prima volta sboccia dal centro, poi resta com'era, e punti e linee ricompaiono al loro posto.
@@ -1458,11 +1460,33 @@ function gOpen(){ if(G.done&&G.n.length){ G.n.forEach(n=>n.rr=0); G.l.forEach(l=
   if(!HINTED){ clearTimeout(HT); HT=setTimeout(()=>{ HINTED=true; setHints(); },7000); } }
 function gResize(){ const r=$('#graph').getBoundingClientRect(); if(!r.width) return; G.dpr=Math.min(2,devicePixelRatio||1); G.w=r.width; G.h=r.height; cv.width=Math.round(r.width*G.dpr); cv.height=Math.round(r.height*G.dpr); }
 new ResizeObserver(gResize).observe($('#graph'));
+/* I GRUPPI. Chi è legato soprattutto tra sé forma un gruppo. I gruppi vengono solo dai legami (metodo di Louvain: ognuno sta con chi ha
+   più legami in comune, finché spostarlo non migliora più niente), senza parole chiave e senza nomi. Nella mappa non si disegnano:
+   si vedono solo da dove stanno i punti, perché un legame dentro il gruppo tira un po' di più (vedi gTick) */
+function gGroups(n,links){
+  let adj=Array.from({length:n},()=>new Map()), part=Array.from({length:n},(_,i)=>i);
+  for(const [a,b,w] of links){ adj[a].set(b,(adj[a].get(b)||0)+w); adj[b].set(a,(adj[b].get(a)||0)+w); }
+  for(let lev=0;lev<8;lev++){ const N=adj.length, com=Array.from({length:N},(_,i)=>i), deg=adj.map(m=>{ let s=0; for(const w of m.values()) s+=w; return s; }), tot=deg.slice(), m2=deg.reduce((a,b)=>a+b,0); if(!m2) break;
+    let any=false, go=true, it=0;
+    while(go&&it++<40){ go=false;
+      for(let i=0;i<N;i++){ const c0=com[i], kin=new Map(); for(const [j,w] of adj[i]) if(j!==i) kin.set(com[j],(kin.get(com[j])||0)+w);
+        tot[c0]-=deg[i]; let best=c0, bg=(kin.get(c0)||0)-tot[c0]*deg[i]/m2;
+        for(const [c,k] of kin){ const g=k-tot[c]*deg[i]/m2; if(g>bg+1e-9){ bg=g; best=c; } }
+        tot[best]+=deg[i]; if(best!==c0){ com[i]=best; go=any=true; } } }
+    if(!any) break;
+    const id=new Map(); com.forEach(c=>{ if(!id.has(c)) id.set(c,id.size); }); const A=Array.from({length:id.size},()=>new Map());
+    adj.forEach((m,i)=>{ const ci=id.get(com[i]); for(const [j,w] of m){ const cj=id.get(com[j]); A[ci].set(cj,(A[ci].get(cj)||0)+w); } });
+    part=part.map(c=>id.get(com[c])); adj=A; }
+  return part; }
+/* un gruppo conta da tre persone in su: in due è già un legame */
+function gZoneSet(){ const part=gGroups(G.n.length,LINKS), by=new Map(); G.n.forEach((n,i)=>{ n.z=-1; if(!by.has(part[i])) by.set(part[i],[]); by.get(part[i]).push(n); });
+  let k=0; for(const m of by.values()) if(m.length>2){ m.forEach(n=>n.z=k); k++; } }
 function gTick(){
   G.alpha+=(G.aT-G.alpha)*.0228; const a=G.alpha, N=G.n; if(a<.003) return;
-  /* un legame tira meno se tutte e due le persone ne hanno tanti: così anche con molte connessioni la mappa resta larga e i nomi si leggono, invece di stringersi al centro */
+  /* un legame tira meno se tutte e due le persone ne hanno tanti: così anche con molte connessioni la mappa resta larga e i nomi si leggono, invece di stringersi al centro.
+     E tira un po' di più tra due persone dello stesso gruppo che tra due gruppi diversi: chi ha più in comune finisce vicino, e i gruppi si leggono dalla disposizione */
   for(const l of G.l){ const ds=l.s.p.nb.size, dt=l.t.p.nb.size, b=ds/(ds+dt); let dx=l.t.x+l.t.vx-l.s.x-l.s.vx, dy=l.t.y+l.t.vy-l.s.y-l.s.vy;
-    const d=Math.hypot(dx,dy)||1e-6, f=(d-(74-l.w*12))/d*a*(l.w>1?.5:.22)*Math.min(1,3/Math.min(ds,dt)); dx*=f; dy*=f; l.t.vx-=dx*b; l.t.vy-=dy*b; l.s.vx+=dx*(1-b); l.s.vy+=dy*(1-b); }
+    const d=Math.hypot(dx,dy)||1e-6, f=(d-(74-l.w*12))/d*a*(l.w>1?.5:.22)*Math.min(1,3/Math.min(ds,dt))*(l.s.z>=0&&l.s.z===l.t.z?ZIN:ZOUT); dx*=f; dy*=f; l.t.vx-=dx*b; l.t.vy-=dy*b; l.s.vx+=dx*(1-b); l.s.vy+=dy*(1-b); }
   for(let i=0;i<N.length;i++) for(let j=i+1;j<N.length;j++){ let dx=N[j].x-N[i].x, dy=N[j].y-N[i].y, d2=dx*dx+dy*dy; if(d2<1){ dx=rnd(-1,1); dy=rnd(-1,1); d2=1; } if(d2>250000) continue; const f=260*a/d2; N[j].vx+=dx*f; N[j].vy+=dy*f; N[i].vx-=dx*f; N[i].vy-=dy*f; }
   /* la mappa prende la forma del suo spazio, larga su telefono e alta su computer: sul lato corto la spinta verso il centro è più forte.
      Così riempie il riquadro, resta più grande e ci stanno più nomi. Con poche persone no: sarebbe una fila, e lo spazio basta già */
