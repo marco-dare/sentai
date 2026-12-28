@@ -495,7 +495,18 @@ html:not(.proto) #proto,html:not(.proto) #phone{display:none!important}
   .rows{margin-top:8px}
   .row{grid-template-columns:34px 1fr 1fr;gap:0 10px}
   .row .ci,.row .yr{display:none}
-  
+  /* scorrendo i nomi in giù la testata e la barra escono in alto, e tornano appena si risale: così i nomi hanno tutto lo schermo.
+     Per questo la lista parte dalla cima della pagina, con sopra un vuoto alto quanto quello che la copre (--lt), ed è tagliata lì sotto:
+     quando testata e barra escono si alza solo il taglio, e i nomi restano fermi sotto il dito. --bo è di quanto è salito tutto. Con la mappa sale anche lei */
+  body{--bo:0px}
+  body.bar-off{--bo:calc(var(--hh) + var(--lh))}
+  #nav,#lbar,#arcT,body[data-view=split] #graph{transition:transform .32s cubic-bezier(.2,.7,.2,1),top .32s cubic-bezier(.2,.7,.2,1)}
+  body.bar-off #nav,body.bar-off #lbar,body.bar-off #arcT,body.bar-off[data-view=split] #graph{transform:translateY(calc(-1 * var(--bo)))}
+  body.menu-open #nav{transform:none;transition:none}   /* il menu aperto si misura sulla pagina, non sulla testata che si muove */
+  #list{--lt:calc(var(--hh) + var(--lh));top:0;padding-top:var(--lt);scroll-padding-top:calc(var(--lt) - var(--bo));clip-path:inset(calc(var(--lt) - var(--bo)) 0 0 0);transition:padding-top .32s cubic-bezier(.2,.7,.2,1),clip-path .32s cubic-bezier(.2,.7,.2,1)}
+  body[data-view=split] #list{--lt:calc(var(--hh) + var(--lh) + var(--mh));top:0}
+  @media (prefers-reduced-motion:reduce){ #nav,#lbar,#arcT,#list,body[data-view=split] #graph{transition:none} }
+
   /* scheda dal basso, a tutto schermo */
   #detail,body[data-view=split] #detail{width:100vw;border-left:0;transform:translateY(103%)}
   body.has-detail #detail,body.has-detail[data-view=split] #detail{transform:none}
@@ -718,10 +729,25 @@ function setPal(k){ const p=PALS.find(x=>x.k===k); const s=document.documentElem
 function initDir(){ document.documentElement.style.setProperty('--cs',CHAIRSIZE[DIR]+'px'); setPal(DIRPAL[DIR]); closeDetail(); buildHome(); if(VIEW==='home') enterHome(); requestAnimationFrame(gResize); }
 /* l'archivio è uno solo: la lista, da sola (list) o con la mappa accanto (split). Dal menu si torna com'era l'ultima volta */
 const ARCH=['list','split']; let LASTV='list';
+/* su telefono, scorrendo i nomi in giù la testata e la barra escono in alto: tornano appena si risale, quando si cambia vista e quando si apre il menu.
+   BAR.y è l'ultima posizione letta, BAR.a il punto in cui si è cambiato verso: servono 10px nello stesso verso, così un dito che trema non muove niente.
+   Escono solo dopo che i primi nomi sono passati sotto la barra, e mai mentre si scrive nel campo. Sotto zero e oltre il fondo è il rimbalzo di Safari, e non conta */
+const LIST=$('#list'), BAR={y:0,a:0,d:0};
+function barSet(off){ if(B.classList.contains('bar-off')!==off) B.classList.toggle('bar-off',off); }
+function barShow(){ barSet(false); BAR.y=BAR.a=LIST.scrollTop; BAR.d=0; }
+LIST.addEventListener('scroll',()=>{ const y=LIST.scrollTop;
+  if(y<=0||!NAR()){ barShow(); return; }
+  if(y>LIST.scrollHeight-LIST.clientHeight) return;
+  const d=Math.sign(y-BAR.y); if(d&&d!==BAR.d){ BAR.d=d; BAR.a=BAR.y; } BAR.y=y;
+  if(B.classList.contains('has-detail')||B.classList.contains('menu-open')) return;
+  if(d<0){ if(BAR.a-y>10) barSet(false); }
+  else if(d>0&&y-BAR.a>10&&document.activeElement!==$('#q')&&y>$('#nav').offsetHeight+$('#lbar').offsetHeight) barSet(true); },{passive:true});
+['#nav','#lbar'].forEach(s=>$(s).addEventListener('focusin',barShow));   /* chi arriva con la tastiera a un comando uscito lo ritrova a schermo */
 function go(v){ if(v==='arch') v=LASTV; if(v===VIEW&&v!=='home') return; const was=VIEW; VIEW=v; if(ARCH.includes(v)) LASTV=v; B.dataset.view=v;
   if(!(ARCH.includes(was)&&ARCH.includes(v))) closeDetail(true);   /* mostrare o nascondere la mappa non chiude la scheda o il modulo aperti */
   $$('#nav nav a').forEach(a=>a.classList.toggle('on',a.dataset.go===v||(a.dataset.go==='arch'&&ARCH.includes(v))));
   const mp=v==='split'; $('#vList').setAttribute('aria-pressed',v==='list'?'true':'false'); $('#vMap').setAttribute('aria-pressed',mp?'true':'false');
+  barShow();
   if(v==='home') enterHome();
   if(mp){ gOpen(); requestAnimationFrame(gResize); }
   mark(); }
@@ -1086,7 +1112,7 @@ function chairDraw(ry,rx,M=CH3,el=ch3El){ const cy=Math.cos(ry), sy=Math.sin(ry)
   el.setAttribute('d',d); }
 chairDraw(.7,.45);
 /* menu su telefono */
-function setMenu(on){ B.classList.toggle('menu-open',on); $('#mb').setAttribute('aria-expanded',on?'true':'false'); }
+function setMenu(on){ if(on) barShow(); B.classList.toggle('menu-open',on); $('#mb').setAttribute('aria-expanded',on?'true':'false'); }
 $('#mb').onclick=e=>{ e.stopPropagation(); setMenu(!B.classList.contains('menu-open')); };
 function buildHome(){ stage.innerHTML=TPL[DIR](); fillLogos(stage); H.L=$$('.l',stage).map(el=>({el,hx:0,hy:0,r:6,dx:0,dy:0,rot:0,vx:0,vy:0,vr:0,st:0,wait:0,heal:0})); qexShow(); }
 /* dove sta di casa ogni lettera. Con le sedie che cadono prima alza il testo: il payoff va poco sotto il menu */
