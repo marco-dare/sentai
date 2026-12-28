@@ -605,8 +605,10 @@ for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const s=shared(P[i],P
    scheda che c'era in quel momento. Fin lì vale la sua scelta, per chi è arrivato dopo vale la regola di tutti.
    Quando ci sono i legami del sistema (LEG) si vedono solo quelli, sempre con un motivo, anche tra le persone che aveva tenuto */
 function connect(p){ const letto=()=>LEG.fatte.size>0, auto=o=>o!==p&&(!p.vic||o.num>p.visti)&&!letto(o);
-  /* chi il modulo proponeva e la persona ha tolto non torna: tra le schede che c'erano, proponeva solo quelle con parole in comune */
-  const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; return !!a.vic&&b.num<=a.visti&&!a.vic.includes(b.num)&&shared(a,b)>0; };
+  /* chi il modulo proponeva e la persona ha tolto non torna: tra le schede che c'erano, proponeva solo quelle con parole in comune, e non più di quante ne dà suggest().
+     Se le ha tenute tutte non ha tolto nessuno: chi manca non gliel'avevamo proposto */
+  const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; if(!a.vic||b.num>a.visti||a.vic.includes(b.num)||!shared(a,b)) return false;
+    const s=P.filter(q=>q!==a&&q.num<=a.visti).map(q=>shared(a,q)).filter(Boolean), due=s.filter(x=>x>1).length; return a.vic.length<(due>4?Math.min(8,due):Math.min(4,s.length)); };
   P.forEach(o=>{ const l=o!==p&&letto(o)&&LEG.m.get(pk(p.num,o.num)); if(l&&!tolto(o)){ link(p,o,l[0]+1); WHY.set(pk(p.num,o.num),l[1]); } });
   if(p.vic) P.forEach(o=>{ if(o!==p&&p.vic.includes(o.num)&&!letto(o)) link(p,o,Math.max(1,shared(p,o))); });
   P.forEach(o=>{ if(auto(o)){ const s=shared(p,o); if(s>=2) link(p,o,s); } });
@@ -731,7 +733,7 @@ async function ask(q,told){ q=String(q||'').trim(); if(q.length<2||(ASK.ctl&&ASK
   if(LOADING&&LOADP){ await LOADP; if(ASK.ctl!==ctl) return; }   /* elenco ancora in arrivo: prima si aspetta, poi si cerca */
   await askProbe(); if(ASK.ctl!==ctl) return;
   let r=null, err='off';
-  if(ASKAPI&&!PROTO) try{ const j=await sb('/functions/v1/chiedi',{method:'POST',wait:45000,body:{v:2,q,storia:ASK.hist.slice(-2).map(h=>({q:h.q,a:h.a,people:h.num}))}});
+  if(ASKAPI&&!PROTO) try{ const j=await sb('/functions/v1/chiedi',{method:'POST',wait:45000,body:{v:2,q,tolti:[...LEG.m.keys()].filter(k=>!WHY.has(k)).slice(0,300),storia:ASK.hist.slice(-2).map(h=>({q:h.q,a:h.a,people:h.num}))}});
       if(j&&j.answer&&ASK.ctl===ctl){ if(j.people.some(n=>!P.some(p=>p.num===n))) try{ await reloadPeople(); }catch(x){}   /* qualcuno è entrato dopo l'apertura della pagina */
         const ids=j.people.map(n=>P.findIndex(p=>p.num===n)+1).filter(Boolean); r=Object.assign(j,{num:j.people,people:ids,none:j.people.length>0&&!ids.length}); } }
     catch(x){ err=x.status===429?'tante':'no'; if(x.status===404||x.status===503){ ASKAPI=false; chatNote(); } else if(x.status===409){ ASKAPI=false; NOCARDS=true; chatNote(); } }   /* 409: nessuna scheda leggibile */

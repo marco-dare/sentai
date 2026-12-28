@@ -192,7 +192,7 @@ function testo(v: unknown, max: number): string {
   return v.replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
-function leggi(raw: string): { q: string; storia: Turno[]; tutto: boolean } {
+function leggi(raw: string): { q: string; storia: Turno[]; tutto: boolean; tolti: Set<string> } {
   let j: Record<string, unknown>;
   try {
     j = JSON.parse(raw);
@@ -207,7 +207,9 @@ function leggi(raw: string): { q: string; storia: Turno[]; tutto: boolean } {
     const t = { q: testo(h?.q, MAX_Q), a: testo(h?.a, MAX_A), people: (Array.isArray(h?.people) ? h.people : []).filter(Number.isInteger).slice(0, 200) };
     if (t.q && t.a) storia.push(t);
   }
-  return { q, storia, tutto: j.v === 2 };
+  // le affinità che una delle due persone ha tolto nel modulo: lo sa la pagina, che non le mostra, e qui non si nominano ("16 39")
+  const tolti = new Set((Array.isArray(j.tolti) ? j.tolti : []).slice(0, 300).filter((k): k is string => typeof k === 'string' && /^\d+ \d+$/.test(k)));
+  return { q, storia, tutto: j.v === 2, tolti };
 }
 
 // I link come li mostra la pagina: senza gli indirizzi email. Chi ne scrive uno tra i link non lo vede pubblicato,
@@ -395,7 +397,7 @@ Deno.serve(async (req: Request) => {
       return rispondi(200, pezzi);
     }
     if (!key) throw new Stop(503, 'chiave', 'ANTHROPIC_API_KEY non impostata');
-    const { q, storia, tutto } = leggi(raw);
+    const { q, storia, tutto, tolti } = leggi(raw);
 
     const [lette, sentai, siti, legati] = await Promise.all([schede(), anni(), tutto ? dalSito() : new Map<number, Appunto>(), tutto ? fili() : []]);
     const righe = tutto && lette.length < (lette[0]?.pubblicate ?? 0) ? await soloSito(lette, siti) : lette;
@@ -407,7 +409,7 @@ Deno.serve(async (req: Request) => {
     const puo = await db('/rest/v1/rpc/conta_domanda', chiave('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), {});
     if (puo !== true) throw new Stop(429, 'tante', 'tetto raggiunto');
 
-    const { answer, people, usage } = await claude(key, q, storia, righe, sentai, siti, legati, t0);
+    const { answer, people, usage } = await claude(key, q, storia, righe, sentai, siti, legati.filter((l) => !tolti.has(`${l.a} ${l.b}`)), t0);
     // nei registri solo i conti, mai il testo
     console.log(`ok ${Date.now() - t0} ms · in ${usage.input_tokens} · riusati ${usage.cache_read_input_tokens ?? 0} · out ${usage.output_tokens} · persone ${people.length}`);
     return rispondi(200, { answer, people, source: 'claude' });
