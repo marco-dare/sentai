@@ -1022,8 +1022,8 @@ function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof
    <p class="d-own">Se questa scheda è tua e vuoi modificarla o eliminarla, scrivi a ${ML}.</p></div>`;
   D.scrollTop=quiet?y:0; B.classList.add('has-detail'); mark();
   $$('.sel').forEach(e=>e.classList.remove('sel')); $$(`[data-open="${i}"].row`).forEach(e=>e.classList.add('sel')); if(!quiet||inD) $('.d-name',D).focus({preventScroll:true}); }
-/* GLI INDIRIZZI. Ogni sezione ha il suo, dopo il cancelletto: #persone, #mappa, #info, #privacy, #aggiungiti, #chat, #scheda-10 (il numero
-   della scheda). Un pannello aperto con la mappa accanto è #mappa/aggiungiti. Ricaricando si resta lì, e il link si può mandare.
+/* GLI INDIRIZZI. Ogni sezione ha il suo, dopo il cancelletto: #persone, #mappa, #info, #privacy, #aggiungiti, #chat, e per una scheda
+   il nome di chi è: #marco-da-re. Un pannello aperto con la mappa accanto è #mappa/aggiungiti, una scheda #mappa/marco-da-re. Ricaricando si resta lì, e il link si può mandare.
    Il cancelletto perché GitHub Pages non riscrive gli indirizzi: un percorso senza un file risponde 404.
    mark() si chiama dopo ogni cambio e scrive l'indirizzo una volta sola, a cambio finito (openAdd passa da go, ma il passo è uno).
    Una sezione o un pannello nuovi aggiungono un passo alla cronologia: l'Indietro, e il gesto del telefono, tornano dov'eri.
@@ -1032,7 +1032,13 @@ function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof
    AT è dov'eravamo all'ultima scrittura. WANT è la scheda chiesta dall'indirizzo, finché l'elenco non è arrivato */
 const SEZ={home:'',list:'persone',split:'mappa',info:'info',privacy:'privacy'}, secNow=()=>typeof SEL==='number'?'scheda':SEL;
 let AT={v:'home',k:null}, MARK=false, WANT=null;
-function addr(){ const k=secNow(), x=k==='scheda'?'scheda-'+P[SEL].num:k==='add'?'aggiungiti':k==='chat'?'chat':''; return x?(VIEW==='split'?'mappa/':'')+x:SEZ[VIEW]; }
+/* il nome nell'indirizzo: minuscolo, senza accenti, con i trattini. Se due persone si chiamano uguale, chi è arrivato dopo ha in coda
+   il suo numero (anna-rossi-27), e così chi ha per nome una parola degli indirizzi. Un nome senza lettere latine resta scheda-10.
+   I vecchi indirizzi col numero (#scheda-10) si aprono ancora, e si riscrivono col nome */
+const sl=t=>norm(t).trim().replace(/ +/g,'-'), sbase=p=>(p.sb&&p.sb[0]===p.name?p.sb:(p.sb=[p.name,sl(p.name.replace(/&#\d+;/g,' '))]))[1];
+const slug=p=>{ const b=sbase(p); return !b?'scheda-'+p.num:/^(persone|mappa|info|privacy|aggiungiti|chat|scheda-\d+)$/.test(b)||P.some(o=>o.num<p.num&&sbase(o)===b)?b+'-'+p.num:b; };
+const bySlug=x=>{ const m=/^scheda-(\d+)$/.exec(x); return P.findIndex(m?p=>p.num===+m[1]:p=>slug(p)===x); };
+function addr(){ const k=secNow(), x=k==='scheda'?slug(P[SEL]):k==='add'?'aggiungiti':k==='chat'?'chat':''; return x?(VIEW==='split'?'mappa/':'')+x:SEZ[VIEW]; }
 /* l'indirizzo intero. Il resto della riga (?pub, ?pal) non cambia, tranne il vecchio ?view=, che ora si legge dopo il cancelletto */
 function addrUrl(h){ let q=location.search; if(/[?&]view=/.test(q)){ const u=new URLSearchParams(q); u.delete('view'); q=u.size||[...u].length?'?'+u:''; } return location.pathname+q+(h?'#'+h:''); }
 function mark(){ if(MARK||EMBED) return; MARK=true; queueMicrotask(()=>{ MARK=false; if(!PHONE) addrPut(); }); }
@@ -1044,17 +1050,18 @@ function addrPut(){ const v0=AT.v, k0=AT.k, v=VIEW, k=secNow(), h=addr(), st=his
   if((k===k0&&ARCH.includes(v)&&ARCH.includes(v0))||(k==='msg'&&k0)){ same(); return; }   /* lista o mappa; il messaggio al posto del modulo */
   history.pushState({da:now},'',addrUrl(h)); }
 /* dall'indirizzo alla pagina: all'apertura, con Indietro e Avanti, e se si scrive a mano un altro cancelletto */
-function route(h,first){ let [a,b='']=h.split('/'); if(/^(scheda-\d+|chat|aggiungiti)$/.test(a)){ b=a; a='persone'; }
-  const v=Object.keys(SEZ).find(x=>SEZ[x]===a)||'home', m=ARCH.includes(v)&&/^scheda-(\d+)$/.exec(b); WANT=null;
+/* un nome scritto a mano con maiuscole o accenti (#Marco-Da-Rè) vale lo stesso. Quello che non è un indirizzo nostro (il ritorno dalla mail) porta in home */
+function route(h,first){ let [a,b='']=/[=&]/.test(h)?['']:h.split('/').map(x=>{ try{ x=decodeURIComponent(x); }catch(e){} return sl(x); }); if(a&&!b&&!Object.values(SEZ).includes(a)){ b=a; a='persone'; }
+  const v=Object.keys(SEZ).find(x=>SEZ[x]===a)||'home', m=ARCH.includes(v)&&b&&b!=='chat'&&b!=='aggiungiti'; WANT=null;
   if(first||v!==VIEW) go(v);
-  if(m){ const i=P.findIndex(p=>p.num===+m[1]); if(i>-1){ if(SEL!==i) openDetail(i); } else { closeDetail(true); if(LIVE&&!RD) WANT=+m[1]; else lost(); } }
+  if(m){ const i=bySlug(b); if(i>-1){ if(SEL!==i) openDetail(i); } else { closeDetail(true); if(LIVE&&!RD) WANT=b; else lost(); } }
   else if(ARCH.includes(v)&&b==='chat'){ if(typeof SEL==='number'&&CHATBACK) closeDetail(); else if(SEL!=='chat') openChat(); }
   else if(ARCH.includes(v)&&b==='aggiungiti') openAdd();
   else closeDetail(true);
   AT={v:VIEW,k:secNow()}; mark(); }
 const lost=()=>toast('Questa scheda non è in archivio');
 /* l'elenco è arrivato: si apre la scheda chiesta dall'indirizzo, se nel frattempo non si è andati altrove */
-function wanted(){ const i=P.findIndex(p=>p.num===WANT); WANT=null; if(SEL!=null||!ARCH.includes(VIEW)) return; if(i>-1) openDetail(i); else lost(); AT={v:VIEW,k:secNow()}; mark(); }
+function wanted(){ const i=bySlug(WANT); WANT=null; if(SEL!=null||!ARCH.includes(VIEW)) return; if(i>-1) openDetail(i); else lost(); AT={v:VIEW,k:secNow()}; mark(); }
 addEventListener('popstate',()=>{ if(!EMBED&&!PHONE) route(location.hash.slice(1)); });
 /* all: si chiude tutto. Senza, una scheda aperta dalla chat torna alla chat, e solo la chiusura dopo esce.
    Chiusa la chat la lista torna intera: senza la risposta accanto non si capirebbe perché mostra solo alcune persone */
