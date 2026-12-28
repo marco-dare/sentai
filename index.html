@@ -259,7 +259,7 @@ body.asking .empty{visibility:hidden}
 /* ── AGGIUNGITI · dentro la scheda, con la stessa forma della scheda di una persona ── */
 .ad input,.ad textarea{display:block;width:100%;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);padding:5px 0;outline:0;border-radius:0;resize:none;user-select:text;-webkit-user-select:text}
 .ad input:focus,.ad textarea:focus{border-color:currentColor}
-.ad ::placeholder{color:var(--mute);opacity:.9}
+.ad ::placeholder{color:var(--mute);opacity:.55}
 .ad .d-name{line-height:1.15;margin:10px 0 0}
 /* un campo: il nome sopra, sempre visibile, e sotto dove si scrive. t2 è 16px: sotto quella misura il telefono ingrandisce la pagina appena ci entri */
 .f{display:block;margin-top:22px;min-width:0}
@@ -1407,7 +1407,7 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    <h2 class="d-name">${rev?'Controlla e manda':'Aggiungiti'}</h2>
    ${rev?'<p class="ad-rev">Email confermata. Controlla la scheda, correggi quello che vuoi, metti le spunte e mandala.</p>':''}
    <div class="f2"><label class="f"><span class="f-l">Nome *</span><input name="nome" maxlength="28" autocomplete="given-name" required></label><label class="f"><span class="f-l">Cognome *</span><input name="cognome" maxlength="31" autocomplete="family-name" required></label></div>
-   <label class="f"><span class="f-l">Che cosa fai *</span><input name="ruolo" maxlength="40" autocomplete="off" placeholder="Sound designer, Marketing - Nome azienda" required></label>
+   <label class="f"><span class="f-l">Di cosa ti occupi *</span><input name="ruolo" maxlength="40" autocomplete="off" placeholder="Graphic designer, Regista, Moda - Azienda" required></label>
    <div class="f f-c"><label class="f-l" for="adCt">Dove vivi *</label><input id="adCt" name="citta" required maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="adCl"><div class="cl" id="adCl" role="listbox" aria-label="Città" hidden></div></div>
    <div class="f" id="adEd" role="group" aria-labelledby="adEdL"${ANNI?'':' hidden'}><span class="f-l" id="adEdL">Sentài a cui hai partecipato *</span><div class="ed">${sentaiYears().map(y=>`<label><input type="checkbox" name="ed" value="${y}"><span>${y}</span></label>`).join('')}</div></div>
    <label class="f"><span class="f-l">Su di te *</span><textarea name="desc" rows="4" maxlength="800" required></textarea></label>
@@ -1608,7 +1608,7 @@ function sendErr(x){ if(!x.status) return 'Non riusciamo a collegarci. Controlla
 async function adSend(){ if(SENDING) return; igTidy(); adPreview(); const nm=clean(AD.nome), cg=clean(AD.cognome), name=(nm+' '+cg).trim(), email=AD.email.trim(), rev=!!(CONF&&CONF.rev);
   if(!nm){ adErr('Scrivi il tuo nome','nome'); return; }
   if(!cg){ adErr('Scrivi il tuo cognome','cognome'); return; }
-  if(!clean(AD.ruolo)){ adErr('Scrivi che cosa fai','ruolo'); return; }
+  if(!clean(AD.ruolo)){ adErr('Scrivi di cosa ti occupi','ruolo'); return; }
   if(!clean(AD.citta)){ adErr('Scrivi dove vivi','citta'); return; }
   if(ANNI&&!AD.ed.length){ adErr('Scegli almeno un Sentài a cui hai partecipato',$('[name=ed]',D)); return; }   /* senza la colonna nel database gli anni sono nascosti, e non si chiedono */
   if(!clean(AD.desc)){ adErr('Scrivi qualcosa su di te','desc'); return; }
