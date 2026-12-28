@@ -295,7 +295,14 @@ body.asking .empty{visibility:hidden}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 12px;border:1px solid var(--mute);transition:color .2s,border-color .2s}
 .chips button:hover{color:var(--accent);border-color:currentColor}
-.chips .ic{width:11px;height:11px}
+.chips .ic{width:11px;height:11px;transition:opacity .2s}
+/* finché si scrive di sé (.wr) le persone proposte cambiano e non si tolgono ancora: la X è spenta. Le due frasi stanno una sull'altra, così finendo di scrivere non si sposta niente */
+.near-h{display:grid}
+.near-h > *{grid-area:1/1}
+.near-h > :last-child,.wr .near-h > :first-child{visibility:hidden}
+.wr .near-h > :last-child{visibility:visible}
+.wr .chips button{pointer-events:none}
+.wr .chips .ic{opacity:.25}
 /* gli anni di Sentài: si toccano, e quelli scelti si riempiono */
 .ed{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ed label{position:relative;cursor:pointer}
@@ -1360,6 +1367,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-close]')){ closeDetail(); return; }
   if(e.target.closest('[data-link]')){ e.preventDefault(); return; }
   const tg=e.target.closest('[data-tag]'); if(tg){ const t=tg.dataset.tag; closeDetail(true); if(!ARCH.includes(VIEW)) go('arch'); $('#q').value=t; setQuery(t); return; }   /* un tag cerca chi ha lo stesso */
+  if(e.target.closest('#adNear.wr')&&!e.target.closest('.tip,[data-rimetti]')){ const f=document.activeElement; if(f===fld('desc')||f===fld('ruolo')) f.blur(); return; }   /* toccando le persone proposte si finisce di scrivere. Per toglierne una serve un altro tocco, con la X accesa */
   const no=e.target.closest('[data-no]'); if(no){ AD.no.push(+no.dataset.no); adPreview(); $('#adNear').focus({preventScroll:true}); return; }
   if(e.target.closest('[data-rimetti]')){ AD.no=[]; adPreview(); $('#adNear').focus({preventScroll:true}); return; }
   if(e.target.closest('[data-altro]')){ adLinks([...AD.links,'']); [...$$('[name=link]',D)].pop().focus(); return; }
@@ -1408,8 +1416,8 @@ const telOf=v=>{ const t=v.replace(/[\s().\-]/g,'').replace(/^00/,'+'); return /
 /* le tre spunte in fondo al modulo. ok: ha 18 anni e ha letto l'informativa. pub: consenso a pubblicare la scheda.
    inv: consenso a ricevere gli inviti, facoltativo. Nessuna parte già messa: il consenso deve essere un gesto di chi scrive */
 const fld=n=>$('#addForm').elements[n], ADK=['nome','cognome','ruolo','citta','desc','ig','email','tel'], ADC=['ok','pub','inv','em','tv','web'];
-/* il nome di un campo con la sua (i). Col mouse basta il CSS; .on serve alla tastiera e al tocco. Esc la chiude senza chiudere il modulo */
-const tipL=(id,l,t)=>`<div class="f-r"><label class="f-l" for="${id}">${l}</label><span class="tip"><button type="button" class="tip-b" aria-label="Suggerimento" aria-describedby="${id}T"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button><span class="tip-t" role="tooltip" id="${id}T">${t}</span></span></div>`;
+/* il nome di un campo con la sua (i). Con g è il nome di un gruppo e non di un campo. Col mouse basta il CSS; .on serve alla tastiera e al tocco. Esc la chiude senza chiudere il modulo */
+const tipL=(id,l,t,g)=>`<div class="f-r">${g?`<span class="f-l">${l}</span>`:`<label class="f-l" for="${id}">${l}</label>`}<span class="tip"><button type="button" class="tip-b" aria-label="Suggerimento" aria-describedby="${id}T"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button><span class="tip-t" role="tooltip" id="${id}T">${t}</span></span></div>`;
 const tipOn=el=>$$('.tip.on').concat(el||[]).forEach(x=>x.classList.toggle('on',x===el));
 D.addEventListener('focusin',e=>{ const b=e.target.closest('.tip-b'); tipOn(b&&b.matches(':focus-visible')?b.parentNode:null); });
 D.addEventListener('click',e=>{ const b=e.target.closest('.tip-b'); if(b&&(!e.detail||!matchMedia('(hover:hover)').matches)) tipOn(b.parentNode.classList.contains('on')?null:b.parentNode); });
@@ -1468,13 +1476,16 @@ const adMore=()=>{ $('[data-altro]',D).hidden=AD.links.length>=LMAX||!AD.links[A
 /* un avviso dentro il modulo. Con un campo va sotto quel campo e ci porta, senza va sopra il pulsante. Sparisce appena si scrive */
 function adErr(t,k){ $$('.ad-err',D).forEach(e=>e.remove()); const f=$('#addForm'); if(!t||!f) return; const p=document.createElement('p'); p.className='ad-err'; p.setAttribute('role','alert'); p.textContent=t;
   const el=k&&(k.nodeType?k:fld(k)); if(el){ (el.closest('.ad-ok,.f-at,.ed')||el).after(p); el.focus({preventScroll:true}); } else $('.ad-go',f).before(p); (el||p).scrollIntoView({block:'center'}); }
+/* le proposte valgono quando la persona ha finito: servono «Di cosa ti occupi» e «Su di te», e non deve più scriverci dentro. Così nessuno toglie qualcuno guardando una proposta a metà */
+function nearW(f){ const nb=$('#adNear'); if(nb) nb.classList.toggle('wr',!fld('ruolo').value.trim()||!fld('desc').value.trim()||f===fld('ruolo')||f===fld('desc')); }
+D.addEventListener('focusin',e=>nearW(e.target)); D.addEventListener('focusout',()=>nearW(null));
 function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); ADC.forEach(k=>AD[k]=!!(fld(k)&&fld(k).checked)); AD.links=$$('[name=link]',D).map(e=>e.value); AD.ed=$$('[name=ed]:checked',D).map(e=>+e.value); adMore();
   const em=$('#adEm'); if(em) em.hidden=!AD.email.trim();   /* la scelta di mostrare l'email compare quando c'è un'email. Lo stesso per il telefono */
   const tv=$('#adTv'); if(tv) tv.hidden=!AD.tel.trim();
   const tags=tagsFrom(AD.ruolo+' '+AD.desc), all=POSTA||(CONF&&CONF.rev)?[]:suggest(tags), near=all.filter(o=>!AD.no.includes(o.num)), nb=$('#adNear'); AD.vic=near.map(o=>o.num);
   /* le persone vicine compaiono solo quando quello che si scrive ne richiama qualcuna */
-  const h=!all.length?'':`<span class="f-l">Possibili affinità</span>${near.length?`<div class="chips">${near.map(o=>`<button type="button" data-no="${o.num}" aria-label="Togli ${o.name}"><span>${o.name}</span><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`).join('')}</div><p class="f-h">Se avete qualcosa in comune sarete collegati nella mappa e nella scheda. Togli chi non c’entra.</p>`:''}${near.length<all.length?'<button type="button" class="ad-more" data-rimetti>Rimetti chi hai tolto</button>':''}`;
-  if(nb.dataset.h!==h){ nb.dataset.h=h; nb.innerHTML=h; } nb.hidden=!h;
+  const h=!all.length?'':`${tipL('adNe','Possibili affinità','Nascono da quello che scrivi di te e si aggiornano finché non hai finito. Togli solo chi non c’entra: di norma non sarete collegati. Dopo la pubblicazione possiamo trovarne altre.',1)}${near.length?`<div class="chips">${near.map(o=>`<button type="button" data-no="${o.num}" aria-label="Togli ${o.name}"><span>${o.name}</span><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`).join('')}</div><div class="near-h"><p class="f-h">Se avete qualcosa in comune sarete collegati nella mappa e nella scheda. Togli chi non c’entra.</p><p class="f-h">Si aggiornano mentre scrivi. Quando hai finito di raccontarti puoi togliere chi non c’entra.</p></div>`:''}${near.length<all.length?'<button type="button" class="ad-more" data-rimetti>Rimetti chi hai tolto</button>':''}`;
+  if(nb.dataset.h!==h){ nb.dataset.h=h; nb.innerHTML=h; } nb.hidden=!h; nearW(document.activeElement);
   $('#adTags').innerHTML=tags.map(t=>`<span>${t}</span>`).join(''); ghostText(); }
 /* la riga segnaposto in fondo alla lista: «Il tuo nome», oppure quello che stai scrivendo */
 function ghostText(){ const on=SEL==='add', n=on?clean(AD.nome+' '+AD.cognome):'', c=on?cityOf(clean(AD.citta)):'';
