@@ -88,6 +88,24 @@ body[data-view=split] #graph{right:50%}
 body[data-view=split] #list{left:50%}
 #list,#info{overflow:auto}
 #list,#graph{top:calc(var(--hh) + var(--lh))}
+/* su computer i nomi non sono tagliati sotto la barra: salgono fino in cima alla pagina e sfumano passando dietro la barra e la testata, come nell'archivio di Formafantasma.
+   La lista parte dalla cima, con sopra un vuoto alto quanto testata e barra (--lt): sotto la barra i nomi sono ancora quasi pieni, dietro la testata restano un'ombra.
+   Vale dove sopra la colonna dei nomi non c'è niente: pagina larga, lista da sola, ricerca chiusa. Dove ci finirebbero sotto il marchio, il menu o i comandi
+   (pagina stretta, mappa accanto, scheda aperta, campo di ricerca aperto) i nomi si spengono in venti pixel appena sotto la barra, senza il taglio netto:
+   è lo spazio tra il filo del campo di ricerca e la prima riga, così a lista ferma non sfuma niente.
+   --m1 e --m2 sono quanto si vedono i nomi a metà testata e in --mp, --me è il punto da cui sono pieni: sono dichiarate, così tra un modo e l'altro si passa piano */
+@property --m1{syntax:"<number>";inherits:true;initial-value:0}
+@property --m2{syntax:"<number>";inherits:true;initial-value:0}
+@property --mp{syntax:"<length>";inherits:true;initial-value:0px}
+@property --me{syntax:"<length>";inherits:true;initial-value:0px}
+@media (min-width:641px){
+  #list{--lt:calc(var(--hh) + var(--lh));--m1:0;--m2:0;--mp:calc(var(--lt) - 8px);--me:calc(var(--lt) + 12px);top:0;padding-top:var(--lt);scroll-padding-top:var(--lt);transition:--m1 .3s,--m2 .3s,--mp .3s,--me .3s;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,var(--m1)) calc(var(--hh) * .55),rgba(0,0,0,var(--m2)) var(--mp),#000 var(--me));
+    mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,var(--m1)) calc(var(--hh) * .55),rgba(0,0,0,var(--m2)) var(--mp),#000 var(--me))}
+  @media (prefers-reduced-motion:reduce){ #list{transition:none} }
+}
+@media (min-width:1140px){ body[data-view=list]:not(.has-detail):not(.q-open) #list{--m1:.14;--m2:.42;--mp:var(--hh);--me:var(--lt)} }
+@media (min-width:1580px){ body[data-view=list].has-detail:not(.q-open) #list{--m1:.14;--m2:.42;--mp:var(--hh);--me:var(--lt)} }
 body[data-view=info] #info{display:block}
 body[data-view=privacy] #privacy{display:block;overflow:auto}
 
@@ -754,6 +772,9 @@ LIST.addEventListener('scroll',()=>{ const y=LIST.scrollTop;
   if(d<0){ if(BAR.a-y>10) barSet(false); }
   else if(d>0&&y-BAR.a>10&&document.activeElement!==$('#q')&&y>$('#nav').offsetHeight+$('#lbar').offsetHeight) barSet(true); },{passive:true});
 ['#nav','#lbar'].forEach(s=>$(s).addEventListener('focusin',barShow));   /* chi arriva con la tastiera a un comando uscito lo ritrova a schermo */
+/* su computer i nomi passano dietro testata e barra: la rotella deve scorrerli anche con il puntatore lì sopra, se sotto c'è la lista */
+['#nav','#lbar'].forEach(s=>$(s).addEventListener('wheel',e=>{ if(!ARCH.includes(VIEW)||NAR()||e.ctrlKey||e.metaKey||e.clientX<LIST.getBoundingClientRect().left||e.clientX>LIST.getBoundingClientRect().right) return;
+  LIST.scrollTop+=e.deltaY*(e.deltaMode===1?35:e.deltaMode===2?LIST.clientHeight:1); },{passive:true}));
 function go(v){ if(v==='arch') v=LASTV; if(v===VIEW&&v!=='home') return; const was=VIEW; VIEW=v; if(ARCH.includes(v)) LASTV=v; B.dataset.view=v;
   if(!(ARCH.includes(was)&&ARCH.includes(v))) closeDetail(true);   /* mostrare o nascondere la mappa non chiude la scheda o il modulo aperti */
   $$('#nav nav a').forEach(a=>a.classList.toggle('on',a.dataset.go===v||(a.dataset.go==='arch'&&ARCH.includes(v))));
@@ -1981,7 +2002,7 @@ function arrow(e){ const d={ArrowDown:1,ArrowUp:-1}[e.key], card=typeof SEL==='n
   if(!d||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.isComposing||PHONE||!ARCH.includes(VIEW)||(SEL!=null&&!card)||$('dialog[open]')) return false;
   if(q&&d<0) return false;
   const R=$$('#rows .row[data-open]:not(.off)'), at=document.activeElement.closest('#rows .row'), cur=card&&!q?SEL:at?(at.dataset.open?+at.dataset.open:P.length):null; if(!R.length) return false;
-  let r; if(q) r=R[0]; else if(cur==null){ if(d<0) return false; const y=$('#list').getBoundingClientRect().top; r=R.find(x=>x.getBoundingClientRect().top>=y)||R[0]; }
+  let r; if(q) r=R[0]; else if(cur==null){ if(d<0) return false; const y=LIST.getBoundingClientRect().top+(parseFloat(getComputedStyle(LIST).scrollPaddingTop)||0); r=R.find(x=>x.getBoundingClientRect().top>=y)||R[0]; }
   else r=d>0?R.find(x=>+x.dataset.open>cur):[...R].reverse().find(x=>+x.dataset.open<cur);
   e.preventDefault(); if(!r){ if(d<0&&!card) qOpen(); return true; }
   if(card&&!q){ openDetail(+r.dataset.open); BACKF=r; } else r.focus({preventScroll:true});
