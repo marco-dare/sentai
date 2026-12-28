@@ -267,6 +267,14 @@ body.asking .empty{visibility:hidden}
 .f input,.f textarea{font-size:var(--t2);line-height:1.38;border-bottom-color:var(--mute)}
 .f input{height:40px;padding:0}
 .f textarea{padding:8px 0}
+/* la (i) accanto al nome di un campo: il suggerimento si apre passandoci sopra, con la tastiera o toccandola. Sta sopra la riga, così non copre dove si scrive */
+.f-r{position:relative;display:flex;align-items:center;gap:2px}
+.tip-b{display:grid;place-items:center;width:32px;height:32px;margin:-8px 0;color:var(--mute);transition:color .2s}
+.tip-b .ic{width:16px;height:16px}
+.tip-t{position:absolute;z-index:4;left:0;right:0;bottom:calc(100% + 7px);padding:12px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--mute);line-height:1.45;text-wrap:pretty;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
+.tip.on .tip-t{visibility:visible;opacity:1}
+.tip.on .tip-b{color:var(--accent)}
+@media (hover:hover){ .tip:hover .tip-t{visibility:visible;opacity:1} .tip:hover .tip-b{color:var(--accent)} }
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 .f-h{margin-top:8px;color:var(--mute)}
 .ad-more{min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
@@ -506,6 +514,7 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5H20.5M9 12H20.5M9 17.5H20.5" stroke-linecap="butt"/><circle cx="4.5" cy="6.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="4.5" cy="17.5" r="1.15" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.5 6.5L9 4L15 6.5L20.5 4V17.5L15 20L9 17.5L3.5 20Z" stroke-linejoin="round"/><path d="M9 4V17.5M15 6.5V20" stroke-linecap="butt"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19" stroke-linecap="butt"/></symbol>
+  <symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.4"/><path d="M10 9V14.2" stroke-linecap="butt"/><circle cx="10" cy="6.4" r=".95" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5H20V16H11L7 19.5V16H4Z" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -1397,6 +1406,13 @@ const telOf=v=>{ const t=v.replace(/[\s().\-]/g,'').replace(/^00/,'+'); return /
 /* le tre spunte in fondo al modulo. ok: ha 18 anni e ha letto l'informativa. pub: consenso a pubblicare la scheda.
    inv: consenso a ricevere gli inviti, facoltativo. Nessuna parte già messa: il consenso deve essere un gesto di chi scrive */
 const fld=n=>$('#addForm').elements[n], ADK=['nome','cognome','ruolo','citta','desc','ig','email','tel'], ADC=['ok','pub','inv','em','tv','web'];
+/* il nome di un campo con la sua (i). Col mouse basta il CSS; .on serve alla tastiera e al tocco. Esc la chiude senza chiudere il modulo */
+const tipL=(id,l,t)=>`<div class="f-r"><label class="f-l" for="${id}">${l}</label><span class="tip"><button type="button" class="tip-b" aria-label="Suggerimento" aria-describedby="${id}T"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button><span class="tip-t" role="tooltip" id="${id}T">${t}</span></span></div>`;
+const tipOn=el=>$$('.tip.on').concat(el||[]).forEach(x=>x.classList.toggle('on',x===el));
+D.addEventListener('focusin',e=>{ const b=e.target.closest('.tip-b'); tipOn(b&&b.matches(':focus-visible')?b.parentNode:null); });
+D.addEventListener('click',e=>{ const b=e.target.closest('.tip-b'); if(b&&(!e.detail||!matchMedia('(hover:hover)').matches)) tipOn(b.parentNode.classList.contains('on')?null:b.parentNode); });
+D.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('.tip.on',D)){ e.preventDefault(); e.stopPropagation(); tipOn(null); } });
+addEventListener('pointerdown',e=>{ if(!e.target.closest||!e.target.closest('.tip')) tipOn(null); });
 function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); return; }   /* conferma in sospeso: prima quella */
   if(!ARCH.includes(VIEW)) go('arch'); if(SEL==='chat'||CHATBACK){ CHATBACK=false; askOff(false); applyFilter(); } keepF(); setHov(null); G.hover=null; SEL='add'; chatMark(); $$('.sel').forEach(e=>e.classList.remove('sel'));
   const rev=!!(CONF&&CONF.rev);   /* email già confermata: il modulo torna compilato, da controllare e mandare (vedi confReview) */
@@ -1407,10 +1423,10 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    <h2 class="d-name">${rev?'Controlla e manda':'Aggiungiti'}</h2>
    ${rev?'<p class="ad-rev">Email confermata. Controlla la scheda, correggi quello che vuoi, metti le spunte e mandala.</p>':''}
    <div class="f2"><label class="f"><span class="f-l">Nome *</span><input name="nome" maxlength="28" autocomplete="given-name" required></label><label class="f"><span class="f-l">Cognome *</span><input name="cognome" maxlength="31" autocomplete="family-name" required></label></div>
-   <label class="f"><span class="f-l">Di cosa ti occupi *</span><input name="ruolo" maxlength="40" autocomplete="off" placeholder="Graphic designer, Regista, Moda - Azienda" required></label>
+   <div class="f">${tipL('adRu','Di cosa ti occupi *','Il tuo mestiere in poche parole: si legge accanto al tuo nome nella lista. Se vuoi, aggiungi l’azienda o il settore.')}<input id="adRu" aria-describedby="adRuT" name="ruolo" maxlength="40" autocomplete="off" placeholder="Graphic designer, Regista, Moda - Azienda" required></div>
    <div class="f f-c"><label class="f-l" for="adCt">Dove vivi *</label><input id="adCt" name="citta" required maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="adCl"><div class="cl" id="adCl" role="listbox" aria-label="Città" hidden></div></div>
    <div class="f" id="adEd" role="group" aria-labelledby="adEdL"${ANNI?'':' hidden'}><span class="f-l" id="adEdL">Sentài a cui hai partecipato *</span><div class="ed">${sentaiYears().map(y=>`<label><input type="checkbox" name="ed" value="${y}"><span>${y}</span></label>`).join('')}</div></div>
-   <label class="f"><span class="f-l">Su di te *</span><textarea name="desc" rows="4" maxlength="800" required></textarea></label>
+   <div class="f">${tipL('adDe','Su di te *','Racconta a cosa lavori adesso, un progetto a cui tieni e che cosa ti appassiona fuori dal lavoro. Le cose precise aiutano a trovare le persone affini a te.')}<textarea id="adDe" aria-describedby="adDeT" name="desc" rows="4" maxlength="800" required></textarea></div>
    <div class="f" id="adNear" tabindex="-1" role="group" aria-label="Possibili affinità" hidden></div>
    <div class="d-h d-th">Tag</div><div class="d-tags" id="adTags"></div>
    ${PROTO?`<label class="ad-ok"><input type="checkbox" name="web"><span>Cerca online cose recenti su di me e aggiungile alla scheda</span></label>`:''}
