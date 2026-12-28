@@ -157,6 +157,10 @@ body[data-chair=duef] .chair{--cs:39px}
    Quando cadono il testo sale in alto (di quanto lo calcola measure, in --up), così il mucchio non lo copre */
 #fall{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:none;touch-action:none}
 body[data-chair^=cadono] #fall{display:block}
+/* in Info le sedie cadono a ogni ingresso e restano a terra, in fondo alla finestra: la tela sta ferma sopra il testo e non prende il puntatore,
+   così il testo si scorre, si seleziona e i collegamenti si toccano. Le sedie si afferrano lo stesso: lo decide la pagina, guardando se sotto il dito ce n'è una */
+#fallI{position:fixed;inset:0;width:100%;height:100%;z-index:2;display:none;pointer-events:none}
+body[data-view=info] #fallI{display:block}
 .hA .hq{z-index:2}
 body[data-chair^=cadono] .hA .lead,body[data-chair^=cadono] .hA .hq{transform:translateY(calc(var(--up,0px)*-1))}
 #hud{position:fixed;left:0;top:0;z-index:11;pointer-events:none;font:500 9px/1 var(--mono)}
@@ -260,7 +264,7 @@ body.asking .empty{visibility:hidden}
 .ghint.out{opacity:0}
 
 /* ── INFO ── */
-.inf{max-width:860px;margin:0 auto;padding:0 var(--pad) 150px}
+.inf{max-width:860px;margin:0 auto;padding:0 var(--pad) max(150px,32vh)}   /* in fondo c'è il posto per far salire le ultime righe sopra le sedie */
 /* il titolo di pagina: piccolo, al centro. Su computer Persone e Info non lo hanno, perché nel menu la voce è già segnata: resta a Privacy,
    che nel menu non c'è. Su telefono il menu è chiuso dietro il suo pulsante, e il titolo dice dove si è */
 .ttl{height:var(--th);display:grid;place-items:center;font-size:var(--t1);letter-spacing:.14em;text-transform:uppercase;font-weight:400}
@@ -610,6 +614,7 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
   </section>
 
   <!-- INFO · titolo piccolo al centro, la prima frase in grande, il resto piccolo. Le frasi sono di Marco. L'informativa si apre dal modulo -->
+  <canvas id="fallI" aria-hidden="true"></canvas>
   <section id="info"><div class="inf">
     <h2 class="ttl">Info</h2>
     <p class="inf-p inf-l">Sentài è un progetto no profit che riunisce giovani di Treviso e dintorni: chi vive in città e chi si è trasferito altrove.</p>
@@ -780,7 +785,9 @@ function go(v){ if(v==='arch') v=LASTV; if(v===VIEW&&v!=='home') return; const w
   $$('#nav nav a').forEach(a=>a.classList.toggle('on',a.dataset.go===v||(a.dataset.go==='arch'&&ARCH.includes(v))));
   const mp=v==='split'; $('#vList').setAttribute('aria-pressed',v==='list'?'true':'false'); $('#vMap').setAttribute('aria-pressed',mp?'true':'false');
   barShow();
+  if(was==='info') leaveInfo();   /* prima di entrare altrove: la home, nella prova in cui cadono, rimette le sue */
   if(v==='home') enterHome();
+  if(v==='info') enterInfo();
   if(mp){ gOpen(); requestAnimationFrame(gResize); }
   mark(); }
 
@@ -1100,6 +1107,8 @@ H.c.el=chairEl; H.c2.el=$('#chair2'); H.c.c3=$('.c3',chairEl); H.c2.c3=$('.c3',H
 const CKK={fili:['fili','off'],rossaf:['rossaf','off'],duef:['bluf','rossaf'],fili3:['fili3','off'],duef3:['bluf3','rossaf3'],due4:['blu3','rossa4'],cadono:['off','off'],cadono2:['off','off'],cadono3:['off','off']};
 /* le tre misure della prova in cui cadono: [quante volte la prima, quante su telefono, ogni quanti px di schermo una sedia, minimo, massimo] */
 const FALLK={cadono:[1,6,160,7,10],cadono2:[2,5,230,5,8],cadono3:[3,4,320,4,6]};
+/* quelle di Info: più piccole e meno, perché lì c'è un testo da leggere */
+const FALLI=[.75,4,250,4,7];
 const CR={fili:18.6,bluf:18.6,rossaf:17,fili3:34,bluf3:34,rossaf3:27,blu3:36,rossa4:32,off:0};
 /* i volumi: scatole [centro x,y,z, lati x,y,z] in unità del modello, u è la scala, t la lunghezza di un tassello (0 = tinta unita).
    La blu è la sedia in prospettiva dell'identità (due montanti con la traversa, il sedile, due gambe davanti).
@@ -1340,7 +1349,9 @@ FA.cx=FA.cv.getContext('2d');
 function fallWake(){ FA.idle=0; for(const b of FA.b) b.still=0; }
 function fallSize(){ const d=Math.min(2,devicePixelRatio||1), W=innerWidth, Hh=innerHeight; if(FA.W===W&&FA.H===Hh&&FA.dpr===d) return;
   FA.W=W; FA.H=Hh; FA.dpr=d; FA.cv.width=Math.round(W*d); FA.cv.height=Math.round(Hh*d); fallWake(); }
-function fallReset(){ fallSize(); const W=FA.W, Hh=FA.H, q=FALLK[CHAIR]||FALLK.cadono, base=clamp(Math.min(W,Hh)*.27*q[0],104*q[0],215*q[0]), n=W<640?q[1]:clamp(Math.round(W/q[2]),q[3],q[4]); FA.b=[]; FA.drag=null;
+/* le tele sono due, quella della home e quella di Info: si calcola e si disegna su quella della pagina in cui si è */
+function fallUse(cv){ if(FA.cv===cv) return; FA.cv=cv; FA.cx=cv.getContext('2d'); FA.W=0; }
+function fallReset(){ const inf=VIEW==='info'; fallUse($(inf?'#fallI':'#fall')); fallSize(); const W=FA.W, Hh=FA.H, q=inf?FALLI:FALLK[CHAIR]||FALLK.cadono, base=clamp(Math.min(W,Hh)*.27*q[0],104*q[0],215*q[0]), n=W<640?q[1]:clamp(Math.round(W/q[2]),q[3],q[4]); FA.b=[]; FA.drag=null;
   for(let i=0;i<n;i++){ const s=FS[i%FS.length], h=base*s.z*rnd(.82,1.12), m=s.ar*h*h, N=s.c.length/3;
     if(!s.img){ s.img=new Image(); s.img.onload=fallWake; s.img.src=s.src; }
     const b={s,h,n:N,m,im:1/m,iI:1/(m*s.k*h*h),R:s.R*h,lx:new Float32Array(N),ly:new Float32Array(N),lr:new Float32Array(N),wx:new Float32Array(N),wy:new Float32Array(N),
@@ -1405,6 +1416,20 @@ FA.cv.addEventListener('pointermove',e=>{ if(FA.drag){ FA.px=e.clientX; FA.py=e.
 const fallUp=e=>{ const d=FA.down; FA.down=null; if(FA.drag){ FA.drag=null; FA.cv.style.cursor=''; fallWake(); return; }
   if(d&&!d.b&&e.type==='pointerup'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<8){ fallReset(); } };
 FA.cv.addEventListener('pointerup',fallUp); FA.cv.addEventListener('pointercancel',fallUp);
+/* INFO: entrando le sedie cadono dall'alto e si fermano a terra, uscendo spariscono. Chi ha chiesto meno movimento le trova già a terra.
+   Si prendono e si lanciano anche qui: la presa parte dalla pagina solo se sotto il puntatore c'è una sedia, altrimenti il testo resta testo.
+   Su telefono il tocco su una sedia non deve far scorrere la pagina: lo ferma touchstart, che è l'unico a poterlo fare */
+const INFO=$('#info');
+function enterInfo(){ fallReset(); if(matchMedia('(prefers-reduced-motion: reduce)').matches) for(let i=0;i<480&&FA.idle<=.7;i++) fallStep(1/60); }
+function leaveInfo(){ FA.b=[]; FA.drag=null; FA.down=null; INFO.style.cursor=''; if(FA.cx&&FA.W) FA.cx.clearRect(0,0,FA.cv.width,FA.cv.height); }
+INFO.addEventListener('pointerdown',e=>{ if(e.button||FA.drag) return; const b=fallAt(e.clientX,e.clientY); if(!b) return;
+  const dx=e.clientX-b.x, dy=e.clientY-b.y, c=Math.cos(b.a), s=Math.sin(b.a); FA.gx=dx*c+dy*s; FA.gy=-dx*s+dy*c; FA.px=e.clientX; FA.py=e.clientY;
+  FA.drag=b; FA.b.splice(FA.b.indexOf(b),1); FA.b.push(b); fallWake(); INFO.style.cursor='grabbing'; try{ INFO.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); });
+INFO.addEventListener('pointermove',e=>{ if(FA.drag){ FA.px=e.clientX; FA.py=e.clientY; } else if(e.pointerType==='mouse') INFO.style.cursor=fallAt(e.clientX,e.clientY)?'grab':''; });
+const infoUp=()=>{ if(!FA.drag) return; FA.drag=null; INFO.style.cursor=''; fallWake(); };
+INFO.addEventListener('pointerup',infoUp); INFO.addEventListener('pointercancel',infoUp);
+INFO.addEventListener('mousedown',e=>{ if(FA.drag) e.preventDefault(); });   /* trascinando una sedia non si seleziona il testo che c'è sotto */
+INFO.addEventListener('touchstart',e=>{ const t=e.touches[0]; if(e.touches.length===1&&fallAt(t.clientX,t.clientY)) e.preventDefault(); },{passive:false});
 
 /* ══════════════ NODI · simulazione di forze ══════════════ */
 const cv=$('#gc'), cx=cv.getContext('2d');
@@ -1488,7 +1513,7 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); const p=gPt(e), k2=clamp(G.
 /* ══════════════ CICLO ══════════════ */
 let last=performance.now();
 function frame(t){ const dt=Math.min(.034,(t-last)/1000); last=t; if(PHONE){ requestAnimationFrame(frame); return; }
-  if(VIEW==='home') homeStep(dt); else if(VIEW==='split'){ gTick(); gDraw(); }
+  if(VIEW==='home') homeStep(dt); else if(VIEW==='split'){ gTick(); gDraw(); } else if(VIEW==='info') fallStep(dt);
   requestAnimationFrame(frame); }
 
 /* ══════════════ COMANDI ══════════════ */
