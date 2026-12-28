@@ -3,7 +3,8 @@
 // La sveglia il database (supabase/siti.sql), solo quando c'è qualcosa da fare. In un giro:
 //   1. apre i siti di al massimo quattro schede, poche pagine ciascuno, e Claude ne ricava qualche riga
 //      e poi cerca sul web nome e cognome di chi ha accettato l'informativa che lo dice. Se non è sicuro che sia la stessa persona butta via tutto
-//   2. quando non resta niente da leggere, Claude confronta le persone nuove o cambiate con tutte le altre, dà a ognuna i suoi tag e dice chi collegare e perché
+//   2. quando non resta niente da leggere, Claude confronta le persone nuove o cambiate con tutte le altre, dà a ognuna i suoi tag e dice chi collegare e perché.
+//      Le connessioni che c'erano già restano, tranne quelle che la scheda nuova smentisce
 // Da pubblicare con il nome «siti», senza verifica del JWT: risponde solo a chi porta il codice che sta nella cassaforte del database.
 // Usa la stessa ANTHROPIC_API_KEY di «chiedi».
 //
@@ -245,11 +246,16 @@ Di ogni persona hai quello che ha scritto di sé, "su_di_se", e quando c'è un a
 
 Quando collegare
 - Solo se le due persone hanno in comune una cosa precisa che si può dire in poche parole, come lo stesso mestiere, lo stesso argomento, lo stesso materiale, la stessa passione. Vale anche se usano parole diverse per la stessa cosa.
-- Una cosa vicina ma diversa non basta. Musica e organizzazione di eventi, costumi da bagno e fotografia, libri venduti e libri disegnati non sono la stessa cosa. Se però lavorano nello stesso settore, come la moda, puoi collegarle con forza 1 e dire solo il settore.
-- UX, UI, interaction design e progettazione di interfacce sono lo stesso ambito del design. Chi fa una di queste cose e chi ne fa un'altra vanno collegati, con forza 3 e un motivo come "Design di interfacce e interazione".
-- Abitare nella stessa città non basta mai, nemmeno all'estero. Non bastano nemmeno cose generiche, come essere creativi, curiosi, lavorare nel design in senso largo o nella salute in senso largo.
-- Se per spiegare il legame serve un giro di parole, il legame non c'è. Ogni persona ha di solito da zero a quattro connessioni. Restare senza va bene.
+- Cerca anche i legami meno ovvi, quelli che si scoprono solo mettendo insieme la scheda e gli appunti, come gli stessi studi, un progetto sullo stesso tema, un'esperienza simile. Devono essere veri per tutte e due e dirsi comunque in poche parole.
+- Una cosa vicina ma diversa non basta. Musica e organizzazione di eventi, costumi da bagno e fotografia non sono la stessa cosa. Se però lavorano nello stesso settore, come la moda o la salute, puoi collegarle con forza 1 e dire solo il settore.
+- UX, UI, interaction design, progettazione di interfacce e design di prodotto digitale sono lo stesso ambito, il design di prodotto. Chi fa una di queste cose e chi ne fa un'altra vanno sempre collegati, con forza 3 e un motivo come "Design di prodotto, UX e UI".
+- Abitare nella stessa città non basta mai, nemmeno all'estero. Non bastano nemmeno cose generiche, come essere creativi, curiosi o lavorare nel design in senso largo.
+- Se per spiegare il legame serve un giro di parole, il legame non c'è. Non c'è un numero giusto, ma a chi ne ha già otto aggiungi solo quelle molto forti. Restare senza va bene.
 - In fondo trovi anche le coppie proposte dal modulo. Guardale una per una con le stesse regole, e collega solo quelle che hanno davvero qualcosa in comune.
+
+Le connessioni che ci sono già
+- In fondo le trovi con il loro motivo. Sono già state controllate e restano come sono, quindi in "legami" metti solo coppie nuove.
+- In "tolti" metti le coppie il cui motivo non è più vero, perché la scheda di adesso lo smentisce, o perché era una cosa che la persona diceva di sé, come una passione, e ora non la dice più. Se il motivo riguarda lavoro, studi o progetti e gli appunti di adesso semplicemente non ne parlano, la coppia resta. Di solito l'elenco è vuoto.
 
 In "perche" scrivi la cosa in comune, in italiano, da due a sei parole, al massimo quarantacinque caratteri.
 - Comincia con entrambi e il verbo, oppure scrivi solo la cosa. Per esempio "Entrambi organizzano eventi", "Entrambi girano documentari", "Entrambi sviluppano tessuti", "Branding e identità visiva", "Passione per la montagna".
@@ -294,6 +300,10 @@ const S_LEGAMI = {
         additionalProperties: false,
       },
     },
+    tolti: {
+      type: 'array',
+      items: { type: 'object', properties: { a: { type: 'integer' }, b: { type: 'integer' } }, required: ['a', 'b'], additionalProperties: false },
+    },
     tag: {
       type: 'array',
       items: {
@@ -304,7 +314,7 @@ const S_LEGAMI = {
       },
     },
   },
-  required: ['legami', 'tag'],
+  required: ['legami', 'tolti', 'tag'],
   additionalProperties: false,
 };
 
@@ -380,6 +390,8 @@ async function cerca(s: Scheda): Promise<string> {
   }
 }
 
+const coppia = (a: unknown, b: unknown) => `${Math.min(Number(a), Number(b))} ${Math.max(Number(a), Number(b))}`;
+
 async function collega(tutte: Scheda[]): Promise<number> {
   const nuove = tutte.filter((s) => s.da_collegare);
   if (!nuove.length) return 0;
@@ -395,8 +407,14 @@ async function collega(tutte: Scheda[]): Promise<number> {
   // quelle che la persona ha tenuto nel modulo: nascono da parole in comune, e si mostrano solo se c'è un motivo
   const ci = new Set(tutte.map((s) => s.n)), qui = new Set(nuove.map((s) => s.n));
   const proposte = tutte.flatMap((s) => (s.vicini ?? []).filter((o) => ci.has(o) && (qui.has(o) || qui.has(s.n))).map((o) => `${s.n} e ${o}`));
-  const j = await claude(LEGAMI, `<archivio>\n${persone.join('\n')}\n</archivio>\n\nPersone da collegare: ${nuove.map((s) => s.n).join(', ')}\n\nCoppie proposte dal modulo: ${proposte.join(', ') || 'nessuna'}`, S_LEGAMI, 'medium', 16_000);
-  const legami = (Array.isArray(j.legami) ? j.legami : []).map((l: Record<string, unknown>) => ({ a: l.a, b: l.b, forza: l.forza, perche: corto(l.perche, 80).replace(/\.$/, '') }));
+  // le connessioni che queste persone hanno già: cambiare due parole nella scheda non deve farle sparire. Se ne vanno solo quelle non più vere
+  const prima = ((await rpc('legami_pubblici') as { legami?: [number, number, number, string][] }).legami ?? []).filter(([a, b]) => qui.has(a) || qui.has(b));
+  const j = await claude(LEGAMI, `<archivio>\n${persone.join('\n')}\n</archivio>\n\nPersone da collegare: ${nuove.map((s) => s.n).join(', ')}\n\nCoppie proposte dal modulo: ${proposte.join(', ') || 'nessuna'}\n\nConnessioni che ci sono già:\n${prima.map(([a, b, , perche]) => recinto({ a, b, perche })).join('\n') || 'nessuna'}`, S_LEGAMI, 'medium', 16_000);
+  const via = new Set((Array.isArray(j.tolti) ? j.tolti : []).map((l: Record<string, unknown>) => coppia(l.a, l.b)));
+  const tenuti = prima.filter(([a, b]) => !via.has(coppia(a, b))).map(([a, b, forza, perche]) => ({ a, b, forza, perche }));
+  const ci_sono = new Set(tenuti.map((l) => coppia(l.a, l.b)));
+  const legami = [...tenuti, ...(Array.isArray(j.legami) ? j.legami : []).filter((l: Record<string, unknown>) => !ci_sono.has(coppia(l.a, l.b)))
+    .map((l: Record<string, unknown>) => ({ a: l.a, b: l.b, forza: l.forza, perche: corto(l.perche, 80).replace(/\.$/, '') }))];
   const tag = new Map((Array.isArray(j.tag) ? j.tag : []).map((t: { n: number; tag: unknown[] }) =>
     [Number(t.n), [...new Set(t.tag.map((x) => corto(x, 30).toLowerCase().replace(/[^\p{L}\p{N} '&-]/gu, '').trim()).filter((x) => x.length > 1))].slice(0, 6)]));
   return await rpc('siti_collega', { fatte: nuove.map((s) => ({ n: s.n, impronta: s.impronta, tag: tag.get(s.n) ?? [] })), nuovi: legami }) as number;

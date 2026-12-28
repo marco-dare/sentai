@@ -617,8 +617,10 @@ for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const s=shared(P[i],P
    Quando ci sono i legami del sistema (LEG) si vedono solo quelli, sempre con un motivo, anche tra le persone che aveva tenuto */
 function connect(p){ const letto=()=>LEG.fatte.size>0, auto=o=>o!==p&&(!p.vic||o.num>p.visti)&&!letto(o);
   /* chi il modulo proponeva e la persona ha tolto non torna: tra le schede che c'erano, proponeva solo quelle con parole in comune, e non più di quante ne dà suggest().
-     Se le ha tenute tutte non ha tolto nessuno: chi manca non gliel'avevamo proposto */
-  const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; if(!a.vic||b.num>a.visti||a.vic.includes(b.num)||!shared(a,b)) return false;
+     Se le ha tenute tutte non ha tolto nessuno: chi manca non gliel'avevamo proposto.
+     UX, UI e interaction design sono lo stesso ambito, design di prodotto: chi ci lavora resta collegato anche se nel modulo aveva tolto l'altra persona */
+  const prodotto=q=>(LEG.tag.get(q.num)||[]).some(t=>/\b(ux|ui|interaction|interfacce|prodotto)\b/.test(t));
+  const tolto=o=>{ const [a,b]=p.num>o.num?[p,o]:[o,p]; if(!a.vic||b.num>a.visti||a.vic.includes(b.num)||!shared(a,b)||(prodotto(a)&&prodotto(b))) return false;
     const s=P.filter(q=>q!==a&&q.num<=a.visti).map(q=>shared(a,q)).filter(Boolean), due=s.filter(x=>x>1).length; return a.vic.length<(due>4?Math.min(8,due):Math.min(4,s.length)); };
   P.forEach(o=>{ const l=o!==p&&letto(o)&&LEG.m.get(pk(p.num,o.num)); if(l&&!tolto(o)){ link(p,o,l[0]+1); WHY.set(pk(p.num,o.num),l[1]); } });
   if(p.vic) P.forEach(o=>{ if(o!==p&&p.vic.includes(o.num)&&!letto(o)) link(p,o,Math.max(1,shared(p,o))); });

@@ -7,6 +7,7 @@
 --   2. La funzione (supabase/functions/siti) apre i siti scritti nella scheda, cerca sul web nome e cognome, Claude ne ricava poche righe,
 --      e poi confronta le persone, dà a ognuna i suoi tag e dice chi collegare e perché. Sul web si cerca solo chi ha accettato l'informativa che lo dice
 --      (dal 30 dicembre 2026), o chi ha detto di sì in un altro modo: colonna web_si, da accendere a mano.
+--      Quando una scheda cambia, le connessioni che aveva restano, tranne quelle che la scheda nuova smentisce. Anche quelle scritte o corrette a mano.
 --   3. Le righe ricavate dal sito e dal web restano qui, chiuse da fuori: le usa la chat («chiedi»). Le connessioni, con il loro motivo, si leggono
 --      dalla pagina con legami_pubblici().
 -- Cancellando una scheda se ne vanno anche le righe del suo sito e le sue connessioni.
@@ -146,7 +147,7 @@ as $$
   where t.esito <> 'no'
 $$;
 
--- i tag e le connessioni delle persone appena guardate si rifanno da capo, tutti in un passo. fatte: [{"n":20,"impronta":"...","tag":["moda"]}]
+-- i tag e le connessioni delle persone appena guardate si riscrivono tutti in un passo. Tra i nuovi la funzione rimanda anche i legami di prima che restano. fatte: [{"n":20,"impronta":"...","tag":["moda"]}]
 create or replace function public.siti_collega(fatte jsonb, nuovi jsonb)
 returns integer language plpgsql security definer set search_path = ''
 as $$
@@ -253,8 +254,10 @@ grant execute on function public.legami_pubblici() to anon, authenticated, servi
 --   update public.siti set web_si = true where n = NUMERO;
 -- Quello che si è trovato sul web è sbagliato, o è di un omonimo: si toglie e non si cerca più finché la scheda non cambia:
 --   update public.siti set web_testo = '', web_fonti = '{}', web_esito = 'niente', web_letta = 'infinity' where n = NUMERO;
+--   delete from public.legami where NUMERO in (a, b) and forza > 0;   -- subito dopo: quelle nate da lì non devono restare, le altre si ricalcolano
 -- Una persona non vuole che si legga il suo sito o che la si cerchi sul web (gli appunti si cancellano, i suoi legami si ricalcolano senza, il link resta nella scheda):
 --   update public.siti set esito = 'no', testo = '', temi = '{}', tag = '{}', fonti = '{}', web_si = false, web_testo = '', web_fonti = '{}', web_esito = '' where n = NUMERO;
+--   delete from public.legami where NUMERO in (a, b) and forza > 0;
 -- Cambiare i tag di una persona (restano così finché la sua scheda o il suo sito non cambiano):
 --   update public.siti set tag = '{moda,tessuti}' where n = NUMERO;
 -- Togliere un legame per sempre (A è il numero più basso, B il più alto). Se l'aveva scelto una delle due persone, vedi anche iscrizione-diretta.sql:
