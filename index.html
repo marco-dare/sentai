@@ -309,18 +309,17 @@ body.asking .empty{visibility:hidden}
 .cl button{display:block;width:100%;min-height:42px;padding:0 12px;text-align:left;font-size:var(--t2);border-top:1px solid var(--rule)}
 .cl button:first-child{border-top:0}
 .cl button:hover,.cl [aria-selected=true]{background:var(--ink);color:var(--bg)}
-/* le persone vicine, proposte da quello che si scrive: ognuna si toglie con la sua x */
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chips button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 12px;border:1px solid var(--mute);transition:color .2s,border-color .2s}
-.chips button:hover{color:var(--accent);border-color:currentColor}
-.chips .ic{width:11px;height:11px;transition:opacity .2s}
-/* finché si scrive di sé (.wr) le persone proposte cambiano e non si tolgono ancora: la X è spenta. Le due frasi stanno una sull'altra, così finendo di scrivere non si sposta niente */
-.near-h{display:grid}
-.near-h > *{grid-area:1/1}
-.near-h > :last-child,.wr .near-h > :first-child{visibility:hidden}
-.wr .near-h > :last-child{visibility:visible}
-.wr .chips button{pointer-events:none}
-.wr .chips .ic{opacity:.25}
+/* le persone proposte, con il motivo sotto al nome come nelle schede: ognuna si toglie con la sua X */
+.nl:not(:empty){margin-top:12px}
+.nl-r{display:flex;align-items:center;gap:8px;min-height:44px;padding:7px 0;border-top:1px solid var(--rule)}
+.nl-r:last-of-type{border-bottom:1px solid var(--rule)}
+.nl-r > div{flex:1;min-width:0;line-height:1.38}
+.nl-r span{display:block;margin-top:1px;color:var(--mute);text-wrap:pretty}
+.nl-r button{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-7px -15px -7px 0;transition:color .2s,opacity .2s}
+.nl-r button:hover{color:var(--accent)}
+.nl-r .ic{width:13px;height:13px}
+/* finché la lista può ancora cambiare (.wr) nessuno si toglie: la X è spenta */
+.wr .nl-r button{pointer-events:none;opacity:.25}
 /* gli anni di Sentài: si toccano, e quelli scelti si riempiono */
 .ed{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ed label{position:relative;cursor:pointer}
@@ -670,7 +669,8 @@ function connect(p){ const letto=()=>LEG.fatte.size>0, auto=o=>o!==p&&(!p.vic||o
 const KW={design:['design','progett'],grafica:['grafic','logo ','loghi ','identita visiv'],tipografia:['tipograf','caratteri ','font','lettering'],'3d':['3d','render ','rendering','modellaz','modellin'],brand:['brand','marchi ','marchio','marketing','strateg'],foto:['foto'],video:['video','film','regist','montagg','documentar'],illustrazione:['illustr','disegn','fumett'],arte:['arte ','arti ','artist','mostra ','mostre ','curator','curatric','galleri','pittur','pittor','scultur','scultor'],suono:['suon','audio','registr'],musica:['music','suon','concert','band ','canzon','cantant','cantaut','cantare ','canto ','canta ','coro ','corist','violonc','violin','pianofort','pianist','chitarr','orchestr','batterist','sassofon','dj '],eventi:['evento ','eventi ','festival','serate','organizz'],scrittura:['scriv','scritt','testi ','giornal','copy'],editoria:['libr','rivist','editor','stamp','fanzine'],ricerca:['ricerc','studi','universit','dottorat'],cibo:['cibo','cucin','cuoc','ristor','pane ','panett','pizz','barist','caff'],vino:['vino','vini ','cantin','vign','enolog','birr'],territorio:['territor','provincia','paes','collin','montagn','agricol'],artigianato:['artigian','ceramic','laborator','a mano'],legno:['legno','falegn'],moda:['moda ','tessut','abiti ','stilist','sartor'],architettura:['architett','urban','edific'],spazi:['spazi','interni ','interior','arred','allestiment'],codice:['codice','svilupp','software','programm','dati '],web:['web','siti ','sito ','digital','app '],
  scuola:['insegn','scuol','maestr','educat','educaz','asilo'],cura:['infermier','medic','ospedal','psicolog','fisioterap','farmac','veterinar'],natura:['natura ','ambient','giardin','orto ','bosc','agronom'],sport:['sport','allenat','allenament','calcio','rugby','cicl','palestr'],impresa:['impres','aziend','negozi','startup','commerc','vendit'],tecnica:['ingegn','meccanic','elettric','idraulic','officin'],teatro:['teatr','danza','ballerin','attore','attric','cinema'],viaggi:['viagg'],sociale:['volontar','associazion','comunita ','cooperativ'],lingue:['traduz','traduttor','traduttric','lingue ','interprete ']};
 const tagsFrom=t=>{ t=' '+norm(t).replace(/\s+/g,' ')+' '; return Object.keys(KW).filter(k=>KW[k].some(w=>t.includes(' '+w))).slice(0,5); };
-/* LE PERSONE PROPOSTE NEL MODULO. Si scelgono per mestiere e argomenti, non più per i tag generici: a una regista si proponevano i designer.
+/* LE PERSONE PROPOSTE PER PAROLE IN COMUNE. Di norma nel modulo le propone un ragionamento sulle schede (prAsk): queste valgono quando la funzione «proponi» non risponde, e nel prototipo.
+   Si scelgono per mestiere e argomenti, non più per i tag generici: a una regista si proponevano i designer.
    KS sono le parole dei tag con l'inglese e i mestieri che mancavano. Servono solo qui: i tag delle schede non cambiano.
    Di chi scrive si leggono ruolo e descrizione, degli altri anche i tag dati dal sistema. Contano tre cose:
    gli argomenti in comune (sk); i mestieri vicini o complementari, come foto e video o grafica e brand (FAM), che valgono la metà;
@@ -1550,8 +1550,8 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    <div class="f">${tipL('adRu','Di cosa ti occupi *','Il tuo mestiere in poche parole: si legge accanto al tuo nome nella lista. Se vuoi, aggiungi l’azienda o il settore.')}<input id="adRu" aria-describedby="adRuT" name="ruolo" maxlength="40" autocomplete="off" placeholder="Graphic designer, Regista, Moda - Azienda" required></div>
    <div class="f f-c"><label class="f-l" for="adCt">Dove vivi *</label><input id="adCt" name="citta" required maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="adCl"><div class="cl" id="adCl" role="listbox" aria-label="Città" hidden></div></div>
    <div class="f" id="adEd" role="group" aria-labelledby="adEdL"${ANNI?'':' hidden'}><span class="f-l" id="adEdL">Sentài a cui hai partecipato *</span><div class="ed">${sentaiYears().map(y=>`<label><input type="checkbox" name="ed" value="${y}"><span>${y}</span></label>`).join('')}</div></div>
-   <div class="f">${tipL('adDe','Su di te *','Racconta a cosa lavori adesso, un progetto a cui tieni e che cosa ti appassiona fuori dal lavoro. Le cose precise aiutano a trovare le persone affini a te.')}<textarea id="adDe" aria-describedby="adDeT" name="desc" rows="4" maxlength="800" required></textarea></div>
-   <div class="f" id="adNear" tabindex="-1" role="group" aria-label="Possibili affinità" hidden></div>
+   <div class="f">${tipL('adDe','Su di te *','Racconta a cosa lavori adesso, un progetto a cui tieni e che cosa ti appassiona fuori dal lavoro. Le cose precise aiutano a trovare le persone affini a te.')}<textarea id="adDe" aria-describedby="adDeT" name="desc" rows="4" maxlength="800" required></textarea>${prOn()?'<p class="f-h">Quando ti fermi un sistema automatico legge quello che hai scritto e ti propone chi ha qualcosa in comune con te.</p>':''}</div>
+   <div class="f" id="adNear" tabindex="-1" role="group" aria-label="Possibili affinità" hidden>${tipL('adNe','Possibili affinità','Nascono da quello che scrivi di te e si aggiornano se lo cambi. Togli solo chi non c’entra: non sarete collegati. Dopo la pubblicazione possiamo trovarne altre.',1)}<p class="f-h" role="status"></p><div class="nl"></div></div>
    <div class="d-h d-th">Tag</div><div class="d-tags" id="adTags"></div>
    ${PROTO?`<label class="ad-ok"><input type="checkbox" name="web"><span>Cerca online cose recenti su di me e aggiungile alla scheda</span></label>`:''}
    <label class="f"><span class="f-l">Instagram</span><span class="f-at"><span aria-hidden="true">@</span><input name="ig" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="120" placeholder="nomeutente"></span></label>
@@ -1590,22 +1590,43 @@ const adMore=()=>{ $('[data-altro]',D).hidden=AD.links.length>=LMAX||!AD.links[A
 /* un avviso dentro il modulo. Con un campo va sotto quel campo e ci porta, senza va sopra il pulsante. Sparisce appena si scrive */
 function adErr(t,k){ $$('.ad-err',D).forEach(e=>e.remove()); const f=$('#addForm'); if(!t||!f) return; const p=document.createElement('p'); p.className='ad-err'; p.setAttribute('role','alert'); p.textContent=t;
   const el=k&&(k.nodeType?k:fld(k)); if(el){ (el.closest('.ad-ok,.f-at,.ed')||el).after(p); el.focus({preventScroll:true}); } else $('.ad-go',f).before(p); (el||p).scrollIntoView({block:'center'}); }
-/* le proposte valgono quando la persona ha finito: servono «Di cosa ti occupi» e «Su di te», e non deve più scriverci dentro. Così nessuno toglie qualcuno guardando una proposta a metà */
-function nearW(f){ const nb=$('#adNear'); if(nb) nb.classList.toggle('wr',!fld('ruolo').value.trim()||!fld('desc').value.trim()||f===fld('ruolo')||f===fld('desc')); }
+/* LE PERSONE PROPOSTE CON UN RAGIONAMENTO. Quando ci sono «Di cosa ti occupi» e «Su di te», e chi scrive si ferma, i due testi vanno alla funzione «proponi»
+   (supabase/functions/proponi), che risponde con chi ha qualcosa in comune e perché. Se il testo cambia si chiede di nuovo, al massimo PMAX volte.
+   Si ferma chi esce dai due campi, o chi resta PAUSA millisecondi senza scrivere: chi ha finito e aspetta non deve sapere che bisogna uscire dal campo.
+   In PR: k è il testo a cui si riferisce la lista, id il codice con cui il database ritrova i motivi, L le proposte, w il testo in attesa di risposta, n quante richieste,
+   giu il testo per cui non ha risposto. Se non ha mai risposto valgono le parole in comune (suggest), come nel prototipo */
+const PMAX=8, PAUSA=4000, PR0=()=>({k:'',id:null,L:null,w:'',n:0,giu:''}), PR=PR0(), prOn=()=>LIVE&&!POSTA&&!(CONF&&CONF.rev); let PRT=0;
+const prK=()=>{ const r=clean(AD.ruolo), d=clean(AD.desc); return r.length>1&&d.length>9?r+'\n'+d:''; }, prLoc=()=>!prOn()||!!PR.giu&&!PR.L;
+const scrive=f=>!!f&&(f===fld('ruolo')||f===fld('desc'));
+function prAsk(f){ clearTimeout(PRT); const k=prK(); if(!prOn()||!k||k===PR.k||k===PR.w||k===PR.giu||PR.n>=PMAX||scrive(f)&&AD.desc.trim().length<40) return;
+  PRT=setTimeout(async()=>{ if(SEL!=='add'||SENDING||prK()!==k||!scrive(f)&&scrive(document.activeElement)) return;   /* cambiando finestra il campo lascia il fuoco solo per finta */
+    PR.w=k; PR.n++; adPreview(); let j=null;
+    try{ j=await sb('/functions/v1/proponi',{method:'POST',wait:45000,body:{ruolo:clean(AD.ruolo),descrizione:clean(AD.desc)}});
+      if(!Array.isArray(j.proposte)) j=null; else if(PR.w===k&&j.proposte.some(o=>!P.some(p=>p.num===+o.n))) await reloadPeople().catch(()=>{}); }   /* qualcuno è entrato dopo l'apertura della pagina */
+    catch(x){ j=null; console.error('Sentài · proposte:',x.status||'rete',x.message||''); }
+    if(PR.w!==k) return;   /* intanto il testo è cambiato ed è partita un'altra richiesta, o la scheda è già stata mandata */
+    PR.w=''; if(j){ PR.k=k; PR.giu=''; PR.id=j.id||null; PR.L=j.proposte.map(o=>({n:+o.n,q:clean(String(o.perche||''))})); } else PR.giu=k;
+    if(SEL==='add') adPreview(); },scrive(f)?PAUSA:400); }
+/* la X si accende quando la lista è quella giusta per il testo di adesso: così nessuno toglie qualcuno guardando una proposta a metà.
+   Con le parole in comune la lista cambia a ogni lettera, e allora conta aver finito di scrivere */
+function nearW(f){ const nb=$('#adNear'); if(!nb) return; const k=prK(); nb.classList.toggle('wr',prLoc()?!k||scrive(f):!!PR.w||PR.k!==k&&PR.giu!==k&&PR.n<PMAX); prAsk(f); }
 D.addEventListener('focusin',e=>nearW(e.target)); D.addEventListener('focusout',()=>nearW(null));
+/* la lista arriva mentre si scrive più in basso: quello che si sta guardando resta fermo, e lei cresce verso l'alto */
+function fermo(nb,f){ const a=document.activeElement, ig=fld('ig').closest('.f'), y=e=>e.getBoundingClientRect().top, r=D.contains(a)&&(nb.compareDocumentPosition(a)&20)===4?a:y(ig)<y(D)+40?ig:null, p=r&&y(r); f(); if(r) D.scrollTop+=y(r)-p; }
 function adPreview(){ if(SEL!=='add') return; ADK.forEach(k=>AD[k]=fld(k).value); ADC.forEach(k=>AD[k]=!!(fld(k)&&fld(k).checked)); AD.links=$$('[name=link]',D).map(e=>e.value); AD.ed=$$('[name=ed]:checked',D).map(e=>+e.value); adMore();
   const em=$('#adEm'); if(em) em.hidden=!AD.email.trim();   /* la scelta di mostrare l'email compare quando c'è un'email. Lo stesso per il telefono */
   const tv=$('#adTv'); if(tv) tv.hidden=!AD.tel.trim();
-  const tags=tagsFrom(AD.ruolo+' '+AD.desc), all=POSTA||(CONF&&CONF.rev)?[]:suggest(AD.ruolo,AD.desc), near=all.filter(o=>!AD.no.includes(o.num)), nb=$('#adNear'); AD.vic=near.map(o=>o.num);
-  /* le persone vicine compaiono solo quando quello che si scrive ne richiama qualcuna */
-  const h=!all.length?'':`${tipL('adNe','Possibili affinità','Nascono da quello che scrivi di te e si aggiornano finché non hai finito. Togli solo chi non c’entra: di norma non sarete collegati. Dopo la pubblicazione possiamo trovarne altre.',1)}${near.length?`<div class="chips">${near.map(o=>`<button type="button" data-no="${o.num}" aria-label="Togli ${o.name}"><span>${o.name}</span><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`).join('')}</div><div class="near-h"><p class="f-h">Se avete qualcosa in comune sarete collegati nella mappa e nella scheda. Togli chi non c’entra.</p><p class="f-h">Si aggiornano mentre scrivi. Quando hai finito di raccontarti puoi togliere chi non c’entra.</p></div>`:''}${near.length<all.length?'<button type="button" class="ad-more" data-rimetti>Rimetti chi hai tolto</button>':''}`;
-  if(nb.dataset.h!==h){ nb.dataset.h=h; nb.innerHTML=h; } nb.hidden=!h; nearW(document.activeElement);
+  const tags=tagsFrom(AD.ruolo+' '+AD.desc), loc=prLoc(), k=prK(), nb=$('#adNear'), st=$('[role=status]',nb), nl=$('.nl',nb);
+  const all=POSTA||(CONF&&CONF.rev)?[]:loc?suggest(AD.ruolo,AD.desc).map(o=>[o,'']):k&&PR.L?PR.L.map(x=>[P.find(p=>p.num===x.n),x.q]).filter(x=>x[0]):[], near=all.filter(x=>!AD.no.includes(x[0].num)); AD.vic=near.map(x=>x[0].num);
+  const s=!loc&&PR.w&&k?'Leggo le schede<span class="dots"><i>.</i><i>.</i><i>.</i></span>':near.length?(loc?'Se avete qualcosa in comune sarete collegati nella mappa e nella scheda. Togli chi non c’entra.':'Chi lasci sarà collegato a te, nella mappa e nella scheda. Togli chi non c’entra.'):!loc&&k&&PR.L&&!all.length?'Per ora nessuno. Se racconti qualcosa in più riproviamo.':'';
+  const h=near.map(([o,q])=>`<div class="nl-r"><div>${o.name}${q?`<span>${q}</span>`:''}</div><button type="button" data-no="${o.num}" title="Togli" aria-label="Togli ${o.name}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>`).join('')+(near.length<all.length?'<button type="button" class="ad-more" data-rimetti>Rimetti chi hai tolto</button>':'');
+  if(nb.dataset.h!==s+h){ nb.dataset.h=s+h; fermo(nb,()=>{ if(st.dataset.s!==s){ st.dataset.s=s; st.innerHTML=s; st.hidden=!s; } if(nl.dataset.h!==h){ nl.dataset.h=h; nl.innerHTML=h; } nb.hidden=!s&&!h; }); } nearW(document.activeElement);
   $('#adTags').innerHTML=tags.map(t=>`<span>${t}</span>`).join(''); ghostText(); }
 /* la riga segnaposto in fondo alla lista: «Il tuo nome», oppure quello che stai scrivendo */
 function ghostText(){ const on=SEL==='add', n=on?clean(AD.nome+' '+AD.cognome):'', c=on?cityOf(clean(AD.citta)):'';
   const r=$('#rows .ghost'); if(r){ r.classList.toggle('sel',on); $('.nm i',r).textContent=n||'Il tuo nome'; $('.ro',r).textContent=on?clean(AD.ruolo):''; $('.ci',r).textContent=c; }
   }
-D.addEventListener('input',e=>{ if(e.target.closest('#addForm')){ adErr(); adPreview(); } else if(e.target.classList.contains('ch-i')){ CHAT.draft=e.target.value; if(HELD&&!CHAT.draft.trim()){ HELD=''; HOLDN++; chatNote(); } } });
+D.addEventListener('input',e=>{ if(e.target.closest('#addForm')){ const a=document.activeElement; if(a!==e.target&&scrive(a)) a.blur(); adErr(); adPreview(); } else if(e.target.classList.contains('ch-i')){ CHAT.draft=e.target.value; if(HELD&&!CHAT.draft.trim()){ HELD=''; HOLDN++; chatNote(); } } });
 D.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.repeat&&e.target.classList.contains('ch-i')) e.preventDefault(); });
 /* ── le città ── mentre si scrive compaiono quelle che combaciano, prese da CITIES e da chi è già in archivio. Si può anche scrivere un posto che non c'è:
    resta com'è, senza la sigla della provincia. cityOf rende uguali le varie forme (Mogliano, mogliano veneto, Mogliano Veneto TV) anche nelle schede già salvate */
@@ -1644,7 +1665,7 @@ const LIVE=!PROTO&&!!(SB.url&&SB.key);
 const CHI={nome:'Sentài',titolare:'Marco Da Re',mail:'info@marcodare.com'};
 /* la versione dell'informativa (anno-mese-giorno). Viaggia con ogni iscrizione e resta nel database accanto al consenso:
    va cambiata ogni volta che cambia il testo in PRIV. La stessa data sta in carica.html */
-const PRIV_V='2026-12-31';
+const PRIV_V='2027-01-01';
 async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
   /* tempo massimo (o.wait, di norma 15 secondi): una richiesta rimasta appesa finisce come un errore di rete, e si può riprovare */
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),o.wait||15000); let r, j=null;
@@ -1739,7 +1760,7 @@ function adLock(on,t){ const f=$('#addForm'); if(!f) return; f.inert=on; $('.ad-
 /* l'invio non è riuscito: il modulo torna attivo con il motivo. Se nel frattempo è stato chiuso, il motivo compare in basso */
 function adBack(was,t){ adLock(false,was); if(SEL==='add'&&$('#addForm')) adErr(t); else toast(t); }
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
-function adReset(){ Object.assign(AD,AD0()); }
+function adReset(){ clearTimeout(PRT); Object.assign(AD,AD0()); Object.assign(PR,PR0()); }
 /* i rifiuti di Supabase alla richiesta della mail, detti per quello che sono */
 function sendErr(x){ if(!x.status) return 'Non riusciamo a collegarci. Controlla la rete e riprova';
   /* tre limiti diversi con lo stesso stato: una mail al minuto per indirizzo, il tetto orario delle mail, le troppe richieste dalla stessa rete */
@@ -1781,7 +1802,9 @@ async function adEnter(data,email){ if(PROTO){ adJoin(data,AD.web,AD.vic); retur
   if(!LIVE){ adErr('Le iscrizioni aprono a breve'); return; }
   if(SENDING) return; SENDING=true; adErr(); const was=$('.ad-go',D).textContent; adLock(true); let vis;
   if(AD.id&&AD.idn!==data.nome) AD.id=null; AD.idn=data.nome;
-  try{ vis=await sb('/rest/v1/rpc/aggiungi_scheda_completa',{method:'POST',wait:30000,body:Object.assign({scheda:AD.id||(AD.id=uuid()),email,vicini:AD.vic,visti:P.reduce((m,o)=>Math.max(m,o.num),0)},data)}); }
+  /* le connessioni: chi ha tenuto, chi ha tolto, e il codice con cui il database ritrova i motivi. Se la risposta non è ancora arrivata non si aspetta: ci pensa il confronto dopo la pubblicazione */
+  const loc=prLoc(), nodi={proposta:loc?null:PR.id,vicini:loc||PR.L?AD.vic:null,visti:loc?P.reduce((m,o)=>Math.max(m,o.num),0):null,tolti:AD.no.length?AD.no:null};
+  try{ vis=await sb('/rest/v1/rpc/aggiungi_scheda_affinita',{method:'POST',wait:30000,body:Object.assign({scheda:AD.id||(AD.id=uuid()),email},nodi,data)}); }
   catch(x){ SENDING=false; console.error('Sentài · scheda:',x.status||'rete',x.code||'',x.message||''); adBack(was,enterErr(x)); return; }
   let p=null; askOff(true); $('#q').value=''; setQuery('');
   if(vis===true) try{ await reloadPeople(); p=[...P].reverse().find(o=>o.name===data.nome&&o.desc===data.descrizione)||null; }catch(x){}   /* salvata ma elenco non riletto: comparirà alla prossima apertura */
@@ -1870,6 +1893,7 @@ function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset
    un fornitore (database, hosting, posta), un dato raccolto, un uso dei dati o un tempo di conservazione, e quando si accende
    qualcosa che oggi online è spento: la ricerca sul web, statistiche, immagini pubblicate.
    La lettura dei siti messi nelle schede e i legami con il motivo (supabase/siti.sql) ci sono dalla versione 2026-12-30. Chi si oppone: vedi in fondo a siti.sql.
+   Le persone proposte nel modulo da Claude, prima che la scheda parta (supabase/affinita.sql e la funzione «proponi»), ci sono dalla versione 2027-01-01.
    Le domande a Claude sono già scritte: le frasi che le riguardano compaiono da sole quando DOMANDE è true, così il testo è vero
    nei due casi. Accenderle cambia l'informativa: serve una PRIV_V nuova, uguale in carica.html, e chi è già in archivio va avvisato
    prima. Descrivono la funzione «chiedi» com'è oggi: se cambia cosa manda, il modello o dove gira, vanno riviste.
@@ -1879,13 +1903,14 @@ function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset
    su Supabase che manda la mail e sulle richieste cancellate dopo trenta giorni, con una PRIV_V nuova.
    È scritta con cura ma non è il parere di un avvocato: prima di aprire le iscrizioni va fatta rileggere a chi lo fa di mestiere. */
 const PRIV=[
- ['In breve',`<p>Sentài raccoglie i dati che scrivi tu e, se nella scheda metti un tuo sito, legge anche quello. Li usa per pubblicare la tua scheda, se lo chiedi, per invitarti agli incontri, se lo vuoi, e per mostrare la tua immagine all’incontro, se ce la mandi. Il sito non usa cookie e non traccia chi lo visita.${DOMANDE?' Alle domande che fai all’archivio risponde un sistema automatico di intelligenza artificiale: noi non le salviamo.':''} I dati non vengono venduti né ceduti. Puoi farli correggere o cancellare quando vuoi, scrivendo a ${ML}.</p>`],
+ ['In breve',`<p>Sentài raccoglie i dati che scrivi tu e, se nella scheda metti un tuo sito, legge anche quello. Li usa per pubblicare la tua scheda, se lo chiedi, per invitarti agli incontri, se lo vuoi, e per mostrare la tua immagine all’incontro, se ce la mandi. Mentre compili il modulo un sistema automatico di intelligenza artificiale legge quello che scrivi di te, per proporti chi ha qualcosa in comune. Il sito non usa cookie e non traccia chi lo visita.${DOMANDE?' Alle domande che fai all’archivio risponde un sistema automatico di intelligenza artificiale: noi non le salviamo.':''} I dati non vengono venduti né ceduti. Puoi farli correggere o cancellare quando vuoi, scrivendo a ${ML}.</p>`],
  ['Chi risponde dei dati',`<p>Il titolare del trattamento, cioè chi decide come vengono usati i dati e ne risponde, è ${esc(CHI.titolare)}, che cura il progetto Sentài. Per ogni richiesta scrivi a ${ML}.</p>
   <p>Questa informativa segue gli articoli 13 e 14 del Regolamento UE 2016/679, il GDPR, e il Codice privacy italiano, decreto legislativo 196 del 2003.</p>`],
  ['Quali dati',`<p>Dipende da cosa fai sul sito.</p><ul>
   <li>Se lo visiti e basta, noi non raccogliamo niente. I server che ospitano il sito e il database registrano i dati tecnici della connessione, come indirizzo IP, data, ora e pagina richiesta. Servono al funzionamento e alla sicurezza.</li>
   ${DOMANDE?'<li>Se fai una domanda all’archivio, cioè scrivi nel campo di ricerca o nella chat e la mandi: la domanda e, per capire il seguito, le ultime due con le loro risposte. Non le salviamo: contiamo solo quante ne arrivano in ogni ora. Finché scrivi senza mandare, la ricerca avviene nel tuo dispositivo e non parte niente.</li>':''}
-  <li>Se ti aggiungi all’archivio: nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài, descrizione, fino a quattro link e, se li lasci, email e telefono. Le persone vicine che tieni tra quelle che il modulo ti propone. In più le tue scelte su email e telefono visibili e sugli inviti, la data in cui mandi la scheda e la versione di questa informativa.</li>
+  <li>Se ti aggiungi all’archivio: nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài, descrizione, fino a quattro link e, se li lasci, email e telefono. Le persone che tieni e quelle che togli tra quelle che il modulo ti propone. In più le tue scelte su email e telefono visibili e sugli inviti, la data in cui mandi la scheda e la versione di questa informativa.</li>
+  <li>Mentre compili il modulo, prima che tu mandi la scheda: che cosa fai e la descrizione, non il nome, l’email o il telefono. Partono quando ti fermi, e di nuovo se cambi il testo, per proporti chi ha qualcosa in comune con te. Noi non li salviamo: per meno di un giorno teniamo solo l’elenco delle persone proposte, con il motivo.</li>
   <li>Se tra i link c’è un sito che si può leggere senza entrare con un account: un appunto di poche righe su quello che c’è scritto nelle sue pagine pubbliche, gli argomenti e l’elenco delle pagine lette. Questi dati non ce li dai tu, li prendiamo dal sito che hai indicato, e ogni tanto lo rileggiamo. Instagram, LinkedIn e gli altri social non li leggiamo, e nemmeno le pagine che un sito chiede ai programmi di non aprire.</li>
   <li>Un appunto di poche righe su quello che si trova sul web cercando il tuo nome e cognome, con gli indirizzi delle pagine. Per capire se si parla proprio di te la ricerca usa anche la tua scheda e il tuo nome utente di Instagram. Teniamo solo cose pubbliche su lavoro, studi e progetti, e solo se siamo abbastanza sicuri che si tratti di te. Niente su salute, famiglia, idee o vita privata. La ricerca parte quando ti aggiungi, se la scheda cambia e ogni sei mesi. Chi si è aggiunto prima del 30 dicembre 2026 non viene cercato senza averlo saputo.</li>
   <li>Se non hai scritto che cosa fai, può averlo aggiunto chi cura l’archivio, ricavandolo dalla tua scheda e dal tuo sito. Se non va bene scrivici e lo cambiamo.</li>
@@ -1899,30 +1924,33 @@ const PRIV=[
   <li>Invitarti per email ai prossimi incontri, solo se hai messo la spunta. Ogni invito dice come non riceverne più. Base: il tuo consenso, come chiede anche l’articolo 130 del Codice privacy.</li>
   <li>Mostrare la tua immagine durante l’incontro, con il tuo nome e la descrizione. Base: il tuo consenso.</li>
   <li>Leggere le schede e togliere quelle che non vanno, riconoscerti quando ci scrivi per la tua scheda, rispondere a chi ci scrive${DOMANDE?', rispondere alle domande fatte all’archivio':''}, proteggere il sito dagli abusi. Base: il legittimo interesse a far funzionare l’archivio in modo corretto e sicuro, lettera f.</li>
+  <li>Confrontare con le schede in archivio quello che scrivi di te nel modulo, per proporti chi ha qualcosa in comune con te. Base: il legittimo interesse a far incontrare le persone dell’archivio, lettera f.</li>
   <li>Leggere il sito che hai messo nella scheda, cercare sul web il tuo nome, e confrontare quello che c’è per trovare chi ha qualcosa in comune e per rispondere meglio alle domande. Base: il legittimo interesse a far incontrare le persone dell’archivio, lettera f, usando solo pagine che sono già pubbliche. Puoi opporti quando vuoi, senza dare spiegazioni: scrivi a ${ML}, cancelliamo gli appunti, non leggiamo più il sito e non ti cerchiamo più. La scheda resta com’è.</li>
   <li>Conservare la prova dei consensi e rispondere alle richieste sui diritti. Base: un obbligo di legge, lettera c.</li></ul>
   <p>Ogni consenso si può ritirare in qualsiasi momento, senza dare spiegazioni. Il ritiro non tocca quello che è stato fatto prima.</p>`],
  ['Cosa è pubblico',`<p>Della scheda sono visibili a chiunque apra il sito nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài, descrizione, link, persone vicine e anno di ingresso. Email e telefono sono pubblici solo se lo scegli tu nel modulo. La scheda può comparire sul sito appena la mandi, oppure solo dopo che l’abbiamo letta: te lo dice la pagina quando la mandi. Quando compare, chi ha il sito aperto in quel momento la vede tra gli ultimi arrivi.</p>
-  <p>Da scheda, sito e pagine sul web il sistema ricava in automatico alcuni tag, cioè parole che dicono di che cosa ti occupi. Sono pubblici nella tua scheda e servono alla ricerca. Se uno non va, scrivici e lo cambiamo. Mentre scrivi la descrizione il sito ci trova alcune parole chiave: con quelle il modulo ti propone alcune persone già in archivio che hanno parole in comune con te. Puoi togliere chi non c’entra. Con quelle che tieni sarai collegato in pubblico, nella mappa e nelle vostre schede, solo se il sistema trova qualcosa in comune. Quelle che togli non vengono salvate. Allo stesso modo chi si aggiunge dopo di te può tenerti tra le sue persone vicine.</p>
+  <p>Da scheda, sito e pagine sul web il sistema ricava in automatico alcuni tag, cioè parole che dicono di che cosa ti occupi. Sono pubblici nella tua scheda e servono alla ricerca. Se uno non va, scrivici e lo cambiamo.</p>
+  <p>Quando nel modulo ti fermi dopo aver scritto di te, un sistema automatico di intelligenza artificiale legge che cosa fai e la descrizione, li confronta con le schede già in archivio e ti propone chi ha qualcosa in comune con te, con il motivo. Succede prima che tu mandi la scheda. Puoi togliere chi non c’entra. Chi lasci sarà collegato a te in pubblico, nella mappa e nelle vostre schede, con quel motivo. Di chi togli teniamo solo una nota, non pubblica, per non collegarvi più avanti. Se il sistema non risponde, il modulo ti propone chi ha parole in comune con te. Allo stesso modo chi si aggiunge dopo di te può collegarsi a te.</p>
   <p>Dopo qualche minuto un sistema automatico di intelligenza artificiale confronta la tua scheda e gli appunti sul tuo sito e sul web con quelli degli altri, e può collegarti ad altre persone. Il legame e il suo motivo, una frase breve, sono pubblici nelle vostre schede. Gli appunti non sono pubblicati, ma le risposte alle domande possono riportare quello che dicono. Se un legame, un motivo o una risposta non ti va, scrivici e lo togliamo.</p>
   <p>Sono confronti fatti in automatico, e possono sbagliare. Nessuna decisione che ti riguarda viene presa così, e non usiamo i dati per valutarti o per farti pubblicità.</p>
   ${DOMANDE?'<p>Quando qualcuno fa una domanda all’archivio, il sistema automatico legge le schede pubbliche, senza email e telefoni, gli appunti sui siti e sul web e i legami, e risponde in poche righe indicando le persone che c’entrano. La risposta è scritta in automatico e può sbagliare: se dice di te una cosa non vera, scrivici.</p>':''}
   <p>Una pagina pubblica può essere trovata dai motori di ricerca e copiata da altri. Se togliamo la tua scheda sparisce dal sito, ma non possiamo cancellare le copie fatte da terzi.</p>
   <p>Le immagini non vanno online. Le vede chi organizza Sentài e vengono mostrate, proiettate o stampate, alle persone presenti all’incontro.</p>`],
  ['Chi riceve i dati',`<p>I dati non vengono venduti, ceduti o usati per pubblicità. Li vedono le persone che organizzano Sentài e i fornitori tecnici che fanno funzionare il sito.</p><ul>
-  <li>Supabase, per il database${DOMANDE?', la lettura dei siti, il passaggio delle domande a chi risponde':''} e il deposito delle immagini. Tratta i dati per nostro conto, come responsabile del trattamento. I dati stanno su server a Francoforte, in Germania.</li>
-  ${DOMANDE?'<li>Anthropic, che fornisce Claude, il modello di intelligenza artificiale che risponde alle domande, riassume i siti, cerca sul web e trova i legami. Riceve la domanda, le schede pubbliche senza email e telefoni, il testo delle pagine pubbliche dei siti, gli appunti e i legami. Per la ricerca sul web usa un motore di ricerca, a cui arrivano le parole cercate, come nome, cognome, città e mestiere. Li tratta per nostro conto e non li usa per addestrare i suoi modelli.</li>':''}
+  <li>Supabase, per il database${DOMANDE?', la lettura dei siti, il passaggio delle domande e di quello che scrivi nel modulo a chi risponde':''} e il deposito delle immagini. Tratta i dati per nostro conto, come responsabile del trattamento. I dati stanno su server a Francoforte, in Germania.</li>
+  ${DOMANDE?'<li>Anthropic, che fornisce Claude, il modello di intelligenza artificiale che risponde alle domande, riassume i siti, cerca sul web, propone le persone nel modulo e trova i legami. Riceve la domanda, che cosa fai e la descrizione che scrivi nel modulo, anche prima che tu mandi la scheda, le schede pubbliche senza email e telefoni, il testo delle pagine pubbliche dei siti, gli appunti e i legami. Per la ricerca sul web usa un motore di ricerca, a cui arrivano le parole cercate, come nome, cognome, città e mestiere. Li tratta per nostro conto e non li usa per addestrare i suoi modelli.</li>':''}
   <li>GitHub, che ospita le pagine del sito con GitHub Pages. Non riceve schede, email o immagini. Registra i dati tecnici della connessione di chi visita, come l’indirizzo IP, per la sicurezza del servizio e secondo la propria informativa.</li>
   <li>Il servizio di posta con cui Sentài riceve le tue mail e manda gli inviti.</li></ul>`],
- ['Fuori dall’Unione Europea',`<p>Schede, email, telefoni e immagini stanno su server nell’Unione Europea. Supabase e GitHub sono società degli Stati Uniti e possono trattare lì alcuni dati, soprattutto tecnici.${DOMANDE?' Anche Anthropic è una società degli Stati Uniti: le domande, le schede pubbliche e i testi dei siti vengono trattati negli Stati Uniti e possono esserlo in altri paesi fuori dall’Unione.':''} In questi casi il trasferimento avviene con le garanzie degli articoli 45 e 46 del GDPR: l’adesione del fornitore al Data Privacy Framework tra Unione Europea e Stati Uniti, oppure le clausole contrattuali standard della Commissione europea. Puoi chiederci una copia di queste garanzie.</p>`],
+ ['Fuori dall’Unione Europea',`<p>Schede, email, telefoni e immagini stanno su server nell’Unione Europea. Supabase e GitHub sono società degli Stati Uniti e possono trattare lì alcuni dati, soprattutto tecnici.${DOMANDE?' Anche Anthropic è una società degli Stati Uniti: le domande, quello che scrivi di te nel modulo, le schede pubbliche e i testi dei siti vengono trattati negli Stati Uniti e possono esserlo in altri paesi fuori dall’Unione.':''} In questi casi il trasferimento avviene con le garanzie degli articoli 45 e 46 del GDPR: l’adesione del fornitore al Data Privacy Framework tra Unione Europea e Stati Uniti, oppure le clausole contrattuali standard della Commissione europea. Puoi chiederci una copia di queste garanzie.</p>`],
  ['Per quanto tempo',`<ul>
   <li>La scheda, l’email e il telefono: finché la scheda resta in archivio, cioè finché non chiedi di toglierla o l’archivio non chiude.</li>
   <li>Gli appunti sul tuo sito e sul web, e i legami: finché resta la scheda, o finché non ti opponi. Le pagine non le conserviamo.</li>
+  <li>Quello che scrivi nel modulo senza mandare la scheda: noi non lo conserviamo. L’elenco delle persone che il modulo ti ha proposto: meno di un giorno. La nota su chi hai tolto: finché resta la scheda.</li>
   <li>Le schede che decidiamo di non pubblicare o di togliere dal sito: cancellate entro trenta giorni dalla decisione.</li>
   <li>Gli inviti: finché non ritiri il consenso o non togli la scheda.</li>
   <li>Le immagini, con nome e descrizione: cancellate entro trenta giorni dall’incontro.</li>
   <li>I messaggi che ci scrivi: il tempo che serve a risponderti e a poter dimostrare di averlo fatto.</li>
-  ${DOMANDE?'<li>Le domande all’archivio: noi non le conserviamo. Anthropic tiene quello che riceve, anche quando legge i siti e cerca i legami, e quello che risponde fino a trenta giorni, poi lo cancella. Può tenerlo più a lungo, fino a due anni, solo se i suoi controlli di sicurezza lo segnalano o se lo impone la legge.</li>':''}
+  ${DOMANDE?'<li>Le domande all’archivio: noi non le conserviamo. Anthropic tiene quello che riceve, anche dal modulo, quando legge i siti e quando cerca i legami, e quello che risponde fino a trenta giorni, poi lo cancella. Può tenerlo più a lungo, fino a due anni, solo se i suoi controlli di sicurezza lo segnalano o se lo impone la legge.</li>':''}
   <li>I dati tecnici di connessione: li conservano i fornitori, per il tempo previsto dalle loro regole.</li></ul>`],
  ['Come li proteggiamo',`<p>Il sito e il database usano connessioni cifrate. Da fuori si leggono solo le schede pubblicate, mai email e telefoni riservati e mai le immagini. Dell’archivio teniamo una copia di sicurezza su un computer di chi organizza, non in rete: quando una scheda viene cancellata la togliamo anche da lì. Se una violazione dovesse mettere a rischio i tuoi dati, avvisiamo te e il Garante, come vuole la legge.</p>`],
  ['I tuoi diritti',`<p>In ogni momento puoi</p><ul>
