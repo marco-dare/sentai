@@ -106,10 +106,8 @@ body[data-view=privacy] #privacy{display:block;overflow:auto}
   .hq-i{flex:none;width:calc((100% - 46px) / .875);margin-right:calc((100% - 46px) * -.142857);font-size:16px;transform:scale(.875);transform-origin:0 50%}
 }
 /* la lente: dice che lì si cerca. Il clic passa al campo */
-.hq-s,.q-s{flex:none;width:17px;height:17px;color:var(--mute);pointer-events:none;transition:color .2s}
-.hq-s{margin-right:9px;color:var(--ink);opacity:.4;transition:opacity .2s}
+.hq-s{flex:none;width:17px;height:17px;margin-right:9px;color:var(--ink);opacity:.4;pointer-events:none;transition:opacity .2s}
 .hq:focus-within .hq-s{opacity:1}
-.qw:focus-within .q-s{color:var(--ink)}
 .hq-go{width:26px;height:26px;margin-right:-6px;display:grid;place-items:center;color:var(--mute);transition:color .2s,opacity .2s}
 .hq-go .ic{width:16px;height:16px}
 .hq-go:hover{color:var(--accent)}
@@ -157,18 +155,19 @@ body:not([data-view=home]) .chair,body:not([data-view=home]) #hud,body[data-dir=
 
 /* ── LISTA ── */
 /* barra dell'archivio: una riga sola sotto la testata, uguale nelle due viste e larga quanto la pagina.
-   A sinistra le due viste (lista · lista e mappa), al centro la ricerca, a destra la chat e il più per aggiungersi.
+   A sinistra le due viste (lista · lista e mappa), a destra la lente, la chat e il più per aggiungersi. La ricerca sta chiusa dietro la lente:
+   toccandola il campo si apre da destra, e resta aperto finché ci si scrive o c'è scritto qualcosa.
    Sono segni senza riquadro, come il sole: grigi a riposo, pieni quello scelto e il più, blu al passaggio */
 #lbar{position:fixed;left:0;right:0;top:var(--hh);height:var(--lh);z-index:5;display:none;animation:fade .5s both}
 body[data-view=list] #lbar,body[data-view=split] #lbar{display:block}
-.lb{display:grid;grid-template-columns:1fr minmax(0,26em) 1fr;align-items:center;gap:0 18px;height:100%;padding:0 var(--pad)}
+.lb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 18px;height:100%;padding:0 var(--pad)}
 body.has-detail #lbar{right:min(440px,100vw)}
 @media (min-width:641px) and (max-width:900px){ body.has-detail .lb{column-gap:0} }
 .vw{display:flex;justify-self:start;margin-left:-10px}
 .lb-r{display:flex;justify-self:end;margin-right:-10px}
 .tb{position:relative;display:grid;place-items:center;width:44px;height:44px;color:var(--mute);transition:color .2s}
 .tb .ic{width:24px;height:24px}
-.tb[aria-pressed=true],.tb-add{color:var(--ink)}
+.tb[aria-pressed=true],.tb-add,body.q-open .tb-find{color:var(--ink)}
 body.adding .tb-add,body.chatting .tb-chat{color:var(--accent)}
 @media (hover:hover){ .tb:hover{color:var(--accent)} }
 /* la vista scelta ha il filo sotto, come la voce scelta nel menu */
@@ -184,12 +183,20 @@ body.adding .tb-add,body.chatting .tb-chat{color:var(--accent)}
 @keyframes join{from{color:var(--accent)}}
 .row.new{animation:join 1.4s 6s backwards}
 
-.qw{position:relative;min-width:0}
-.q-s{position:absolute;left:2px;top:50%;margin-top:-9px}
-#q{font:inherit;font-size:var(--t2);height:36px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--mute);display:block;width:100%;min-width:0;padding:0 8px 0 30px;outline:0;text-overflow:ellipsis;border-radius:0;user-select:text;-webkit-user-select:text}
+/* il campo: chiuso è largo zero e non si vede, aperto cresce verso sinistra a partire dalla lente */
+.qw{position:relative;min-width:0;justify-self:end;width:0;max-width:100%;opacity:0;pointer-events:none;transition:width .32s cubic-bezier(.2,.7,.2,1),opacity .2s}
+body.q-open .qw{width:26em;opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){ .qw{transition:none} }
+#q{--qh:36px;font:inherit;height:var(--qh);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--mute);display:block;width:100%;min-width:0;padding:0 8px 0 0;outline:0;text-overflow:ellipsis;border-radius:0;user-select:text;-webkit-user-select:text}
 body.q-has #q{padding-right:84px}
 #q::placeholder{color:var(--mute);opacity:1}
 #q:focus{border-color:var(--ink)}
+/* come il campo in home: scritto grande quanto il menu. Sui telefoni resta a 16px e viene rimpicciolito a 14, perché Safari non ingrandisca la pagina
+   quando lo si tocca: larghezza, altezza e margini interni sono divisi per .875, così a schermo il campo misura come prima */
+@media (hover:none) and (pointer:coarse){
+  #q{width:calc(100% / .875);height:calc(var(--qh) / .875);margin:calc(var(--qh) * -.0714) 0;padding:0 9px 0 0;font-size:16px;transform:scale(.875);transform-origin:0 50%}
+  body.q-has #q{padding-right:96px}
+}
 /* a destra nel campo, solo quando c'è scritto qualcosa: cancella, e manda la domanda */
 .q-go,.q-x{position:absolute;right:0;top:-2px;width:40px;height:40px;display:none;place-items:center;color:var(--mute);transition:color .2s}
 .q-x{right:40px}
@@ -245,9 +252,9 @@ body.asking .empty{visibility:hidden}
   .inf .ttl{display:none}
   .inf{padding-top:clamp(24px,9vh,96px)}
   /* con la scheda aperta e poco posto restano le viste e il più: la ricerca torna quando si chiude */
-  body.has-detail .qw{visibility:hidden}
+  body.has-detail .qw,body.has-detail #qB{visibility:hidden}
 }
-@media (min-width:901px){ body.has-detail .qw{visibility:visible} }
+@media (min-width:901px){ body.has-detail .qw,body.has-detail #qB{visibility:visible} }
 /* la prima frase dice cos'è Sentài e sta in grande. Il racconto che segue è testo da leggere: piccolo, in una colonna più stretta */
 .inf-p{max-width:40em;font-size:var(--t2);line-height:1.5;text-wrap:pretty}
 .inf-p + .inf-p{margin-top:.8em}
@@ -454,7 +461,7 @@ html:not(.proto) #proto,html:not(.proto) #phone{display:none!important}
 
 /* ── TELEFONO ── */
 @media (max-width:640px){
-  :root{--pad:16px;--hh:62px;--th:44px;--lh:88px;--t3:24px;--mh:34vh}
+  :root{--pad:16px;--hh:62px;--th:44px;--lh:44px;--t3:24px;--mh:34vh}
   .brand .logo{--lh:36}
   /* menu: su telefono le voci stanno dietro il pulsante e si aprono a tutto schermo. Due righe e non tre, perché tre righe è già l'icona della lista */
   .brand{position:relative;z-index:2}
@@ -477,14 +484,18 @@ html:not(.proto) #proto,html:not(.proto) #phone{display:none!important}
   .hA .foot{flex-direction:column-reverse;align-items:flex-start;gap:14px}
   .hA .foot .logo{--lh:64;--lp:1.25}
   
-  /* archivio: due righe da 44. Nella prima le viste a sinistra, il titolo al centro, chat e più a destra. Nella seconda la ricerca, larga quanto la pagina */
-  body[data-view=list] #arcT,body[data-view=split] #arcT{display:grid;height:44px}
+  /* archivio: una riga da 44 con le viste a sinistra, il titolo al centro, lente, chat e più a destra. Toccando la lente si apre una seconda riga:
+     la ricerca, che entra da destra ed è larga quanto la pagina. La lista scende di una riga per farle posto: --lh cresce, e il vuoto sopra i nomi con lei */
+  body.q-open{--lh:88px}
+  body.q-open .qw{width:100%}
+  body[data-view=list] #arcT,body[data-view=split] #arcT{display:grid;height:44px;padding-right:44px}   /* a destra c'è un segno in più che a sinistra: il titolo sta al centro dello spazio libero */
   .ch-ex button{min-height:44px}
   .ed span{height:44px}
   .ch-r{display:block}
   .lb{grid-template-columns:auto 1fr auto;grid-template-rows:44px 44px;grid-template-areas:"v . a" "q q q";gap:0}
   .vw{grid-area:v} .lb-r{grid-area:a} .qw{grid-area:q}
-  #q{height:44px}
+  @media (max-width:349px){ body[data-view=list] #arcT,body[data-view=split] #arcT{display:none} }
+  #q{--qh:44px}
   .q-go,.q-x{top:2px}
   .row.ghost{height:44px}
   /* con la mappa: mappa sopra, lista sotto */
@@ -557,14 +568,14 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
   </nav>
 </header>
 
-<!-- l'archivio è uno: la lista, e se si vuole la mappa accanto. La barra resta la stessa: a sinistra le due viste, al centro la ricerca,
-     a destra la chat e il più per aggiungersi. Il titolo si vede solo su telefono, dove il menu sta chiuso dietro il suo pulsante -->
+<!-- l'archivio è uno: la lista, e se si vuole la mappa accanto. La barra resta la stessa: a sinistra le due viste, a destra la lente,
+     la chat e il più per aggiungersi. Il campo di ricerca si apre dalla lente, verso sinistra. Il titolo si vede solo su telefono, dove il menu sta chiuso dietro il suo pulsante -->
 <h2 class="ttl" id="arcT">Persone</h2>
 <div id="lbar">
   <div class="lb">
     <div class="vw" role="group" aria-label="Vista"><button type="button" class="tb" id="vList" data-go="list" aria-pressed="true" aria-label="Lista" title="Lista"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button><button type="button" class="tb" id="vMap" data-go="split" aria-pressed="false" aria-label="Lista e mappa" title="Lista e mappa"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></button></div>
-    <div class="qw"><svg class="ic q-s" aria-hidden="true"><use href="#i-find"/></svg><input id="q" placeholder="Cerca" aria-label="Cerca una persona o fai una domanda" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="300"><button type="button" class="q-x" id="qX" title="Cancella" aria-label="Cancella la ricerca"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><button type="button" class="q-go" id="qGo" title="Fai la domanda" aria-label="Fai la domanda"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></div>
-    <div class="lb-r"><button type="button" class="tb tb-chat" id="bChat" aria-controls="detail" aria-expanded="false" aria-label="Fai una domanda per scoprire le persone" title="Fai una domanda"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></button><button type="button" class="tb tb-add" data-add aria-label="Aggiungi il tuo nome all’archivio" title="Aggiungi il tuo nome"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+    <div class="qw"><input id="q" tabindex="-1" placeholder="Cerca" aria-label="Cerca una persona o fai una domanda" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="300"><button type="button" class="q-x" id="qX" title="Cancella" aria-label="Cancella la ricerca"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><button type="button" class="q-go" id="qGo" title="Fai la domanda" aria-label="Fai la domanda"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></div>
+    <div class="lb-r"><button type="button" class="tb tb-find" id="qB" aria-controls="q" aria-expanded="false" aria-label="Cerca nell’archivio" title="Cerca"><svg class="ic" aria-hidden="true"><use href="#i-find"/></svg></button><button type="button" class="tb tb-chat" id="bChat" aria-controls="detail" aria-expanded="false" aria-label="Scopri l’archivio di Sentài con una domanda" title="Scopri l’archivio di Sentài"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></button><button type="button" class="tb tb-add" data-add aria-label="Aggiungi il tuo nome all’archivio" title="Aggiungi il tuo nome"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
   </div>
 </div>
 
@@ -772,7 +783,12 @@ function buildList(){
 const STOP=new Set('a ad al alla alle allo ai agli che chi ci con da dal dalla dei del della delle di e ed fa gli ha i il in la le lo ma nel nella nello nelle nei negli o per piu se si su sul sulla sullo sulle sui sugli dallo dalle dai dagli degli dell all nell dall sull coll quell tra un una uno cerco cerca cercare voglio vorrei persona persone qualcuno qualcuna gente'.split(' '));
 const stem=w=>w.length>6?w.slice(0,-2):w.length>4?w.slice(0,-1):w;
 let Q=[];
-function setQuery(v){ F.q=v.trim(); B.classList.toggle('q-has',!!F.q); Q=norm(F.q).split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(w=>{ const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; }); applyFilter(); } /* i tag richiamati servono solo se la parola non compare da nessuna parte */
+/* la ricerca dell'archivio sta dietro la lente. Aperta: quando si tocca la lente, quando il campo ha il fuoco, quando c'è scritto qualcosa.
+   Si richiude da sola se si esce dal campo lasciandolo vuoto. QBT: l'ora in cui si è chiusa così, perché il tocco sulla lente che l'ha fatta chiudere non la riapra */
+let QBT=0;
+function qSet(o){ B.classList.toggle('q-open',o); $('#qB').setAttribute('aria-expanded',o); $('#q').tabIndex=o?0:-1; }
+function qOpen(){ qSet(true); $('#q').focus({preventScroll:true}); }
+function setQuery(v){ F.q=v.trim(); B.classList.toggle('q-has',!!F.q); if(F.q) qSet(true); else if(document.activeElement!==$('#q')) qSet(false); Q=norm(F.q).split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(w=>{ const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; }); applyFilter(); } /* i tag richiamati servono solo se la parola non compare da nessuna parte */
 const ASK={on:false,set:null,hist:[],ctl:null}; /* quando c'è una risposta, lista e nodi mostrano le persone che riguarda */
 const match=p=>ASK.on?(!ASK.set||ASK.set.has(p.i)):Q.every(t=>p.hay.includes(t.s)||t.tags.some(x=>p.tags.includes(x)));
 /* se la parola sta solo nella descrizione, la riga mostra il pezzo di frase che la contiene */
@@ -878,7 +894,7 @@ function openChat(q){ const told=TOLD;   /* letto prima di disegnare: aprendo, l
   if(SEL!=='chat'){ keepF(); setHov(null); G.hover=null; SEL='chat'; CHATBACK=false; B.classList.remove('adding'); $$('.sel').forEach(e=>e.classList.remove('sel')); ghostText(); chatMark();
     D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
     CHEXI+=4;
-    D.innerHTML=`${XBT}<div class="chat"><div class="d-n" id="chT" tabindex="-1">Fai una domanda</div>
+    D.innerHTML=`${XBT}<div class="chat"><div class="d-n" id="chT" tabindex="-1">Scopri l’archivio di Sentài</div>
      <ol class="ch-log" id="chLog" aria-label="Domande e risposte"></ol>
      <div class="ch-b"><div class="ch-ex"></div>
      <form class="ch-f" autocomplete="off"><input class="ch-i" maxlength="300" enterkeyhint="send" autocomplete="off" spellcheck="false" placeholder="Scrivi una domanda" aria-labelledby="chT" value="${ansEsc(CHAT.draft)}"><button type="submit" class="ch-go" title="Manda" aria-label="Manda la domanda"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></form>
@@ -946,7 +962,10 @@ function askLocal(q){ if(askMod(q)) return {answer:`Per richiedere la modifica o
 const askGo=()=>{ const f=$('#q'), v=f.value.trim(); if(v.length<2) return; f.value=''; setQuery(''); f.blur(); openChat(v); };
 $('#q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); if(!e.repeat) askGo(); } });
 $('#qGo').addEventListener('click',askGo);
-$('#qX').addEventListener('click',()=>{ $('#q').value=''; setQuery(''); $('#q').focus(); });
+$('#qX').addEventListener('click',()=>{ $('#q').value=''; setQuery(''); qOpen(); });
+$('#q').addEventListener('focus',()=>qSet(true));
+$('#q').addEventListener('blur',()=>{ if(!$('#q').value.trim()&&B.classList.contains('q-open')){ qSet(false); QBT=performance.now(); } });
+$('#qB').addEventListener('click',()=>{ if(!B.classList.contains('q-open')){ if(performance.now()-QBT>350) qOpen(); } else if(F.q) $('#q').focus({preventScroll:true}); else{ $('#q').blur(); qSet(false); } });
 function setHov(i,fromGraph){ if(HOV===i) return; HOV=i; $$('.hl').forEach(e=>e.classList.remove('hl'));
   if(i!=null&&fromGraph){ $$(`[data-open="${i}"].row`).forEach(e=>{ e.classList.add('hl'); if(VIEW==='split') e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }); } }
 
@@ -1941,7 +1960,7 @@ function arrow(e){ const d={ArrowDown:1,ArrowUp:-1}[e.key], card=typeof SEL==='n
   const R=$$('#rows .row[data-open]:not(.off)'), at=document.activeElement.closest('#rows .row'), cur=card&&!q?SEL:at?(at.dataset.open?+at.dataset.open:P.length):null; if(!R.length) return false;
   let r; if(q) r=R[0]; else if(cur==null){ if(d<0) return false; const y=$('#list').getBoundingClientRect().top; r=R.find(x=>x.getBoundingClientRect().top>=y)||R[0]; }
   else r=d>0?R.find(x=>+x.dataset.open>cur):[...R].reverse().find(x=>+x.dataset.open<cur);
-  e.preventDefault(); if(!r){ if(d<0&&!card) $('#q').focus(); return true; }
+  e.preventDefault(); if(!r){ if(d<0&&!card) qOpen(); return true; }
   if(card&&!q){ openDetail(+r.dataset.open); BACKF=r; } else r.focus({preventScroll:true});
   r.scrollIntoView({block:'nearest'}); return true; }
 addEventListener('keydown',e=>{ if((e.target.id==='q'||!/INPUT|TEXTAREA/.test(e.target.tagName))&&arrow(e)) return;
