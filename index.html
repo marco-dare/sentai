@@ -886,7 +886,7 @@ function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof
   B.classList.remove('adding'); ghostText();
   D.style.setProperty('--dbg',p.pair[0]); D.style.setProperty('--dink',p.pair[1]);
   D.innerHTML=`${XBT}<div class="d-in"><div>
-   <div class="d-n">N° ${p.n}</div>
+   <div class="d-n">${p.n}</div>
    <h2 class="d-name" tabindex="-1"><i>${p.name}</i></h2>
    <div class="d-meta">${[p.role,p.city,p.ed&&p.ed.length?'Sentài '+p.ed.join(', '):'dal '+p.year].filter(Boolean).join(' · ')}</div>
    <p class="d-desc">${p.desc}</p>${webHtml(p)}
@@ -1419,7 +1419,7 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
   const last=!POSTA||rev;   /* il passo in cui la scheda parte davvero: solo qui si sceglie se mostrare l'email e si danno i consensi */
   D.style.setProperty('--dbg',THEME.ink); D.style.setProperty('--dink',THEME.bg);
   D.innerHTML=`${XBT}<form class="ad" id="addForm" novalidate autocomplete="off">
-   <div class="d-n">N° ${String(P.length+1).padStart(3,'0')}</div>
+   <div class="d-n">${String(P.length+1).padStart(3,'0')}</div>
    <h2 class="d-name">${rev?'Controlla e manda':'Aggiungiti'}</h2>
    ${rev?'<p class="ad-rev">Email confermata. Controlla la scheda, correggi quello che vuoi, metti le spunte e mandala.</p>':''}
    <div class="f2"><label class="f"><span class="f-l">Nome *</span><input name="nome" maxlength="28" autocomplete="given-name" required></label><label class="f"><span class="f-l">Cognome *</span><input name="cognome" maxlength="31" autocomplete="family-name" required></label></div>
@@ -1447,7 +1447,7 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
   D.scrollTop=0; B.classList.add('has-detail','adding'); stepIn(); adPreview(); if(SENDING) adLock(true);
   $$('.ghost').forEach(e=>{ e.classList.add('sel'); e.scrollIntoView({block:'center',inline:'center'}); });
   if(!NAR()) setTimeout(()=>{ if(SEL==='add'&&!D.contains(document.activeElement)) fld('nome').focus({preventScroll:true}); },420);
-  if(LIVE) reloadPeople().then(()=>{ if(SEL==='add'){ $('.d-n',D).textContent='N° '+String(P.length+1).padStart(3,'0'); $('#adEd').hidden=!ANNI; adPreview(); } },()=>{}); }   /* l'elenco si aggiorna, così tra le persone proposte c'è anche chi è entrato da poco */
+  if(LIVE) reloadPeople().then(()=>{ if(SEL==='add'){ $('.d-n',D).textContent=String(P.length+1).padStart(3,'0'); $('#adEd').hidden=!ANNI; adPreview(); } },()=>{}); }   /* l'elenco si aggiorna, così tra le persone proposte c'è anche chi è entrato da poco */
 /* gli anni di Sentài da toccare: dal 2023, uno all'anno. Si tiene a fine dicembre, quindi l'anno nuovo compare da solo il primo di dicembre */
 const SENTAI1=2023, sentaiYears=()=>{ const d=new Date(), n=d.getFullYear()-(d.getMonth()===11?0:1)-SENTAI1+1; return Array.from({length:Math.max(1,n)},(_,i)=>SENTAI1+i); };
 /* i link: un campo per ognuno, fino a tre, più Instagram che ha il suo: quattro in tutto. Il pulsante per aggiungerne un altro compare quando l'ultimo è scritto */
@@ -1664,7 +1664,7 @@ function enterErr(x){ if(!x.status) return 'Non riusciamo a collegarci. Controll
   if(x.status===429) return 'Sono arrivate tante schede insieme. Riprova tra qualche minuto';
   if(x.status===400) return 'Qualcosa nella scheda non va. Controlla nome, email e link';
   return 'Non siamo riusciti a salvare la scheda. Riprova tra poco'; }
-function adDone(vis,p){ panel(p?'N° '+p.n:'Aggiungiti',vis?'Scheda pubblicata':'Scheda arrivata',
+function adDone(vis,p){ panel(p?p.n:'Aggiungiti',vis?'Scheda pubblicata':'Scheda arrivata',
   (vis?'La tua scheda è sul sito, visibile a chiunque.':'La pubblichiamo appena l’abbiamo letta.')+' '+MODIF,
   p?`<button type="button" class="ad-go" data-open="${p.i}" data-num="${p.num}">Guarda la tua scheda</button>`:'');
   const row=p&&$(`#rows [data-open="${p.i}"]`); if(row){ row.classList.add('sel'); row.scrollIntoView({block:'center'}); } }
