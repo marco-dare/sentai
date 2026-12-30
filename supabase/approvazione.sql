@@ -348,11 +348,11 @@ select cron.schedule('sentai-rifiutate', '35 4 * * *', 'select public.rifiutate_
 -- ── quello che serve fuori da qui ────────────────────────────────────────────
 -- Niente: nessun servizio in più e nessuna chiave da mettere. La mail la manda Supabase, a chi sta tra gli amministratori.
 -- Con la posta di Supabase com'è nel piano gratuito:
---   · il testo della mail è quello di Supabase, in inglese («Your Magic Link»), e non si può cambiare senza collegare un servizio di posta
+--   · il testo della mail è quello di Supabase, in inglese («Your sign-in link»)
 --   · ne partono poche all'ora, e solo verso indirizzi di persone che fanno parte del progetto su Supabase
 --   · il link vale un'ora (Authentication → Emails, «Email OTP Expiration») e una volta sola
 -- Se una mail non parte la funzione riprova da sola dopo dieci minuti. Sulla pagina si entra comunque: scrivendo l'email ne arriva un altro, e chi ricorda la password può usarla.
--- Il testo e l'oggetto della mail («Your sign-in link») sono quelli di Supabase. Questo progetto è nato dopo il 3 giugno 2026:
+-- Testo e oggetto della mail non si possono cambiare. Questo progetto è nato dopo il 3 giugno 2026:
 -- con il piano gratuito e la posta di Supabase i modelli non si possono cambiare. Per cambiarli serve un servizio di posta
 -- collegato (SMTP, oppure il Send Email hook), o un piano a pagamento. Lo stesso servizio serve per scrivere a chi non è del progetto.
 -- Tra i Redirect URLs del progetto deve esserci l'indirizzo della pagina: https://sentai.it/revisione.html (il 30 dicembre 2026 era accettato).
