@@ -381,9 +381,10 @@ select cron.schedule('sentai-rifiutate', '35 4 * * *', 'select public.rifiutate_
 -- ── quando la pagina nuova è online ──────────────────────────────────────────
 -- Da qui tutto quello che non passa dai controlli del modulo nasce sospetto, quindi nascosto: le funzioni di prima (aggiungi_scheda,
 -- aggiungi_scheda_anni, aggiungi_scheda_completa, aggiungi_scheda_affinita), che da fuori si possono ancora chiamare, e le righe scritte a mano.
--- Non prima: la pagina di prima chiama ancora aggiungi_scheda_affinita, e le sue schede resterebbero tutte nascoste.
+-- Fatto il 30 dicembre 2026, con la pagina nuova online. Non va eseguita prima: la pagina di prima chiamava aggiungi_scheda_affinita,
+-- e le sue schede sarebbero rimaste tutte nascoste.
 -- Chi ha il sito aperto da prima e manda la scheda dopo questa riga la vede «arrivata», e tu la trovi tra le sospette.
---   alter table public.persone alter column sospetta set default true;
+alter table public.persone alter column sospetta set default true;
 --
 -- ── per spegnere ─────────────────────────────────────────────────────────────
 -- Solo le mail:
