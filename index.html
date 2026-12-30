@@ -297,6 +297,41 @@ body.asking .empty{visibility:hidden}
 .prv p a,.prv li a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .prv .prv-v{margin-top:34px;font-size:var(--t1);color:var(--mute)}
 
+/* ── STATISTICHE · il conteggio anonimo delle visite. La pagina si apre solo dal suo indirizzo, senza voci di menu, e i numeri
+   arrivano solo a chi cura il sito dopo l'accesso: li chiude il database, non questa pagina. Un colore solo, quello d'accento ── */
+body[data-view=stat] #stat{display:block;overflow:auto}
+.stt{max-width:860px;margin:0 auto;padding:0 var(--pad) 150px;user-select:text;-webkit-user-select:text}
+.stt .ttl{margin-bottom:clamp(8px,4vh,40px)}
+.st-in{max-width:320px;margin:0 auto}
+.st-in label{display:block;color:var(--mute);margin-top:18px}
+.st-in input{display:block;width:100%;font:inherit;font-size:var(--t2);color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);padding:5px 0;outline:0;border-radius:0}
+.st-in input:focus{border-color:currentColor}
+.st-in .ad-go{width:100%;margin-top:30px;min-height:48px}
+.st-msg{margin-top:14px;color:var(--mute);min-height:1.35em}
+.st-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;color:var(--mute)}
+.st-top button{padding:8px 0}
+.st-top button + button{margin-left:14px}
+.st-top button:hover{color:var(--accent)}
+.st-top button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.st-n{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:26px}
+.st-n b{display:block;font-size:var(--t3);font-weight:400;line-height:1.15;font-variant-numeric:tabular-nums}
+.st-n span{color:var(--mute)}
+.stt h3{font-size:var(--t1);font-weight:400;color:var(--mute);margin:46px 0 10px}
+.st-tip{font-size:var(--t2);min-height:1.35em;margin-bottom:14px;font-variant-numeric:tabular-nums}
+/* una colonna per giorno: la colonna intera risponde al puntatore, la barra dentro è alta quanto le visite. Due pixel di fondo tra una e l'altra */
+.st-days{display:flex;align-items:stretch;gap:2px;height:150px;border-bottom:1px solid var(--rule)}
+.st-days i{flex:1;min-width:0;display:flex;align-items:flex-end}
+.st-days i::before{content:'';width:100%;height:var(--h);background:var(--accent)}
+.st-days i.on::before{background:var(--ink)}
+.st-ax{display:flex;justify-content:space-between;color:var(--mute);margin-top:7px}
+.st-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+.st-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:8px 0 9px;font-size:var(--t2)}
+.st-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-r span + span{font-variant-numeric:tabular-nums}
+.st-r u{grid-column:1/-1;height:3px;width:var(--w);min-width:2px;background:var(--accent)}
+.st-e{font-size:var(--t2);color:var(--mute)}
+@media (max-width:640px){ .st-n{grid-template-columns:1fr 1fr;gap:16px 18px} .st-cols{grid-template-columns:1fr} .st-days{height:120px;gap:1px} }
+
 /* ── AGGIUNGITI · dentro la scheda, con la stessa forma della scheda di una persona ── */
 .ad input,.ad textarea{display:block;width:100%;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);padding:5px 0;outline:0;border-radius:0;resize:none;user-select:text;-webkit-user-select:text}
 .ad input:focus,.ad textarea:focus{border-color:currentColor}
@@ -633,6 +668,12 @@ if(window.PROTO_ON){ document.documentElement.classList.add('proto'); document.t
     <div id="prvB"></div>
   </div></section>
 
+  <!-- STATISTICHE · nessun collegamento porta qui. La pagina la scrive lo script (STATISTICHE), e senza accesso mostra solo i due campi -->
+  <section id="stat"><div class="stt">
+    <h2 class="ttl">Statistiche</h2>
+    <div id="stB"></div>
+  </div></section>
+
 </main>
 
 <div id="chair" class="chair" data-k="fili"><svg viewBox="-50 -72 100 144" aria-hidden="true"><path id="ch3" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="c3"></span></div>
@@ -790,6 +831,7 @@ function go(v){ if(v==='arch') v=LASTV; if(v===VIEW&&v!=='home') return; const w
   if(v==='home') enterHome();
   if(v==='info') enterInfo();
   if(mp){ gOpen(); requestAnimationFrame(gResize); }
+  if(v==='stat') statOpen();
   mark(); }
 
 /* ══════════════ LISTA ══════════════ */
@@ -817,7 +859,7 @@ let Q=[];
 let QBT=0;
 function qSet(o){ B.classList.toggle('q-open',o); $('#qB').setAttribute('aria-expanded',o); $('#q').tabIndex=o?0:-1; }
 function qOpen(){ qSet(true); $('#q').focus({preventScroll:true}); }
-function setQuery(v){ F.q=v.trim(); B.classList.toggle('q-has',!!F.q); if(F.q) qSet(true); else if(document.activeElement!==$('#q')) qSet(false); Q=norm(F.q).split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(w=>{ const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; }); applyFilter(); } /* i tag richiamati servono solo se la parola non compare da nessuna parte */
+function setQuery(v){ F.q=v.trim(); if(F.q) statFind(); B.classList.toggle('q-has',!!F.q); if(F.q) qSet(true); else if(document.activeElement!==$('#q')) qSet(false); Q=norm(F.q).split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(w=>{ const s=' '+stem(w); return {s,tags:P.some(p=>p.hay.includes(s))?[]:tagsFrom(w)}; }); applyFilter(); } /* i tag richiamati servono solo se la parola non compare da nessuna parte */
 const ASK={on:false,set:null,hist:[],ctl:null}; /* quando c'è una risposta, lista e nodi mostrano le persone che riguarda */
 const match=p=>ASK.on?(!ASK.set||ASK.set.has(p.i)):Q.every(t=>p.hay.includes(t.s)||t.tags.some(x=>p.tags.includes(x)));
 /* se la parola sta solo nella descrizione, la riga mostra il pezzo di frase che la contiene */
@@ -854,7 +896,7 @@ let ASKAPI=PROTO||DOMANDE; /* se la funzione non c'è o non ha la chiave si speg
 /* online, una volta: la funzione dice se Claude è collegato, senza chiamarlo e senza ricevere domande. Se non lo è, le domande restano qui */
 function askProbe(){ if(PROTO||!ASKAPI) return Promise.resolve();
   return PROBE||(PROBE=sb('/functions/v1/chiedi',{method:'POST',wait:9000,body:{prova:true}}).then(j=>{ if(!j||j.claude!==true) ASKAPI=false; else if(!(j.schede>0)){ ASKAPI=false; NOCARDS=true; } },()=>{ ASKAPI=false; })   /* schede: quante ne può leggere Claude. Zero vuol dire che chi è in archivio si è aggiunto prima che l'informativa ne parlasse */.then(()=>{ PROBED=true; chatNote(); })); }
-async function ask(q,told){ q=String(q||'').trim(); if(q.length<2||(ASK.ctl&&ASK.q===q)) return;   /* la stessa domanda, mentre è in corso, non riparte */
+async function ask(q,told){ q=String(q||'').trim(); if(q.length<2||(ASK.ctl&&ASK.q===q)) return; statFind();   /* la stessa domanda, mentre è in corso, non riparte */
   const knew=PROTO||(told===undefined?TOLD:told);   /* chi chiede aveva già sotto gli occhi chi risponde. Chi apre la chat con una domanda lo dice lui (told), com'era prima di aprirla */
   if(SEL!=='chat') openChat();
   if(!knew){ const k=++HOLDN; HELD=q; chatPut(q); if(!PROBED) chatNote();   /* intanto la domanda resta scritta nel campo */
@@ -1030,7 +1072,7 @@ function openDetail(i,quiet){ const p=P[i]; const fromChat=SEL==='chat'||(typeof
    Da una scheda all'altra, e tra lista e mappa, il passo resta lo stesso. In ogni passo «da» è l'indirizzo di prima: chi chiude con la X
    torna su quello, se è lì che si arriva, così l'Indietro dopo non riapre quello che si è appena chiuso.
    AT è dov'eravamo all'ultima scrittura. WANT è la scheda chiesta dall'indirizzo, finché l'elenco non è arrivato */
-const SEZ={home:'',list:'persone',split:'mappa',info:'info',privacy:'privacy'}, secNow=()=>typeof SEL==='number'?'scheda':SEL;
+const SEZ={home:'',list:'persone',split:'mappa',info:'info',privacy:'privacy',stat:'statistiche'}, secNow=()=>typeof SEL==='number'?'scheda':SEL;
 let AT={v:'home',k:null}, MARK=false, WANT=null;
 /* il nome nell'indirizzo: minuscolo, senza accenti, con i trattini. Se due persone si chiamano uguale, chi è arrivato dopo ha in coda
    il suo numero (anna-rossi-27), e così chi ha per nome una parola degli indirizzi. Un nome senza lettere latine resta scheda-10.
@@ -1041,7 +1083,7 @@ const bySlug=x=>{ const m=/^scheda-(\d+)$/.exec(x); return P.findIndex(m?p=>p.nu
 function addr(){ const k=secNow(), x=k==='scheda'?slug(P[SEL]):k==='add'?'aggiungiti':k==='chat'?'chat':''; return x?(VIEW==='split'?'mappa/':'')+x:SEZ[VIEW]; }
 /* l'indirizzo intero. Il resto della riga (?pub, ?pal) non cambia, tranne il vecchio ?view=, che ora si legge dopo il cancelletto */
 function addrUrl(h){ let q=location.search; if(/[?&]view=/.test(q)){ const u=new URLSearchParams(q); u.delete('view'); q=u.size||[...u].length?'?'+u:''; } return location.pathname+q+(h?'#'+h:''); }
-function mark(){ if(MARK||EMBED) return; MARK=true; queueMicrotask(()=>{ MARK=false; if(!PHONE) addrPut(); }); }
+function mark(){ if(MARK||EMBED) return; MARK=true; queueMicrotask(()=>{ MARK=false; if(!PHONE) addrPut(); statSee(); }); }
 function addrPut(){ const v0=AT.v, k0=AT.k, v=VIEW, k=secNow(), h=addr(), st=history.state||{}, now=location.hash.slice(1); AT={v,k};
   const same=()=>{ if(addrUrl(h)!==location.pathname+location.search+location.hash) history.replaceState(st,'',addrUrl(h)); };
   if(v===v0&&k===k0){ if(WANT==null) same(); return; }
@@ -1743,7 +1785,7 @@ const LIVE=!PROTO&&!!(SB.url&&SB.key);
 const CHI={nome:'Sentài',titolare:'Marco Da Re',mail:'info@marcodare.com'};
 /* la versione dell'informativa (anno-mese-giorno). Viaggia con ogni iscrizione e resta nel database accanto al consenso:
    va cambiata ogni volta che cambia il testo in PRIV */
-const PRIV_V='2027-01-01';
+const PRIV_V='2027-01-02';
 async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
   /* tempo massimo (o.wait, di norma 15 secondi): una richiesta rimasta appesa finisce come un errore di rete, e si può riprovare */
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),o.wait||15000); let r, j=null;
@@ -1969,7 +2011,8 @@ function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset
    (Regolamento UE 2016/679) e Codice privacy italiano (d.lgs. 196/2003). Vale anche come informativa sui cookie: il sito non ne usa.
    Il testo descrive quello che il sito fa davvero, e vale finché resta vero. Va aggiornato, cambiando anche PRIV_V, quando cambia
    un fornitore (database, hosting, posta), un dato raccolto, un uso dei dati o un tempo di conservazione, e quando si accende
-   qualcosa che oggi online è spento: la ricerca sul web, statistiche, immagini pubblicate.
+   qualcosa che oggi online è spento: statistiche fatte da un altro servizio, immagini pubblicate.
+   Il conteggio anonimo delle visite (supabase/statistiche.sql, e più sotto STATISTICHE) c'è dalla versione 2027-01-02: se cambia che cosa si conta, o per quanto si tiene, serve una versione nuova.
    La lettura dei siti messi nelle schede e i legami con il motivo (supabase/siti.sql) ci sono dalla versione 2026-12-30. Chi si oppone: vedi in fondo a siti.sql.
    Le persone proposte nel modulo da Claude, prima che la scheda parta (supabase/affinita.sql e la funzione «proponi»), ci sono dalla versione 2027-01-01. Con la stessa versione escono le immagini per l'incontro: la pagina «Carica» non c'è più.
    Le domande a Claude sono già scritte: le frasi che le riguardano compaiono da sole quando DOMANDE è true, così il testo è vero
@@ -1981,11 +2024,12 @@ function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset
    su Supabase che manda la mail e sulle richieste cancellate dopo trenta giorni, con una PRIV_V nuova.
    È scritta con cura ma non è il parere di un avvocato: prima di aprire le iscrizioni va fatta rileggere a chi lo fa di mestiere. */
 const PRIV=[
- ['In breve',`<p>Sentài raccoglie i dati che scrivi tu e, se nella scheda metti un tuo sito, legge anche quello. Li usa per pubblicare la tua scheda, se lo chiedi, e per invitarti agli incontri, se lo vuoi. Mentre compili il modulo un sistema automatico di intelligenza artificiale legge quello che scrivi di te, per proporti chi ha qualcosa in comune. Il sito non usa cookie e non traccia chi lo visita.${DOMANDE?' Alle domande che fai all’archivio risponde un sistema automatico di intelligenza artificiale: noi non le salviamo.':''} I dati non vengono venduti né ceduti. Puoi farli correggere o cancellare quando vuoi, scrivendo a ${ML}.</p>`],
+ ['In breve',`<p>Sentài raccoglie i dati che scrivi tu e, se nella scheda metti un tuo sito, legge anche quello. Li usa per pubblicare la tua scheda, se lo chiedi, e per invitarti agli incontri, se lo vuoi. Mentre compili il modulo un sistema automatico di intelligenza artificiale legge quello che scrivi di te, per proporti chi ha qualcosa in comune. Il sito non usa cookie e non ti riconosce da una visita all’altra: conta soltanto, in modo anonimo, quante visite riceve e quali sezioni vengono aperte.${DOMANDE?' Alle domande che fai all’archivio risponde un sistema automatico di intelligenza artificiale: noi non le salviamo.':''} I dati non vengono venduti né ceduti. Puoi farli correggere o cancellare quando vuoi, scrivendo a ${ML}.</p>`],
  ['Chi risponde dei dati',`<p>Il titolare del trattamento, cioè chi decide come vengono usati i dati e ne risponde, è ${esc(CHI.titolare)}, che cura il progetto Sentài. Per ogni richiesta scrivi a ${ML}.</p>
   <p>Questa informativa segue gli articoli 13 e 14 del Regolamento UE 2016/679, il GDPR, e il Codice privacy italiano, decreto legislativo 196 del 2003.</p>`],
  ['Quali dati',`<p>Dipende da cosa fai sul sito.</p><ul>
-  <li>Se lo visiti e basta, noi non raccogliamo niente. I server che ospitano il sito e il database registrano i dati tecnici della connessione, come indirizzo IP, data, ora e pagina richiesta. Servono al funzionamento e alla sicurezza.</li>
+  <li>Se lo visiti e basta, non raccogliamo niente che dica chi sei. Contiamo le visite in modo anonimo: quali sezioni apri e in che ordine, il giorno e l’ora senza i minuti, se usi un telefono o un computer e, se arrivi da un altro sito, il suo dominio. Contiamo anche se apri una scheda, il modulo o la ricerca, ma non quale scheda né che cosa cerchi. Ogni visita ha un codice a caso che esiste solo finché la pagina resta aperta: non viene salvato sul tuo dispositivo, alla visita dopo è un altro, e non è legato al tuo indirizzo IP né alla tua scheda. Se il tuo browser chiede ai siti di non tracciarti, con Do Not Track o Global Privacy Control, non contiamo nemmeno questo.</li>
+  <li>A parte, i server che ospitano il sito e il database registrano i dati tecnici della connessione, come indirizzo IP, data, ora e pagina richiesta. Servono al funzionamento e alla sicurezza.</li>
   ${DOMANDE?'<li>Se fai una domanda all’archivio, cioè scrivi nel campo di ricerca o nella chat e la mandi: la domanda e, per capire il seguito, le ultime due con le loro risposte. Non le salviamo: contiamo solo quante ne arrivano in ogni ora. Finché scrivi senza mandare, la ricerca avviene nel tuo dispositivo e non parte niente.</li>':''}
   <li>Se ti aggiungi all’archivio: nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài, descrizione, fino a quattro link e, se li lasci, email e telefono. Le persone che tieni e quelle che togli tra quelle che il modulo ti propone. In più le tue scelte su email e telefono visibili e sugli inviti, la data in cui mandi la scheda e la versione di questa informativa.</li>
   <li>Mentre compili il modulo, prima che tu mandi la scheda: che cosa fai e la descrizione, non il nome, l’email o il telefono. Partono quando ti fermi, e di nuovo se cambi il testo, per proporti chi ha qualcosa in comune con te. Noi non li salviamo: per meno di un giorno teniamo solo l’elenco delle persone proposte, con il motivo.</li>
@@ -2001,6 +2045,7 @@ const PRIV=[
   <li>Leggere le schede e togliere quelle che non vanno, riconoscerti quando ci scrivi per la tua scheda, rispondere a chi ci scrive${DOMANDE?', rispondere alle domande fatte all’archivio':''}, proteggere il sito dagli abusi. Base: il legittimo interesse a far funzionare l’archivio in modo corretto e sicuro, lettera f.</li>
   <li>Confrontare con le schede in archivio quello che scrivi di te nel modulo, per proporti chi ha qualcosa in comune con te. Base: il legittimo interesse a far incontrare le persone dell’archivio, lettera f.</li>
   <li>Leggere il sito che hai messo nella scheda, cercare sul web il tuo nome, e confrontare quello che c’è per trovare chi ha qualcosa in comune e per rispondere meglio alle domande. Base: il legittimo interesse a far incontrare le persone dell’archivio, lettera f, usando solo pagine che sono già pubbliche. Puoi opporti quando vuoi, senza dare spiegazioni: scrivi a ${ML}, cancelliamo gli appunti, non leggiamo più il sito e non ti cerchiamo più. La scheda resta com’è.</li>
+  <li>Contare le visite, per capire come viene usato il sito e migliorarlo. Base: il legittimo interesse, lettera f. Sono numeri che non permettono di risalire a te.</li>
   <li>Conservare la prova dei consensi e rispondere alle richieste sui diritti. Base: un obbligo di legge, lettera c.</li></ul>
   <p>Ogni consenso si può ritirare in qualsiasi momento, senza dare spiegazioni. Il ritiro non tocca quello che è stato fatto prima.</p>`],
  ['Cosa è pubblico',`<p>Della scheda sono visibili a chiunque apra il sito nome e cognome, che cosa fai, dove vivi, gli anni in cui hai partecipato a Sentài, descrizione, link, persone vicine e anno di ingresso. Email e telefono sono pubblici solo se lo scegli tu nel modulo. La scheda può comparire sul sito appena la mandi, oppure solo dopo che l’abbiamo letta: te lo dice la pagina quando la mandi. Quando compare, chi ha il sito aperto in quel momento la vede tra gli ultimi arrivi.</p>
@@ -2010,7 +2055,7 @@ const PRIV=[
   <p>Sono confronti fatti in automatico, e possono sbagliare. Nessuna decisione che ti riguarda viene presa così, e non usiamo i dati per valutarti o per farti pubblicità.</p>
   ${DOMANDE?'<p>Quando qualcuno fa una domanda all’archivio, il sistema automatico legge le schede pubbliche, senza email e telefoni, gli appunti sui siti e sul web e i legami, e risponde in poche righe indicando le persone che c’entrano. La risposta è scritta in automatico e può sbagliare: se dice di te una cosa non vera, scrivici.</p>':''}
   <p>Una pagina pubblica può essere trovata dai motori di ricerca e copiata da altri. Se togliamo la tua scheda sparisce dal sito, ma non possiamo cancellare le copie fatte da terzi.</p>`],
- ['Chi riceve i dati',`<p>I dati non vengono venduti, ceduti o usati per pubblicità. Li vedono le persone che organizzano Sentài e i fornitori tecnici che fanno funzionare il sito.</p><ul>
+ ['Chi riceve i dati',`<p>I dati non vengono venduti, ceduti o usati per pubblicità. Li vedono le persone che organizzano Sentài e i fornitori tecnici che fanno funzionare il sito. I conteggi delle visite li legge solo chi cura il sito, e non sono pubblici.</p><ul>
   <li>Supabase, per il database${DOMANDE?', la lettura dei siti e il passaggio delle domande e di quello che scrivi nel modulo a chi risponde':''}. Tratta i dati per nostro conto, come responsabile del trattamento. I dati stanno su server a Francoforte, in Germania.</li>
   ${DOMANDE?'<li>Anthropic, che fornisce Claude, il modello di intelligenza artificiale che risponde alle domande, riassume i siti, cerca sul web, propone le persone nel modulo e trova i legami. Riceve la domanda, che cosa fai e la descrizione che scrivi nel modulo, anche prima che tu mandi la scheda, le schede pubbliche senza email e telefoni, il testo delle pagine pubbliche dei siti, gli appunti e i legami. Per la ricerca sul web usa un motore di ricerca, a cui arrivano le parole cercate, come nome, cognome, città e mestiere. Li tratta per nostro conto e non li usa per addestrare i suoi modelli.</li>':''}
   <li>GitHub, che ospita le pagine del sito con GitHub Pages. Non riceve schede o email. Registra i dati tecnici della connessione di chi visita, come l’indirizzo IP, per la sicurezza del servizio e secondo la propria informativa.</li>
@@ -2024,6 +2069,7 @@ const PRIV=[
   <li>Gli inviti: finché non ritiri il consenso o non togli la scheda.</li>
   <li>I messaggi che ci scrivi: il tempo che serve a risponderti e a poter dimostrare di averlo fatto.</li>
   ${DOMANDE?'<li>Le domande all’archivio: noi non le conserviamo. Anthropic tiene quello che riceve, anche dal modulo, quando legge i siti e quando cerca i legami, e quello che risponde fino a trenta giorni, poi lo cancella. Può tenerlo più a lungo, fino a due anni, solo se i suoi controlli di sicurezza lo segnalano o se lo impone la legge.</li>':''}
+  <li>I conteggi delle visite: dodici mesi, poi vengono cancellati.</li>
   <li>I dati tecnici di connessione: li conservano i fornitori, per il tempo previsto dalle loro regole.</li></ul>`],
  ['Come li proteggiamo',`<p>Il sito e il database usano connessioni cifrate. Da fuori si leggono solo le schede pubblicate, mai email e telefoni riservati. Dell’archivio teniamo una copia di sicurezza su un computer di chi organizza, non in rete: quando una scheda viene cancellata la togliamo anche da lì. Se una violazione dovesse mettere a rischio i tuoi dati, avvisiamo te e il Garante, come vuole la legge.</p>`],
  ['I tuoi diritti',`<p>In ogni momento puoi</p><ul>
@@ -2035,13 +2081,66 @@ const PRIV=[
   <li>riceverli in un formato leggibile da un computer</li></ul>
   <p>Sono i diritti degli articoli da 15 a 22 del GDPR. Dal sito la scheda non si può cambiare: per correggerla, toglierla o per ogni altra richiesta basta una mail a ${ML}. Scrivi dall’indirizzo che hai lasciato nella scheda. Se non l’hai lasciato, dicci come riconoscerti. Non costa niente e rispondiamo entro un mese.</p>
   <p>Se pensi che i tuoi dati siano trattati in modo scorretto puoi presentare reclamo al Garante per la protezione dei dati personali, su <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">www.garanteprivacy.it</a>, oppure rivolgerti al giudice.</p>`],
- ['Cookie',`<p>Il sito non usa cookie né altri strumenti che salvano o leggono informazioni sul tuo dispositivo, nemmeno tecnici. Non ha statistiche, pubblicità o pulsanti dei social. Per questo non c’è nessun banner da accettare. I link nelle schede portano a siti di altri, che hanno regole proprie.</p>`],
+ ['Cookie',`<p>Il sito non usa cookie e non salva niente sul tuo dispositivo, nemmeno per ragioni tecniche. Non usa servizi di statistiche di altri, pubblicità o pulsanti dei social: le visite le contiamo noi, in modo anonimo, come spiegato in «Quali dati». Per questo non c’è nessun banner da accettare. I link nelle schede portano a siti di altri, che hanno regole proprie.</p>`],
  ['Età',`<p>L’archivio è per chi ha compiuto 18 anni. Se ci accorgiamo di avere dati di una persona minorenne, li cancelliamo.</p>`],
  ['Schede e segnalazioni',`<p>Ogni scheda va scritta dalla persona a cui appartiene, che risponde di quello che scrive. Non si aggiungono altre persone. Non verifichiamo l’identità di chi si aggiunge né l’indirizzo email che lascia. Leggiamo le schede che arrivano, prima o dopo che compaiono sul sito, e possiamo non pubblicarle o toglierle.</p>
   <p>Se trovi sul sito una scheda a tuo nome che non hai scritto tu, dati che ti riguardano o contenuti che ledono i tuoi diritti, scrivi a ${ML}. Li togliamo al più presto.</p>`],
  ['Modifiche',`<p>Se questa informativa cambia in modo importante lo scriviamo qui e avvisiamo per email chi è in archivio e ci ha lasciato un indirizzo. Se cambia un uso che si basa sul tuo consenso, te lo chiediamo di nuovo.</p>`]
 ];
 $('#prvB').innerHTML=PRIV.map(([h,t])=>`<h3>${h}</h3>${t}`).join('')+`<p class="prv-v">Versione ${PRIV_V}</p>`;
+
+/* ══════════════ STATISTICHE ══════════════
+   Il conteggio anonimo delle visite (supabase/statistiche.sql). A ogni cambio di sezione parte una riga: la sezione, quella di prima, telefono o computer e,
+   solo all'ingresso, il dominio del sito da cui si arriva. In più una riga la prima volta che si cerca o si fa una domanda. Non parte quale scheda né quali parole.
+   ST.id è il codice della visita: nasce qui, vive in questa variabile e finisce con la pagina. Niente cookie e niente salvato nel dispositivo.
+   Chi ha chiesto al browser di non essere tracciato (Do Not Track, Global Privacy Control) non viene contato.
+   L'informativa lo dice dalla versione 2027-01-02: se cambia che cosa parte, serve una PRIV_V nuova.
+   La pagina #statistiche non ha collegamenti. Chiede email e password di chi cura il sito e tiene il permesso solo in memoria: ricaricando si esce.
+   I numeri li dà il database, e solo a chi sta nella tabella amministratori: per chiunque altro questa pagina non ha niente da mostrare.
+   Nel prototipo non parte niente: la pagina mostra numeri inventati, più la visita in corso (proto-data.js). */
+const STSEZ={home:'home',list:'persone',split:'mappa',info:'info',privacy:'privacy'}, STN={home:'Home',persone:'Persone',mappa:'Mappa',info:'Info',privacy:'Privacy',scheda:'Scheda',aggiungiti:'Aggiungiti',chat:'Chat',diretta:'Indirizzo diretto',telefono:'Telefono',computer:'Computer'};
+const ST={id:crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16)),
+  key:null,at:null,q:false,on:!(navigator.doNotTrack==='1'||navigator.globalPrivacyControl),loc:[],tok:null,g:30,j:null,busy:false};
+/* da dove si arriva: solo il dominio, mai l'indirizzo intero. Niente se si arriva da questo stesso sito */
+const STREF=(()=>{ try{ const h=new URL(document.referrer).hostname.toLowerCase().replace(/^www\./,''); return h!==location.hostname&&/^[a-z0-9.-]{1,60}$/.test(h)?h:null; }catch(x){ return null; } })();
+function statPut(azione,sezione,da){ const e={visita:ST.id,azione,sezione,da:da||null,dispositivo:matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=640?'telefono':'computer',provenienza:azione==='vista'&&!da?STREF:null};
+  if(PROTO){ ST.loc.push(Object.assign({quando:Date.now()},e)); return; }
+  if(LIVE&&ST.on) sb('/rest/v1/rpc/registra_evento',{method:'POST',body:e}).catch(()=>{}); }   /* se non parte pazienza: il conteggio non deve mai fermare la pagina */
+/* la chiama mark, a cambio finito. Da una scheda all'altra la sezione resta «scheda» ma l'apertura si conta. Il messaggio dopo l'invio fa parte del modulo.
+   Con una scheda chiesta dall'indirizzo si aspetta l'elenco, così l'ingresso risulta dalla scheda. La pagina delle statistiche non si conta */
+function statSee(){ if(WANT!=null) return; const k=secNow(), s=k==='scheda'?'scheda':k==='add'||k==='msg'?'aggiungiti':k==='chat'?'chat':STSEZ[VIEW]; if(!s) return;
+  const key=k==='scheda'?'scheda-'+P[SEL].num:s; if(key===ST.key) return; const da=ST.at; ST.key=key; ST.at=s; statPut('vista',s,da); }
+function statFind(){ if(ST.q) return; ST.q=true; statPut('ricerca',ST.at||STSEZ[VIEW]||'persone'); }   /* una volta per visita: dice che la ricerca è stata usata, non che cosa si è cercato */
+function statOpen(){ if(PROTO||ST.tok) statLoad(); else statLogin(); }
+function statLogin(){ ST.j=null; $('#stB').innerHTML=`<form class="st-in" id="stF"><label for="stE">Email</label><input id="stE" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required><label for="stP">Password</label><input id="stP" type="password" autocomplete="current-password" required><button class="ad-go" type="submit">Entra</button><p class="st-msg" role="status"></p></form>`; }
+async function statEnter(){ if(ST.busy||!LIVE) return; ST.busy=true; const f=$('#stF'), bt=$('.ad-go',f), m=$('.st-msg',f); bt.textContent='Un momento ...'; m.textContent='';
+  try{ ST.tok=(await sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:$('#stE').value.trim(),password:$('#stP').value}})).access_token; await statLoad(true); }
+  catch(x){ ST.tok=null; if(f.isConnected){ bt.textContent='Entra'; $('#stP').value=''; m.textContent=x.status?'Accesso non riuscito':'Non riusciamo a collegarci. Riprova'; } }   /* la stessa risposta per una password sbagliata e per chi entra ma non cura il sito */
+  ST.busy=false; }
+function statExit(){ const t=ST.tok; ST.tok=null; statLogin(); if(t) sb('/auth/v1/logout',{method:'POST',token:t}).catch(()=>{}); }
+async function statLoad(strict){ let j;
+  try{ j=PROTO?PD.stat(ST.g,ST.loc):await sb('/rest/v1/rpc/statistiche',{method:'POST',token:ST.tok,body:{giorni:ST.g}}); }
+  catch(x){ if(strict) throw x; if(x.status===401||x.status===403){ ST.tok=null; statLogin(); } else toast('Non riusciamo a collegarci. Riprova'); return; }
+  ST.j=j; statDraw(); }
+const stNum=n=>Number(n||0).toLocaleString('it-IT'), stDay=g=>new Date(g+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'});
+function statTip(i){ const el=$('#stT'), G=ST.j&&ST.j.giorni; if(!el||!G) return; const k=i==null?G.length-1:i, d=G[k];
+  $$('.st-days i',$('#stB')).forEach((c,x)=>c.classList.toggle('on',i!=null&&x===k));
+  el.textContent=`${i==null?'Oggi':stDay(d.g)} · ${stNum(d.visite)} ${d.visite===1?'visita':'visite'} · ${stNum(d.viste)} ${d.viste===1?'pagina':'pagine'}`; }
+function statDraw(){ const j=ST.j, T=j.totali, G=j.giorni, mx=Math.max(1,...G.map(d=>d.visite)), nm=s=>esc(STN[s]||s);
+  const rows=(L,lab)=>{ const m=Math.max(1,...L.map(x=>x.n)); return L.length?L.map(x=>`<div class="st-r"><span>${lab(x)}</span><span>${stNum(x.n)}</span><u style="--w:${(x.n/m*100).toFixed(1)}%"></u></div>`).join(''):'<p class="st-e">Ancora niente</p>'; };
+  $('#stB').innerHTML=`<div class="st-top"><div role="group" aria-label="Periodo">${[7,30,90].map(g=>`<button type="button" data-stg="${g}" aria-pressed="${g===ST.g}">${g} giorni</button>`).join('')}</div>${PROTO?'<span>Numeri di prova</span>':'<button type="button" data-stx>Esci</button>'}</div>
+  <div class="st-n">${[['visite','Visite'],['viste','Pagine viste'],['schede','Schede aperte'],['ricerche','Visite con ricerca'],['aggiungiti','Moduli aperti']].map(([k,l])=>`<div><b>${stNum(T[k])}</b><span>${l}</span></div>`).join('')}</div>
+  <h3>Visite per giorno</h3><p class="st-tip" id="stT" role="status"></p>
+  <div class="st-days" role="img" aria-label="Visite per giorno, dal ${stDay(G[0].g)} al ${stDay(G[G.length-1].g)}. In tutto ${stNum(T.visite)}">${G.map((d,i)=>`<i data-d="${i}" style="--h:${(d.visite/mx*100).toFixed(1)}%"></i>`).join('')}</div>
+  <div class="st-ax"><span>${stDay(G[0].g)}</span><span>${stDay(G[G.length-1].g)}</span></div>
+  <div class="st-cols"><div><h3>Sezioni più viste</h3>${rows(j.sezioni,x=>nm(x.s))}</div><div><h3>Percorsi più frequenti</h3>${rows(j.percorsi,x=>nm(x.da)+' » '+nm(x.a))}</div>
+  <div><h3>Dispositivi</h3>${rows(j.dispositivi,x=>nm(x.d))}</div><div><h3>Provenienze</h3>${rows(j.provenienze,x=>nm(x.p))}</div></div>`;
+  statTip(null); }
+{ const el=$('#stB');
+  el.addEventListener('submit',e=>{ e.preventDefault(); statEnter(); });
+  el.addEventListener('click',e=>{ const g=e.target.closest('[data-stg]'); if(g){ ST.g=+g.dataset.stg; statLoad(); } else if(e.target.closest('[data-stx]')) statExit(); });
+  el.addEventListener('pointerover',e=>{ const c=e.target.closest('.st-days i'); statTip(c?+c.dataset.d:null); });
+  el.addEventListener('pointerleave',()=>statTip(null)); }
 
 /* anteprima telefono: la stessa pagina dentro una cornice 390 × 844 */
 const phf=$('#phf');

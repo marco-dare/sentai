@@ -57,3 +57,26 @@ REC:[
  ['che tempo fa domani a Treviso','Qui si può chiedere solo delle persone in archivio.',[]]
 ]
 };
+
+/* STATISTICHE DI PROVA. Online i numeri li calcola il database (funzione statistiche, supabase/statistiche.sql) e li dà solo a chi cura il sito.
+   Qui, sul Mac, la stessa pagina si può guardare senza database: novanta giorni di visite inventate, più la visita che stai facendo adesso (L).
+   La forma della risposta è la stessa della funzione vera. */
+window.PROTO_DATA.stat=(()=>{ let D=null; const G=864e5, r=n=>Math.floor(Math.random()*n), pick=a=>a[r(a.length)];
+  const NX={home:['persone','persone','persone','info'],persone:['scheda','scheda','scheda','mappa','chat','aggiungiti','info'],mappa:['scheda','scheda','persone'],scheda:['scheda','scheda','persone','chat'],chat:['scheda','persone'],aggiungiti:['persone','privacy'],info:['persone','home'],privacy:['aggiungiti']};
+  const REF=[null,null,null,'instagram.com','instagram.com','google.com','linkedin.com'];
+  function demo(){ const out=[], now=Date.now();
+    for(let d=89;d>=1;d--){ const nv=2+r(7)+(d%7<2?5:0)+(d<4?12:0);
+      for(let v=0;v<nv;v++){ const visita='prova-'+d+'-'+v, dispositivo=Math.random()<.68?'telefono':'computer', quando=now-d*G; let da=null, s=Math.random()<.7?'home':'persone';
+        for(let k=0,n=1+r(6);k<n;k++){ out.push({visita,azione:'vista',sezione:s,da,dispositivo,provenienza:da?null:pick(REF),quando}); if(s==='persone'&&Math.random()<.25) out.push({visita,azione:'ricerca',sezione:s,da:null,dispositivo,provenienza:null,quando}); da=s; s=pick(NX[s]); } } }
+    return out; }
+  const day=t=>{ const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+  const top=(L,f,n)=>{ const m=new Map(); L.forEach(e=>{ const k=f(e); m.set(k,(m.get(k)||0)+1); }); return [...m].sort((a,b)=>b[1]-a[1]).slice(0,n||99); };
+  return (giorni,L)=>{ D=D||demo(); const t0=new Date(); t0.setHours(12,0,0,0); const from=t0.getTime()-(giorni-1)*G-G/2, E=[...D,...L].filter(e=>e.quando>=from), V=E.filter(e=>e.azione==='vista'), IN=V.filter(e=>!e.da);
+    const uniq=L=>new Set(L.map(e=>e.visita)).size, gg=[];
+    for(let i=0;i<giorni;i++){ const g=day(t0.getTime()-(giorni-1-i)*G), X=E.filter(e=>day(e.quando)===g); gg.push({g,visite:uniq(X),viste:X.filter(e=>e.azione==='vista').length}); }
+    return {dal:gg[0].g,al:gg[gg.length-1].g,
+      totali:{visite:uniq(E),viste:V.length,schede:V.filter(e=>e.sezione==='scheda').length,ricerche:E.filter(e=>e.azione==='ricerca').length,aggiungiti:V.filter(e=>e.sezione==='aggiungiti').length},
+      giorni:gg, sezioni:top(V,e=>e.sezione).map(([s,n])=>({s,n})), percorsi:top(V.filter(e=>e.da),e=>e.da+' '+e.sezione,12).map(([k,n])=>({da:k.split(' ')[0],a:k.split(' ')[1],n})),
+      dispositivi:['telefono','computer'].map(d=>({d,n:uniq(E.filter(e=>e.dispositivo===d))})).filter(x=>x.n).sort((a,b)=>b.n-a.n),
+      provenienze:top(IN,e=>e.provenienza||'diretta',12).map(([p,n])=>({p,n}))}; };
+})();
