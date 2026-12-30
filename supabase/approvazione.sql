@@ -1,0 +1,393 @@
+-- Sentài · le schede nuove: i controlli contro i programmi, l'avviso per email e l'approvazione
+-- Da eseguire una volta nel progetto Supabase, dopo affinita.sql, e prima di pubblicare la funzione «avvisa» e la pagina nuova. Si può rilanciare.
+--
+-- Come funziona
+--   1. Il modulo chiama aggiungi_scheda_protetta. Con la scheda manda due cose in più: un campo che una persona non vede e non riempie, e i secondi
+--      passati tra l'apertura del modulo e l'invio. Un programma che compila tutto, o che manda in un attimo, si riconosce da lì.
+--   2. Una scheda così non si butta, perché il controllo può sbagliare: resta nascosta e segnata (colonna sospetta), e la decidi tu.
+--      Lo stesso vale per tutto quello che arriva senza passare da quei controlli: le funzioni di prima, o una riga scritta a mano.
+--   3. Ogni due minuti il database guarda se c'è una scheda di cui non ti ha ancora avvisato, e sveglia la funzione «avvisa» (supabase/functions/avvisa),
+--      che ti manda una mail. Nella mail non c'è niente della scheda: solo quante sono e un link.
+--   4. Il link apre revisione.html, che mostra le schede da leggere così come si vedranno, con due pulsanti: Approva e Rifiuta.
+--      Vale sette giorni, e chi lo ha può solo leggere e decidere le schede non ancora lette.
+--   5. Una scheda rifiutata resta nascosta e si cancella da sola dopo trenta giorni, come promette l'informativa.
+--
+-- Se le schede escono subito o aspettano la tua approvazione lo decide sempre l'interruttore di iscrizione-diretta.sql (impostazioni.subito_visibili).
+-- L'avviso parte in tutti e due i casi: con l'interruttore acceso la scheda è già sul sito, e dalla pagina la puoi nascondere.
+
+-- ── le colonne nuove ─────────────────────────────────────────────────────────
+-- letta       quando l'hai letta e decisa, dalla pagina. Vuota: è ancora da leggere
+-- rifiutata   quando l'hai rifiutata o nascosta. Dopo trenta giorni si cancella da sola
+-- avvisata    quando è partita la mail che ne parla
+-- sospetta    non è passata dai controlli del modulo: resta nascosta finché non la approvi
+-- Da fuori nessuna delle quattro si legge: i permessi di persone sono colonna per colonna.
+-- Le schede che ci sono già nascono lette e avvisate (il valore lo prendono dalla colonna, senza toccare le righe), e non sospette.
+-- sospetta nasce false finché online c'è la pagina di prima. Quando c'è quella nuova si fa nascere true (vedi in fondo, «quando la pagina nuova è online»):
+-- da lì la spegne solo aggiungi_scheda_protetta, e tutto quello che arriva per un'altra strada resta nascosto.
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'persone' and column_name = 'letta') then
+    alter table public.persone add column letta timestamptz default now();
+    alter table public.persone alter column letta drop default;
+  end if;
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'persone' and column_name = 'avvisata') then
+    alter table public.persone add column avvisata timestamptz default now();
+    alter table public.persone alter column avvisata drop default;
+  end if;
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'persone' and column_name = 'sospetta') then
+    alter table public.persone add column sospetta boolean not null default false;
+  end if;
+end;
+$$;
+alter table public.persone add column if not exists rifiutata timestamptz;
+comment on column public.persone.letta is 'Quando chi cura l''archivio l''ha letta e decisa. Vuota: da leggere';
+comment on column public.persone.rifiutata is 'Quando è stata rifiutata o nascosta dalla pagina di revisione. Dopo trenta giorni si cancella da sola';
+comment on column public.persone.avvisata is 'Quando è partita la mail che avvisa di questa scheda';
+comment on column public.persone.sospetta is 'Non è passata dai controlli del modulo: resta nascosta finché non la approvi';
+
+-- una scheda sospetta non esce mai da sola, nemmeno con subito_visibili acceso
+create or replace function public.persone_sospetta()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if new.sospetta then new.approvata := false; end if;
+  return new;
+end;
+$$;
+revoke all on function public.persone_sospetta() from public, anon, authenticated;
+drop trigger if exists persone_sospetta on public.persone;
+create trigger persone_sospetta before insert on public.persone
+  for each row execute function public.persone_sospetta();
+
+-- ── aggiungere una scheda, con i controlli ───────────────────────────────────
+-- La funzione che chiama la pagina di oggi: come aggiungi_scheda_affinita (affinita.sql), con gli stessi freni, più due cose mandate dal modulo.
+--   miele     il campo nascosto. Una persona non lo vede: se arriva scritto, l'ha riempito un programma
+--   secondi   quanto è passato tra l'apertura del modulo e l'invio. Meno di otto, o non detto: non l'ha compilato una persona
+-- È sospetta anche una scheda con un indirizzo dove va il nome o il posto.
+-- Risponde true se la scheda è già sul sito, false se aspetta. A chi manda una scheda sospetta risponde false, come a chiunque aspetti.
+-- Le funzioni di prima restano per chi ha il sito già aperto. Quando sospetta nasce true, quello che arriva da lì resta nascosto.
+create or replace function public.aggiungi_scheda_protetta(
+  scheda uuid,
+  nome text,
+  citta text default '',
+  descrizione text default '',
+  link text default '',
+  email text default '',
+  email_visibile boolean default false,
+  inviti boolean default false,
+  informativa text default '',
+  vicini bigint[] default null,
+  visti bigint default null,
+  edizioni integer[] default null,
+  ruolo text default '',
+  telefono text default '',
+  telefono_visibile boolean default false,
+  proposta uuid default null,
+  tolti bigint[] default null,
+  miele text default '',
+  secondi integer default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  cod uuid := md5($1::text)::uuid;
+  dubbia boolean := coalesce(btrim($18), '') <> ''
+                 or coalesce($19, 0) < 8
+                 or concat_ws(' ', $2, $3) ~* '(https?:|www\.|@)'
+                 or coalesce($13, '') ~* '(https?:|www\.)';
+  nuova boolean;
+  subito boolean;
+  vis boolean;
+begin
+  nuova := not exists (select 1 from public.persone p where p.id = cod and p.utente is null);
+  perform public.aggiungi_scheda_affinita($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17);
+  select i.subito_visibili into subito from public.impostazioni i;
+  -- la stessa scheda mandata di nuovo entro un'ora: l'approvazione resta com'era, a meno che adesso sia sospetta
+  update public.persone as p
+     set sospetta = dubbia,
+         approvata = case when dubbia then false when nuova then coalesce(subito, false) else p.approvata end
+   where p.id = cod and p.utente is null and p.creata >= now() - interval '1 hour'
+  returning p.approvata into vis;
+  if not found then
+    select p.approvata into vis from public.persone p where p.id = cod and p.utente is null;
+  end if;
+  return coalesce(vis, false);
+end;
+$$;
+revoke all on function public.aggiungi_scheda_protetta(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint, integer[], text, text, boolean, uuid, bigint[], text, integer) from public;
+grant execute on function public.aggiungi_scheda_protetta(uuid, text, text, text, text, text, boolean, boolean, text, bigint[], bigint, integer[], text, text, boolean, uuid, bigint[], text, integer) to anon, authenticated;
+
+-- ── l'avviso per email ───────────────────────────────────────────────────────
+-- Una mail alla volta, e non più di una ogni dieci minuti e di trenta in un giorno: se le schede arrivano a raffica, nella posta ne arriva una
+-- che le conta tutte. Il conto vale anche per i tentativi non riusciti.
+create table if not exists public.avvisi_turno (
+  una boolean primary key default true check (una),
+  ultimo timestamptz not null default '-infinity',
+  giorno date not null default current_date,
+  quante integer not null default 0
+);
+insert into public.avvisi_turno (una) values (true) on conflict (una) do nothing;
+alter table public.avvisi_turno enable row level security;   -- nessuna regola: da fuori non si legge e non si scrive
+revoke all on public.avvisi_turno from anon, authenticated;
+comment on table public.avvisi_turno is 'Quando è partito l''ultimo avviso per email e quanti oggi. Una riga sola';
+
+-- le chiavi dei link nelle mail. Qui resta solo l'impronta: chi legge la tabella non può rifare il link
+create table if not exists public.revisione_chiavi (
+  impronta text primary key check (impronta ~ '^[0-9a-f]{64}$'),
+  creata timestamptz not null default now(),
+  scade timestamptz not null
+);
+alter table public.revisione_chiavi enable row level security;   -- nessuna regola: da fuori non si legge e non si scrive
+revoke all on public.revisione_chiavi from anon, authenticated;
+comment on table public.revisione_chiavi is 'Le impronte dei link di revisione mandati per email. Ognuno vale sette giorni';
+
+-- c'è qualcosa da dire? Di norma: una scheda non sospetta di cui non è ancora partito l'avviso.
+-- Con promemoria (una volta al giorno): qualunque scheda ancora da leggere, sospette comprese, di cui non si parla da venti ore.
+create or replace function public.avvisi_da_dire(promemoria boolean default false)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.persone p
+                  where p.letta is null and p.rifiutata is null
+                    and case when $1 then p.avvisata is null or p.avvisata < now() - interval '20 hours'
+                             else p.avvisata is null and not p.sospetta end)
+$$;
+
+-- la chiama il database, ogni due minuti. Se non c'è niente da dire o è presto si ferma qui, senza svegliare nessuno
+create or replace function public.avvisi_sveglia(promemoria boolean default false)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.avvisi_da_dire($1)
+     or exists (select 1 from public.avvisi_turno t where t.ultimo > now() - interval '10 minutes' or (t.giorno = current_date and t.quante >= 30)) then
+    return false;
+  end if;
+  perform net.http_post(
+    url := 'https://cvhdhqjcsxaplzylhdww.supabase.co/functions/v1/avvisa',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'x-codice', (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'sentai_siti')),   -- lo stesso codice di «siti» (siti.sql)
+    body := jsonb_build_object('promemoria', coalesce($1, false)),
+    timeout_milliseconds := 5000);
+  return true;
+end;
+$$;
+
+-- la funzione «avvisa» prende il turno e riceve i conti. Niente da dire, o troppo presto: risponde vuoto
+--   nuove      i numeri delle schede di cui parla questa mail
+--   attesa     quante aspettano l'approvazione, senza le sospette
+--   online     quante sono già sul sito e non le hai ancora lette
+--   sospette   quante sono nascoste perché sospette
+create or replace function public.avvisi_prendi(promemoria boolean default false)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+  nuove bigint[];
+begin
+  perform pg_advisory_xact_lock(hashtext('sentai.avvisi'));   -- una alla volta
+  if not public.avvisi_da_dire($1) then return null; end if;
+  update public.avvisi_turno t
+     set ultimo = now(), quante = case when t.giorno = current_date then t.quante + 1 else 1 end, giorno = current_date
+   where t.ultimo <= now() - interval '10 minutes' and (t.giorno <> current_date or t.quante < 30);
+  if not found then return null; end if;
+  nuove := array(select p.n from public.persone p
+                  where p.letta is null and p.rifiutata is null
+                    and case when $1 then p.avvisata is null or p.avvisata < now() - interval '20 hours'
+                             else p.avvisata is null and not p.sospetta end
+                  order by p.n limit 500);
+  return jsonb_build_object(
+    'nuove', to_jsonb(nuove),
+    'attesa', (select count(*) from public.persone p where p.letta is null and p.rifiutata is null and not p.approvata and not p.sospetta),
+    'online', (select count(*) from public.persone p where p.letta is null and p.rifiutata is null and p.approvata),
+    'sospette', (select count(*) from public.persone p where p.letta is null and p.rifiutata is null and p.sospetta));
+end;
+$$;
+
+-- il link della mail: la funzione sceglie la chiave e qui ne lascia l'impronta, prima di spedire
+create or replace function public.avvisi_chiave(impronta text)
+returns void language sql security definer set search_path = ''
+as $$ insert into public.revisione_chiavi (impronta, scade) values ($1, now() + interval '7 days') on conflict do nothing $$;
+
+-- la mail è partita: di queste schede non si avvisa più (fino al promemoria del giorno dopo, se restano da leggere)
+create or replace function public.avvisi_fatto(nuove bigint[])
+returns void language sql security definer set search_path = ''
+as $$ update public.persone p set avvisata = now() where p.n = any($1) and p.letta is null $$;
+
+-- manca la chiave del servizio di posta: si riprova tra dieci minuti, senza contarla tra le mail di oggi
+create or replace function public.avvisi_rimanda()
+returns void language sql security definer set search_path = ''
+as $$ update public.avvisi_turno t set ultimo = now() where t.una $$;
+
+revoke all on function public.avvisi_da_dire(boolean), public.avvisi_sveglia(boolean), public.avvisi_prendi(boolean), public.avvisi_chiave(text), public.avvisi_fatto(bigint[]), public.avvisi_rimanda()
+  from public, anon, authenticated;
+grant execute on function public.avvisi_prendi(boolean), public.avvisi_chiave(text), public.avvisi_fatto(bigint[]), public.avvisi_rimanda() to service_role;   -- solo la funzione «avvisa»
+
+-- ── la pagina di revisione ───────────────────────────────────────────────────
+-- Le tre funzioni qui sotto sono aperte, ma rispondono solo a chi ha una chiave valida: quella del link nella mail.
+create or replace function public.revisione_valida(chiave text)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.revisione_chiavi k
+                  where k.impronta = encode(sha256(convert_to(coalesce($1, ''), 'UTF8')), 'hex') and k.scade > now())
+$$;
+revoke all on function public.revisione_valida(text) from public, anon, authenticated;
+
+-- l'impronta di quello che si legge di una scheda: se cambia mentre la stai leggendo, il pulsante non decide una scheda che non hai visto
+create or replace function public.revisione_impronta(p public.persone)
+returns text language sql stable set search_path = ''
+as $$
+  select md5(concat_ws('|', p.nome, p.ruolo, p.citta, p.descrizione, p.link, coalesce(p.email_pubblica, ''), coalesce(p.telefono_pubblico, ''), coalesce(p.edizioni::text, '')))
+$$;
+revoke all on function public.revisione_impronta(public.persone) from public, anon, authenticated;
+
+-- le schede da leggere, così come si vedranno: solo quello che è, o diventerà, pubblico. L'email e il telefono riservati qui non passano.
+-- PT401: la pagina riceve un 401 e dice che il link non vale più
+create or replace function public.revisione_leggi(chiave text)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.revisione_valida($1) then
+    raise exception 'link non valido' using errcode = 'PT401';
+  end if;
+  return jsonb_build_object(
+    'subito', (select i.subito_visibili from public.impostazioni i),
+    'schede', coalesce((select jsonb_agg(jsonb_build_object(
+        'n', p.n, 'nome', p.nome, 'ruolo', p.ruolo, 'citta', p.citta, 'descrizione', p.descrizione, 'link', p.link, 'edizioni', p.edizioni,
+        'email', p.email_pubblica, 'telefono', p.telefono_pubblico, 'online', p.approvata, 'sospetta', p.sospetta,
+        'creata', p.creata, 'impronta', public.revisione_impronta(p)) order by p.n)
+      from public.persone p
+     where p.n in (select q.n from public.persone q where q.letta is null and q.rifiutata is null order by q.n limit 300)), '[]'::jsonb));   -- al massimo trecento alla volta
+end;
+$$;
+
+-- una decisione. Risponde: fatto · cambiata (la scheda non è più quella che hai letto: rileggila) · gia (era già decisa, o non c'è più)
+-- Dopo la decisione il codice con cui chi l'ha mandata poteva correggerla entro un'ora non vale più: una scheda approvata non cambia da sola.
+create or replace function public.revisione_decidi(chiave text, numero bigint, approva boolean, impronta text)
+returns text language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.persone;
+begin
+  if not public.revisione_valida($1) then
+    raise exception 'link non valido' using errcode = 'PT401';
+  end if;
+  select * into r from public.persone p where p.n = $2 and p.letta is null and p.rifiutata is null for update;
+  if not found then return 'gia'; end if;
+  if $4 is distinct from public.revisione_impronta(r) then return 'cambiata'; end if;
+  update public.persone as p
+     set approvata = coalesce($3, false), sospetta = false, letta = now(),
+         rifiutata = case when coalesce($3, false) then null else now() end,
+         id = case when p.utente is null then gen_random_uuid() else p.id end
+   where p.n = $2;
+  return 'fatto';
+end;
+$$;
+
+-- tutte le sospette insieme: rifiutate. Risponde quante
+create or replace function public.revisione_sospette(chiave text)
+returns integer language plpgsql security definer set search_path = ''
+as $$
+declare
+  quante integer;
+begin
+  if not public.revisione_valida($1) then
+    raise exception 'link non valido' using errcode = 'PT401';
+  end if;
+  update public.persone as p
+     set approvata = false, letta = now(), rifiutata = now(),
+         id = case when p.utente is null then gen_random_uuid() else p.id end
+   where p.sospetta and p.letta is null and p.rifiutata is null;
+  get diagnostics quante = row_count;
+  return quante;
+end;
+$$;
+
+revoke all on function public.revisione_leggi(text), public.revisione_decidi(text, bigint, boolean, text), public.revisione_sospette(text) from public;
+grant execute on function public.revisione_leggi(text), public.revisione_decidi(text, bigint, boolean, text), public.revisione_sospette(text) to anon, authenticated;
+
+-- ── togliere una scheda, e la pulizia delle rifiutate ────────────────────────
+-- Toglie una scheda e tutto quello che c'è su quella persona: l'utente se aveva confermato l'email, la riga, il sito, le connessioni
+-- (vanno via con la riga) e il suo numero dalle righe di chi l'aveva tra i vicini. Sono le tre righe in fondo a iscrizione-diretta.sql, in un passo.
+create or replace function public.scheda_togli(numero bigint)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+declare
+  u uuid;
+begin
+  select p.utente into u from public.persone p where p.n = $1;
+  if not found then return false; end if;
+  if u is not null then delete from auth.users where id = u; end if;
+  delete from public.persone p where p.n = $1;
+  update public.persone p set vicini = array_remove(p.vicini, $1) where $1 = any(p.vicini);
+  return true;
+end;
+$$;
+
+-- ogni notte: le schede rifiutate da più di trenta giorni si cancellano, e con loro le chiavi scadute.
+-- Una scheda rifiutata e poi rimessa online a mano non si tocca.
+create or replace function public.rifiutate_pulisci()
+returns integer language plpgsql security definer set search_path = ''
+as $$
+declare
+  r record;
+  quante integer := 0;
+begin
+  for r in select p.n from public.persone p where p.rifiutata < now() - interval '30 days' and not p.approvata order by p.n limit 500 loop
+    perform public.scheda_togli(r.n);
+    quante := quante + 1;
+  end loop;
+  delete from public.revisione_chiavi k where k.scade < now();
+  return quante;
+end;
+$$;
+
+revoke all on function public.scheda_togli(bigint), public.rifiutate_pulisci() from public, anon, authenticated;
+
+-- ── i lavori programmati ─────────────────────────────────────────────────────
+-- L'ora è quella di Greenwich: le 8 sono le 9 in Italia d'inverno e le 10 d'estate.
+select cron.schedule('sentai-avvisi', '*/2 * * * *', 'select public.avvisi_sveglia()');
+select cron.schedule('sentai-promemoria', '0 8 * * *', 'select public.avvisi_sveglia(true)');
+select cron.schedule('sentai-rifiutate', '35 4 * * *', 'select public.rifiutate_pulisci()');
+
+-- ── quello che serve fuori da qui ────────────────────────────────────────────
+-- La funzione «avvisa» manda la mail con Resend (resend.com). Nel pannello di Supabase, Edge Functions → Secrets, vanno messi:
+--   RESEND_API_KEY   la chiave di Resend
+--   AVVISI_A         l'indirizzo a cui arrivano gli avvisi
+--   AVVISI_DA        facoltativo: il mittente. Senza un dominio verificato su Resend resta «Sentài <onboarding@resend.dev>»,
+--                    e Resend consegna solo all'indirizzo con cui è stato aperto l'account
+-- Finché mancano, la funzione risponde 503 e non parte niente: le schede restano da avvisare, e la mail parte entro dieci minuti da quando ci sono.
+
+-- ── per lavorarci dal pannello ───────────────────────────────────────────────
+-- Far aspettare le schede nuove finché non le approvi (true: escono subito):
+--   update public.impostazioni set subito_visibili = false;
+--
+-- Le schede da leggere, come le vede la pagina:
+--   select n, nome, ruolo, citta, approvata, sospetta, avvisata, creata from public.persone where letta is null and rifiutata is null order by n;
+-- Approvare o rifiutare a mano (NUMERO è la colonna n):
+--   update public.persone set approvata = true, sospetta = false, letta = now(), rifiutata = null where n = NUMERO;
+--   update public.persone set approvata = false, letta = now(), rifiutata = now() where n = NUMERO;
+-- Ripensarci su una rifiutata, prima dei trenta giorni: la prima delle due righe qui sopra.
+-- Togliere subito una scheda, senza aspettare i trenta giorni:
+--   select public.scheda_togli(NUMERO);
+--
+-- Farsi mandare adesso una mail con un link nuovo (parte solo se c'è qualcosa da leggere e sono passati dieci minuti dall'ultima):
+--   select public.avvisi_sveglia(true);
+-- Quando è partita l'ultima, e quante oggi:
+--   select * from public.avvisi_turno;
+-- Far smettere di valere tutti i link già mandati (per esempio se una mail è stata inoltrata per sbaglio):
+--   delete from public.revisione_chiavi;
+--
+-- ── quando la pagina nuova è online ──────────────────────────────────────────
+-- Da qui tutto quello che non passa dai controlli del modulo nasce sospetto, quindi nascosto: le funzioni di prima (aggiungi_scheda,
+-- aggiungi_scheda_anni, aggiungi_scheda_completa, aggiungi_scheda_affinita), che da fuori si possono ancora chiamare, e le righe scritte a mano.
+-- Non prima: la pagina di prima chiama ancora aggiungi_scheda_affinita, e le sue schede resterebbero tutte nascoste.
+-- Chi ha il sito aperto da prima e manda la scheda dopo questa riga la vede «arrivata», e tu la trovi tra le sospette.
+--   alter table public.persone alter column sospetta set default true;
+--
+-- ── per spegnere ─────────────────────────────────────────────────────────────
+-- Solo le mail:
+--   select cron.unschedule('sentai-avvisi'); select cron.unschedule('sentai-promemoria');
+-- Tornare alla funzione di prima si fa dalla pagina (aggiungi_scheda_affinita in index.html). Se sospetta nasce già true va rimessa a false,
+-- altrimenti quello che arriva da lì resta nascosto:
+--   alter table public.persone alter column sospetta set default false;

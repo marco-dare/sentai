@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#35231F">
+<!-- Sentài · la pagina di revisione. Si apre dal link nella mail che avvisa di una scheda nuova (supabase/functions/avvisa).
+     Mostra le schede ancora da leggere così come si vedranno, con due pulsanti: Approva e Rifiuta (supabase/approvazione.sql).
+     La chiave sta dopo il cancelletto dell'indirizzo: il browser non la manda a chi ospita la pagina, parte solo verso il database,
+     dentro le richieste. Senza una chiave valida la pagina non mostra niente. Non carica niente da fuori e non salva niente nel dispositivo.
+     Tutto quello che viene dalle schede si scrive come testo, mai come codice: lo ha scritto chiunque. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://cvhdhqjcsxaplzylhdww.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sentài · schede da leggere</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3Epath%7Bfill:%23fff%7D@media (prefers-color-scheme:light)%7Bpath%7Bfill:%2318327C%7D%7D%3C/style%3E%3Cpath fill-rule='evenodd' d='M14.32 1.03 8.45 11.39 10.1 14.8 4.76 24.22 16.69 30.99 27.23 12.43 25.15 11.25 21.02 18.53 20.6 18.29 26.48 7.93 24.45 6.78 19.73 15.09 14.38 12.05 17.35 6.82 15.3 5.66 12.33 10.88 11.72 10.54 16.43 2.23ZM12.01 16.23 19.8 20.66 15.79 27.74 7.99 23.31Z'/%3E%3C/svg%3E">
+<style>
+/* gli stessi colori e le stesse tre grandezze del sito */
+:root{color-scheme:dark;--bg:#35231F;--ink:#DCDCDC;--accent:#7F97F0;--chair:#D9452F;--mute:#B2B2B2;--rule:#675B58;--t1:14px;--t2:16px;--t3:28px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:var(--t1)/1.35 ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:28px;min-height:100vh}
+.w{max-width:34em;margin:0 auto}
+.m{color:var(--mute)}
+h1{font-size:var(--t3);line-height:1.1;font-weight:500;letter-spacing:-.01em;margin:10px 0 14px}
+#stato{font-size:var(--t2);max-width:30em}
+#modo{margin-top:8px;color:var(--mute);max-width:30em}
+h2{font-size:var(--t1);font-weight:400;color:var(--mute);margin:44px 0 0}
+h2+p{color:var(--mute);margin-top:6px;max-width:34em}
+.c{border-top:1px solid var(--rule);margin-top:28px;padding-top:18px}
+h2+p+.c,h2+p+.tutte{margin-top:16px}
+.c-n .s{color:var(--chair)}
+.c-name{font-size:var(--t3);line-height:1.1;font-weight:500;letter-spacing:-.01em;margin:10px 0 8px;overflow-wrap:anywhere}
+.c-r{font-size:var(--t2);overflow-wrap:anywhere}
+.c-d{font-size:var(--t2);line-height:1.45;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.c-l{margin-top:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.c-l a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.c-l a:hover{color:var(--accent)}
+.c-p{margin-top:14px;color:var(--mute);overflow-wrap:anywhere}
+.b{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.q{margin-top:20px;font-size:var(--t2)}
+.q+.b{margin-top:12px}
+button{font:inherit;font-size:var(--t2);font-weight:500;line-height:1.2;min-height:48px;padding:0 18px;border:1px solid var(--ink);background:none;color:var(--ink);cursor:pointer;flex:1 1 9em;transition:background-color .2s,color .2s,border-color .2s}
+button.si{background:var(--ink);color:var(--bg)}
+button:hover{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.tutte{display:flex}
+.er{margin-top:10px;color:var(--accent)}
+.fatta{border-top:1px solid var(--rule);margin-top:28px;padding-top:18px;color:var(--mute)}
+footer{border-top:1px solid var(--rule);margin-top:56px;padding-top:18px;color:var(--mute);max-width:34em}
+footer p+p{margin-top:8px}
+@media (max-width:640px){body{padding:18px}:root{--t3:24px}}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+<div class="m">Sentài</div>
+<h1>Schede da leggere</h1>
+<p id="stato" role="status">Un momento…</p>
+<p id="modo" hidden></p>
+</header>
+<main id="lista"></main>
+<footer hidden>
+<p>Approvata: la scheda va sul sito. Rifiutata: resta nascosta, e dopo trenta giorni si cancella da sola.</p>
+<p>Per correggere una scheda o ripensarci su una rifiutata: pannello di Supabase, tabella persone.</p>
+</footer>
+</div>
+<script>
+/* la stessa chiave pubblica di index.html, fatta per stare in una pagina. Quella che conta è K, la chiave del link: vale sette giorni */
+const SB={url:'https://cvhdhqjcsxaplzylhdww.supabase.co',key:'sb_publishable_0Ugc2v98MYUW3BIWI_VtQw_okLjWzk0'};
+const K=location.hash.slice(1);
+const $=s=>document.querySelector(s);
+/* ogni pezzo di pagina nasce da qui: il testo entra come testo */
+const el=(tag,cls,text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
+const num=n=>String(n).padStart(3,'0');
+const conta=(n,una,tante)=>n===1?una:tante.replace('%',n);
+let DA=0;   /* quante ne restano da decidere */
+
+async function rpc(nome,body){ const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000);
+  try{ const r=await fetch(SB.url+'/rest/v1/rpc/'+nome,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({chiave:K},body)),signal:ac.signal,cache:'no-store'});
+    if(!r.ok){ const e=new Error('HTTP '+r.status); e.status=r.status; throw e; } return await r.json(); }
+  finally{ clearTimeout(tm); } }
+
+function fine(t){ $('#stato').textContent=t; $('#modo').hidden=true; $('#lista').replaceChildren(); $('footer').hidden=true; }
+const scaduto=()=>fine('Questo link non vale più. Ne arriva uno nuovo con il prossimo avviso.');
+function conto(){ $('#stato').textContent=DA?conta(DA,'Una scheda da leggere.','% schede da leggere.'):'Niente da leggere.'; }
+
+/* i link scritti nella scheda: solo http e https, e si aprono in un'altra scheda senza dire da dove si arriva */
+function links(t){ const out=[]; for(const w of String(t||'').split(/\s+/)){ if(!w) continue;
+    try{ const u=new URL(/^https?:\/\//i.test(w)?w:'https://'+w); if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.')) continue;
+      const a=el('a',null,w.replace(/^https?:\/\//i,'')); a.href=u.href; a.target='_blank'; a.rel='noopener noreferrer nofollow'; out.push(a); }catch(x){} }
+  return out; }
+
+function scheda(s){ const c=el('article','c'), quando=new Date(s.creata);
+  const n=el('div','c-n m',num(s.n)+' · '); n.append(s.sospetta?el('span','s','sospetta, nascosta'):s.online?'già sul sito':'aspetta l’approvazione');
+  if(!isNaN(quando)) n.append(' · '+quando.toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));
+  c.append(n,el('h3','c-name',s.nome));
+  if(s.ruolo) c.append(el('p','c-r',s.ruolo));
+  const dove=[s.citta,(s.edizioni||[]).length?'Sentài '+s.edizioni.join(', '):''].filter(Boolean).join(' · '); if(dove) c.append(el('p','c-r m',dove));
+  if(s.descrizione) c.append(el('p','c-d',s.descrizione));
+  const L=links(s.link); if(L.length){ const d=el('div','c-l'); d.append(...L); c.append(d); }
+  const pub=[s.email&&'Email in pubblico: '+s.email,s.telefono&&'Telefono in pubblico: '+s.telefono].filter(Boolean); if(pub.length) c.append(el('p','c-p',pub.join(' · ')));
+  pulsanti(c,s); return c; }
+
+/* i due pulsanti. Rifiutare chiede una conferma, approvare no: una scheda approvata per sbaglio si nasconde in un attimo, una rifiutata va rimessa a mano */
+function pulsanti(c,s){ c.querySelectorAll('.b,.q,.er').forEach(e=>e.remove());
+  const b=el('div','b'), si=el('button','si',s.online?'Va bene':'Approva'), no=el('button',null,s.online?'Nascondi':'Rifiuta'); si.type=no.type='button';
+  si.onclick=()=>decidi(c,s,true);
+  no.onclick=()=>{ c.querySelectorAll('.b,.er').forEach(e=>e.remove());
+    const q=el('p','q',(s.online?'La nascondi?':'La rifiuti?')+' Resta nascosta, e dopo trenta giorni si cancella.'), b2=el('div','b'), ok=el('button','si',s.online?'Sì, nascondi':'Sì, rifiuta'), ind=el('button',null,'No'); ok.type=ind.type='button';
+    ok.onclick=()=>decidi(c,s,false); ind.onclick=()=>pulsanti(c,s); b2.append(ok,ind); c.append(q,b2); ok.focus(); };
+  b.append(si,no); c.append(b); }
+
+async function decidi(c,s,ok){ c.querySelectorAll('button').forEach(e=>e.disabled=true); let r;
+  try{ r=await rpc('revisione_decidi',{numero:s.n,approva:ok,impronta:s.impronta}); }
+  catch(x){ if(x.status===401){ scaduto(); return; } pulsanti(c,s); c.append(el('p','er','Non siamo riusciti a salvare. Riprova.')); return; }
+  if(r==='cambiata'){ carica('La scheda '+num(s.n)+' è cambiata mentre la leggevi. Rileggila.'); return; }
+  const f=el('p','fatta',num(s.n)+' · '+s.nome+' · '+(r!=='fatto'?'era già decisa':ok?(s.online?'letta, resta sul sito':'approvata, è sul sito'):(s.online?'nascosta':'rifiutata')));
+  c.replaceWith(f); DA=Math.max(0,DA-1); conto(); }
+
+async function carica(avviso){ let j;
+  try{ j=await rpc('revisione_leggi',{}); }
+  catch(x){ if(x.status===401) scaduto(); else fine('Non riusciamo a collegarci. Controlla la rete e ricarica la pagina.'); return; }
+  const tutte=j.schede||[], buone=tutte.filter(s=>!s.sospetta), sosp=tutte.filter(s=>s.sospetta), L=$('#lista'); L.replaceChildren(); DA=tutte.length; conto();
+  $('#modo').hidden=false; $('#modo').textContent=j.subito?'Adesso le schede nuove vanno sul sito da sole: qui le leggi e, se serve, le nascondi.':'Adesso le schede nuove aspettano la tua approvazione: finché non le approvi sul sito non si vedono.';
+  $('footer').hidden=false;
+  if(avviso) L.append(el('p','er',avviso));
+  buone.forEach(s=>L.append(scheda(s)));
+  if(sosp.length){ L.append(el('h2',null,conta(sosp.length,'Una sospetta','% sospette')),el('p',null,'Mandate come le manderebbe un programma, o arrivate senza passare dai controlli del modulo. Sono nascoste. Il controllo può sbagliare: se una è di una persona vera, approvala.'));
+    if(sosp.length>1){ const t=el('div','tutte'), b=el('button',null,'Rifiuta tutte le sospette'); b.type='button';
+      b.onclick=()=>{ if(b.dataset.sicuro){ tutteVia(b); return; } b.dataset.sicuro='1'; b.textContent='Sì, rifiutale tutte e '+sosp.length; b.className='si'; };
+      t.append(b); L.append(t); }
+    sosp.forEach(s=>L.append(scheda(s))); } }
+
+async function tutteVia(b){ b.disabled=true;
+  try{ await rpc('revisione_sospette',{}); carica(); }
+  catch(x){ if(x.status===401){ scaduto(); return; } b.disabled=false; b.after(el('p','er','Non siamo riusciti a salvare. Riprova.')); } }
+
+if(K) carica(); else scaduto();
+</script>
+</body>
+</html>

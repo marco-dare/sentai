@@ -392,6 +392,8 @@ body[data-view=stat] #stat{display:block;overflow:auto}
 .ad-go + .ad-note{margin-top:14px}
 .ad-req{margin-top:28px;color:var(--mute)}
 .ad-req + .ad-ok{margin-top:12px}
+/* il campo che una persona non vede e non raggiunge con la tastiera: lo riempie solo un programma (vedi adEnter) */
+.ad-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .ad-note a,.ad-msg .d-desc a{text-decoration:underline;text-underline-offset:3px}
 .ad-go{margin-top:30px;min-height:48px}
 form.ad .ad-go{width:100%}
@@ -789,7 +791,7 @@ const B=document.body, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Ma
 const DIR='a'; /* una direzione sola: la A */
 let VIEW='home', SEL=null, HOV=null, THEME={}, F={q:''}, PHONE=false, LOADING=false, LOADERR=false, LOADP=null;
 const NOLOAD='L’archivio non risponde in questo momento. Riprova tra poco.'; /* niente persone perché il database non risponde, non perché è vuoto */
-const AD0=()=>({id:null,idn:'',nome:'',cognome:'',ruolo:'',citta:'',desc:'',ig:'',links:[''],ed:[],web:false,email:'',em:false,tel:'',tv:false,ok:false,pub:false,inv:false,no:[]}), AD=AD0(); /* bozza di chi si sta aggiungendo. ed: gli anni di Sentài che ha toccato. no: i numeri delle persone vicine che ha tolto */
+const AD0=()=>({id:null,idn:'',t0:0,nome:'',cognome:'',ruolo:'',citta:'',desc:'',ig:'',links:[''],ed:[],web:false,email:'',em:false,tel:'',tv:false,ok:false,pub:false,inv:false,no:[]}), AD=AD0(); /* bozza di chi si sta aggiungendo. ed: gli anni di Sentài che ha toccato. no: i numeri delle persone vicine che ha tolto */
 let ANNI=PROTO;   /* il database sa tenere gli anni di Sentài: lo dice la lettura dell'elenco (rowsGet). Finché non lo sa, il modulo non li chiede */
 const QS=new URLSearchParams(location.search), EMBED=QS.has('embed'), NAR=()=>innerWidth<=640;
 if(EMBED) B.classList.add('embed');
@@ -1685,9 +1687,11 @@ function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); ret
    <label class="ad-ok"><input type="checkbox" name="ok"><span>Ho almeno 18 anni e ho letto l’<a href="${privUrl()}" target="_blank" rel="noopener">informativa sulla privacy</a> *</span></label>
    ${last?`<label class="ad-ok"><input type="checkbox" name="pub"><span>Acconsento a pubblicare la mia scheda nell’archivio, visibile a chiunque *</span></label>
    <label class="ad-ok"><input type="checkbox" name="inv"><span>Voglio ricevere per email gli inviti ai prossimi incontri di Sentài</span></label>`:''}
+   <div class="ad-hp" aria-hidden="true"><label>Sito web, da lasciare vuoto<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
    <button type="submit" class="ad-go">${last?'Pubblica':'Mandami la mail di conferma'}</button>
    ${last?`<p class="ad-note">Per richiedere la modifica o l’eliminazione della scheda scrivi a ${esc(CHI.titolare)} (${ML}).</p>`:''}</form>`;
   ADK.forEach(k=>fld(k).value=AD[k]); adLinks(AD.links); $$('[name=ed]',D).forEach(e=>e.checked=AD.ed.includes(+e.value)); ADC.forEach(k=>{ if(fld(k)) fld(k).checked=AD[k]; });
+  if(!AD.t0) AD.t0=Date.now();   /* quando si è cominciato a compilare: vedi adEnter */
   D.scrollTop=0; B.classList.add('has-detail','adding'); mark(); adPreview(); if(SENDING) adLock(true);
   $$('.ghost').forEach(e=>{ e.classList.add('sel'); e.scrollIntoView({block:'center',inline:'center'}); });
   if(!NAR()) setTimeout(()=>{ if(SEL==='add'&&!D.contains(document.activeElement)) fld('nome').focus({preventScroll:true}); },420);
@@ -1773,8 +1777,9 @@ D.addEventListener('submit',e=>{ e.preventDefault(); if(SEL==='add'){ adSend(); 
 
 /* ══════════════ SITO VERO ══════════════
    Le persone stanno in un database Supabase (tabella persone, vedi supabase/schema.sql). Chiunque le legge, ma solo quelle approvate.
-   Ci si aggiunge in un passo: il modulo chiama aggiungi_scheda_anni, che salva e risponde se la scheda è già visibile o aspetta l'approvazione
-   (lo decide una spunta nel database, tabella impostazioni). Con POSTA a true si passa invece dalla conferma dell'email: si lascia l'indirizzo,
+   Ci si aggiunge in un passo: il modulo chiama aggiungi_scheda_protetta, che salva e risponde se la scheda è già visibile o aspetta l'approvazione
+   (lo decide una spunta nel database, tabella impostazioni). A ogni scheda nuova chi cura l'archivio riceve una mail con il link a revisione.html,
+   dove la approva o la rifiuta (supabase/approvazione.sql). Con POSTA a true si passa invece dalla conferma dell'email: si lascia l'indirizzo,
    arriva un link, si torna qui, si conferma con un clic, si ricontrolla la scheda e la si manda. L'email resta riservata, a meno che la persona
    scelga di mostrarla. SB.key è la chiave pubblica del progetto («publishable» o «anon»), fatta per stare in una pagina.
    Quella segreta qui non va mai. Con SB vuoto il sito è online ma le iscrizioni sono chiuse */
@@ -1924,7 +1929,11 @@ async function adEnter(data,email){ if(PROTO){ adJoin(data,AD.web,AD.vic); retur
   if(AD.id&&AD.idn!==data.nome) AD.id=null; AD.idn=data.nome;
   /* le connessioni: chi ha tenuto, chi ha tolto, e il codice con cui il database ritrova i motivi. Se la risposta non è ancora arrivata non si aspetta: ci pensa il confronto dopo la pubblicazione */
   const loc=prLoc(), nodi={proposta:loc?null:PR.id,vicini:loc||PR.L?AD.vic:null,visti:loc?P.reduce((m,o)=>Math.max(m,o.num),0):null,tolti:AD.no.length?AD.no:null};
-  try{ vis=await sb('/rest/v1/rpc/aggiungi_scheda_affinita',{method:'POST',wait:30000,body:Object.assign({scheda:AD.id||(AD.id=uuid()),email},nodi,data)}); }
+  /* contro i programmi che compilano i moduli partono due cose in più: il campo che una persona non vede (miele) e quanti secondi sono passati
+     dall'apertura del modulo. Se il campo è scritto o i secondi sono troppo pochi la scheda non si perde: resta nascosta finché chi cura
+     l'archivio non la legge (supabase/approvazione.sql). Il database decide, qui non si controlla niente */
+  const hp=fld('website'), guardia={miele:hp?hp.value:'',secondi:AD.t0?Math.max(0,Math.round((Date.now()-AD.t0)/1000)):0};
+  try{ vis=await sb('/rest/v1/rpc/aggiungi_scheda_protetta',{method:'POST',wait:30000,body:Object.assign({scheda:AD.id||(AD.id=uuid()),email},nodi,guardia,data)}); }
   catch(x){ SENDING=false; console.error('Sentài · scheda:',x.status||'rete',x.code||'',x.message||''); adBack(was,enterErr(x)); return; }
   let p=null; askOff(true); $('#q').value=''; setQuery('');
   if(vis===true) try{ await reloadPeople(); p=[...P].reverse().find(o=>o.name===data.nome&&o.desc===data.descrizione)||null; }catch(x){}   /* salvata ma elenco non riletto: comparirà alla prossima apertura */
