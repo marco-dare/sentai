@@ -62,6 +62,7 @@ footer .in{margin-top:8px}
 .lk:hover{background:none;color:var(--accent)}
 .er{margin-top:10px;color:var(--accent)}
 .poi{margin-top:18px;font-size:var(--t2);max-width:30em}
+.poi+.lk{margin-top:18px}
 .fatta{border-top:1px solid var(--rule);margin-top:28px;padding-top:18px;color:var(--mute)}
 footer{border-top:1px solid var(--rule);margin-top:56px;padding-top:18px;color:var(--mute);max-width:34em}
 footer p+p{margin-top:8px}
@@ -128,7 +129,9 @@ function entra(t){ TOK=null; DA=0; $('#stato').textContent=t||'Per leggere le sc
     if(rete||st===429){ modo(); m.textContent=rete?'Non riusciamo a collegarci. Riprova.':'Per ora non possiamo mandarne altri. Guarda se in posta ce n’è già uno, oppure riprova tra un po’.'; return; }
     /* partita, oppure l'indirizzo non è di chi cura l'archivio: si dice la stessa cosa */
     $('#stato').textContent='Guarda la posta.';
-    $('#lista').replaceChildren(el('p','poi','Se questo indirizzo cura l’archivio, tra poco arriva una mail di Supabase con oggetto «Your sign-in link». Il link dentro vale un’ora e si usa una volta sola. Questa pagina puoi chiuderla.')); };
+    const altro=el('button','lk','Scrivi un altro indirizzo'); altro.type='button'; altro.onclick=()=>entra();
+    $('#lista').replaceChildren(el('p','poi','Se questo indirizzo cura l’archivio, tra poco arriva una mail di Supabase con oggetto «Your sign-in link». Il link dentro vale un’ora e si usa una volta sola.'),
+      el('p','poi','Se in due minuti non arriva, l’indirizzo non è quello giusto: usa quello a cui arrivano gli avvisi delle schede nuove.'),altro); };
   $('#lista').replaceChildren(f); e.focus(); }
 function esci(){ const t=TOK; entra(); if(t) chiama('/auth/v1/logout',{},t).catch(()=>{}); }
 $('#esci').onclick=esci;
