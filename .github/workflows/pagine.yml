@@ -1,5 +1,7 @@
 # Sentài · pubblica il sito su GitHub Pages a ogni caricamento su main.
 # Online vanno SOLO i file copiati qui sotto in _site: la pagina, la pagina di errore, la pagina di revisione e le tre immagini.
+# In più versione.txt, che nasce qui: è l'impronta della pagina, la stessa che viene scritta dentro la pagina. Una scheda del browser
+# rimasta aperta la rilegge, si accorge di essere vecchia e si ricarica (vedi «LA PAGINA SI TIENE AGGIORNATA» in index.html).
 # Tutto il resto dell'archivio (dati inventati, server locale, schema del database, ...) non viene servito dal sito.
 # Per mettere online un file in più va aggiunto qui, per nome.
 name: Pubblica il sito
@@ -31,7 +33,10 @@ jobs:
         run: |
           set -eu
           mkdir -p _site/assets
-          cp index.html _site/
+          V=$(sha256sum index.html | cut -c1-12)
+          sed "s/@VERSIONE@/$V/" index.html > _site/index.html
+          grep -q "VER='$V'" _site/index.html
+          printf '%s\n' "$V" > _site/versione.txt
           cp 404.html _site/
           cp revisione.html _site/
           cp assets/cade-*.webp _site/assets/

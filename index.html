@@ -1659,7 +1659,7 @@ D.addEventListener('focusin',e=>{ const b=e.target.closest('.tip-b'); tipOn(b&&b
 D.addEventListener('click',e=>{ const b=e.target.closest('.tip-b'); if(b&&(!e.detail||!matchMedia('(hover:hover)').matches)) tipOn(b.parentNode.classList.contains('on')?null:b.parentNode); });
 D.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('.tip.on',D)){ e.preventDefault(); e.stopPropagation(); tipOn(null); } });
 addEventListener('pointerdown',e=>{ if(!e.target.closest||!e.target.closest('.tip')) tipOn(null); });
-function openAdd(){ if(SEL==='add') return; if(CONF&&!CONF.rev){ confShow(); return; }   /* conferma in sospeso: prima quella */
+function openAdd(){ if(SEL==='add') return; verCheck(true); if(CONF&&!CONF.rev){ confShow(); return; }   /* conferma in sospeso: prima quella */
   if(!ARCH.includes(VIEW)) go('arch'); if(SEL==='chat'||CHATBACK){ CHATBACK=false; askOff(false); applyFilter(); } keepF(); setHov(null); G.hover=null; SEL='add'; chatMark(); $$('.sel').forEach(e=>e.classList.remove('sel'));
   const rev=!!(CONF&&CONF.rev);   /* email già confermata: il modulo torna compilato, da controllare e mandare (vedi confReview) */
   const last=!POSTA||rev;   /* il passo in cui la scheda parte davvero: solo qui si sceglie se mostrare l'email e si danno i consensi */
@@ -1866,6 +1866,23 @@ async function poll(){ if(!LIVE||document.hidden||!ARCH.includes(VIEW)||LOADING|
   try{ const r=await sb('/rest/v1/persone?select=n&order=n.asc',{wait:9000}); let nu=LOADERR||r.map(x=>x.n).join(' ')!==PK;
     if(!nu&&++POLLN%3===0){ const l=await legGet(); nu=!!l&&JSON.stringify(l)!==LJ; }   /* i legami di chi è appena arrivato si calcolano in qualche minuto */
     if(nu) await reloadPeople(); }catch(x){} }
+
+/* LA PAGINA SI TIENE AGGIORNATA. Una scheda del browser lasciata aperta resta la pagina di quel giorno, anche per giorni: chi ci torna e si aggiunge da lì
+   manda la scheda con il modulo di allora. Il 30-12-2026 ne è arrivata una senza «di cosa ti occupi», da una pagina del 27 che quel campo non lo aveva.
+   Alla pubblicazione (.github/workflows/pagine.yml) l'impronta della pagina viene scritta qui sotto, in VER, e uguale nel file versione.txt.
+   Tornando sulla pagina, aprendo il modulo e ogni cinque minuti si rilegge quel file: se l'impronta è un'altra la pagina si ricarica da sola,
+   e si resta dov'era perché ogni sezione ha il suo indirizzo. Non si ricarica quando si perderebbe qualcosa (verKeep): una bozza nel modulo, una scheda
+   che sta partendo, una conferma in sospeso, una conversazione, una ricerca, le statistiche aperte. Si riprova al controllo dopo.
+   Una pagina appena ricaricata aspetta dieci minuti prima di ricontrollare: se la rete dà ancora quella di prima non si gira a vuoto.
+   Niente viene salvato nel dispositivo. Sul Mac l'impronta non c'è e non si controlla niente */
+const VER='@VERSIONE@', VEROK=/^[0-9a-f]{12}$/; let VERT=Date.now(), VERB=false;
+const verKeep=()=>SENDING||!!CONF||VIEW==='stat'||SEL==='chat'||SEL==='msg'||CHATBACK||CHAT.log.length>0||!!CHAT.draft.trim()||!!$('#q').value.trim()
+  ||ADK.some(k=>AD[k].trim())||AD.links.some(x=>x.trim())||AD.ed.length>0||ADC.some(k=>AD[k]);
+{ const n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]; if(n&&n.type==='reload') VERT+=600000; }
+async function verCheck(now){ const t=Date.now(); if(!VEROK.test(VER)||document.hidden||VERB||t-VERT<(now?30000:300000)) return; VERB=true; VERT=t;
+  try{ const r=await fetch('versione.txt?'+t,{cache:'no-store'}), v=r.ok?(await r.text()).trim():'';
+    if(VEROK.test(v)&&v!==VER&&!verKeep()){ location.reload(); return; } }catch(x){}
+  VERB=false; }
 
 /* l'indirizzo di questa pagina, senza codici: è dove torna il link della mail, e dove si resta a conferma finita.
    Sul Mac, in modalità pubblica, tiene ?pub. HERE è sempre la cartella del sito con la barra in fondo (https://sentai.it/ oppure,
@@ -2190,6 +2207,7 @@ route(location.hash.length>1&&!EMBED?location.hash.slice(1):QS.get('view')==='gr
 requestAnimationFrame(frame);
 if(LIVE) LOADP=loadPeople();
 if(LIVE){ setInterval(poll,20000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); }); }
+if(VEROK.test(VER)){ setInterval(verCheck,20000); document.addEventListener('visibilitychange',()=>verCheck(true)); addEventListener('pageshow',e=>{ if(e.persisted) verCheck(true); }); }
 if(LOCALPUB){ const b=document.createElement('div'); b.textContent='Database vero'; b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:70;padding:4px 9px;background:#C22;color:#fff;font:600 11px/1.3 system-ui;pointer-events:none'; B.append(b); }   /* solo sul Mac con ?pub: quello che si manda da qui resta */
 { const c=QS.get('conferma'), hp=new URLSearchParams(location.hash.slice(1));   /* si torna dal link nella mail */
   if(c&&(LIVE||(PROTO&&c==='sim'))) confAsk(c); else if(LIVE&&hp.get('access_token')) confAsk(null,hp.get('access_token')); else if(LIVE&&hp.get('error_description')) confBad(); }
