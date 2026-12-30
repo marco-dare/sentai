@@ -1,5 +1,5 @@
 -- Sentài · le schede nuove: i controlli contro i programmi, l'avviso per email e l'approvazione
--- Da eseguire una volta nel progetto Supabase, dopo affinita.sql, e prima di pubblicare la funzione «avvisa» e la pagina nuova. Si può rilanciare.
+-- Da eseguire una volta nel progetto Supabase, dopo affinita.sql e statistiche.sql, e prima di pubblicare la funzione «avvisa» e la pagina nuova. Si può rilanciare.
 --
 -- Come funziona
 --   1. Il modulo chiama aggiungi_scheda_protetta. Con la scheda manda due cose in più: un campo che una persona non vede e non riempie, e i secondi
@@ -7,9 +7,11 @@
 --   2. Una scheda così non si butta, perché il controllo può sbagliare: resta nascosta e segnata (colonna sospetta), e la decidi tu.
 --      Lo stesso vale per tutto quello che arriva senza passare da quei controlli: le funzioni di prima, o una riga scritta a mano.
 --   3. Ogni due minuti il database guarda se c'è una scheda di cui non ti ha ancora avvisato, e sveglia la funzione «avvisa» (supabase/functions/avvisa),
---      che ti manda una mail. Nella mail non c'è niente della scheda: solo quante sono e un link.
---   4. Il link apre revisione.html, che mostra le schede da leggere così come si vedranno, con due pulsanti: Approva e Rifiuta.
---      Vale sette giorni, e chi lo ha può solo leggere e decidere le schede non ancora lette.
+--      che fa mandare a Supabase un magic link a chi cura l'archivio: le persone della tabella amministratori (statistiche.sql).
+--      La mail è quella di Supabase, con il suo testo: delle schede non dice niente. Quando arriva vuol dire che c'è qualcosa da leggere.
+--   4. Il link apre revisione.html con l'accesso già fatto. La pagina mostra le schede da leggere così come si vedranno, con due pulsanti:
+--      Approva e Rifiuta. Il link vale un'ora e una volta sola: dopo, sulla stessa pagina si entra con email e password.
+--      Legge e decide solo chi sta tra gli amministratori. Un link inoltrato fa entrare come te: non va inoltrato.
 --   5. Una scheda rifiutata resta nascosta e si cancella da sola dopo trenta giorni, come promette l'informativa.
 --
 -- Se le schede escono subito o aspettano la tua approvazione lo decide sempre l'interruttore di iscrizione-diretta.sql (impostazioni.subito_visibili).
@@ -134,16 +136,6 @@ alter table public.avvisi_turno enable row level security;   -- nessuna regola: 
 revoke all on public.avvisi_turno from anon, authenticated;
 comment on table public.avvisi_turno is 'Quando è partito l''ultimo avviso per email e quanti oggi. Una riga sola';
 
--- le chiavi dei link nelle mail. Qui resta solo l'impronta: chi legge la tabella non può rifare il link
-create table if not exists public.revisione_chiavi (
-  impronta text primary key check (impronta ~ '^[0-9a-f]{64}$'),
-  creata timestamptz not null default now(),
-  scade timestamptz not null
-);
-alter table public.revisione_chiavi enable row level security;   -- nessuna regola: da fuori non si legge e non si scrive
-revoke all on public.revisione_chiavi from anon, authenticated;
-comment on table public.revisione_chiavi is 'Le impronte dei link di revisione mandati per email. Ognuno vale sette giorni';
-
 -- c'è qualcosa da dire? Di norma: una scheda non sospetta di cui non è ancora partito l'avviso.
 -- Con promemoria (una volta al giorno): qualunque scheda ancora da leggere, sospette comprese, di cui non si parla da venti ore.
 create or replace function public.avvisi_da_dire(promemoria boolean default false)
@@ -204,34 +196,38 @@ begin
 end;
 $$;
 
--- il link della mail: la funzione sceglie la chiave e qui ne lascia l'impronta, prima di spedire
-create or replace function public.avvisi_chiave(impronta text)
-returns void language sql security definer set search_path = ''
-as $$ insert into public.revisione_chiavi (impronta, scade) values ($1, now() + interval '7 days') on conflict do nothing $$;
+-- a chi va il magic link: le email, confermate, di chi sta tra gli amministratori. Le legge solo la funzione «avvisa»
+create or replace function public.avvisi_destinatari()
+returns text[] language sql stable security definer set search_path = ''
+as $$
+  select coalesce(array_agg(u.email::text order by u.email), '{}')
+    from public.amministratori a join auth.users u on u.id = a.utente
+   where u.email is not null and u.email_confirmed_at is not null
+$$;
 
 -- la mail è partita: di queste schede non si avvisa più (fino al promemoria del giorno dopo, se restano da leggere)
 create or replace function public.avvisi_fatto(nuove bigint[])
 returns void language sql security definer set search_path = ''
 as $$ update public.persone p set avvisata = now() where p.n = any($1) and p.letta is null $$;
 
--- manca la chiave del servizio di posta: si riprova tra dieci minuti, senza contarla tra le mail di oggi
+-- non c'è nessuno a cui scrivere: si riprova tra dieci minuti, senza contarla tra le mail di oggi
 create or replace function public.avvisi_rimanda()
 returns void language sql security definer set search_path = ''
 as $$ update public.avvisi_turno t set ultimo = now() where t.una $$;
 
-revoke all on function public.avvisi_da_dire(boolean), public.avvisi_sveglia(boolean), public.avvisi_prendi(boolean), public.avvisi_chiave(text), public.avvisi_fatto(bigint[]), public.avvisi_rimanda()
+revoke all on function public.avvisi_da_dire(boolean), public.avvisi_sveglia(boolean), public.avvisi_prendi(boolean), public.avvisi_destinatari(), public.avvisi_fatto(bigint[]), public.avvisi_rimanda()
   from public, anon, authenticated;
-grant execute on function public.avvisi_prendi(boolean), public.avvisi_chiave(text), public.avvisi_fatto(bigint[]), public.avvisi_rimanda() to service_role;   -- solo la funzione «avvisa»
+grant execute on function public.avvisi_prendi(boolean), public.avvisi_destinatari(), public.avvisi_fatto(bigint[]), public.avvisi_rimanda() to service_role;   -- solo la funzione «avvisa»
 
 -- ── la pagina di revisione ───────────────────────────────────────────────────
--- Le tre funzioni qui sotto sono aperte, ma rispondono solo a chi ha una chiave valida: quella del link nella mail.
-create or replace function public.revisione_valida(chiave text)
-returns boolean language sql stable security definer set search_path = ''
-as $$
-  select exists (select 1 from public.revisione_chiavi k
-                  where k.impronta = encode(sha256(convert_to(coalesce($1, ''), 'UTF8')), 'hex') and k.scade > now())
-$$;
-revoke all on function public.revisione_valida(text) from public, anon, authenticated;
+-- Le tre funzioni qui sotto rispondono solo a chi ha fatto l'accesso e sta tra gli amministratori (statistiche.sql): chi cura l'archivio.
+-- Prima il link della mail portava una chiave sua, e valeva per chiunque lo avesse. Quella strada non c'è più, e qui si toglie quello che ne resta.
+drop function if exists public.revisione_leggi(text);
+drop function if exists public.revisione_decidi(text, bigint, boolean, text);
+drop function if exists public.revisione_sospette(text);
+drop function if exists public.revisione_valida(text);
+drop function if exists public.avvisi_chiave(text);
+drop table if exists public.revisione_chiavi;
 
 -- l'impronta di quello che si legge di una scheda: se cambia mentre la stai leggendo, il pulsante non decide una scheda che non hai visto
 create or replace function public.revisione_impronta(p public.persone)
@@ -242,13 +238,13 @@ $$;
 revoke all on function public.revisione_impronta(public.persone) from public, anon, authenticated;
 
 -- le schede da leggere, così come si vedranno: solo quello che è, o diventerà, pubblico. L'email e il telefono riservati qui non passano.
--- PT401: la pagina riceve un 401 e dice che il link non vale più
-create or replace function public.revisione_leggi(chiave text)
+-- PT401: la pagina riceve un 401 e chiede di entrare
+create or replace function public.revisione_leggi()
 returns jsonb language plpgsql stable security definer set search_path = ''
 as $$
 begin
-  if not public.revisione_valida($1) then
-    raise exception 'link non valido' using errcode = 'PT401';
+  if not public.sono_amministratore() then
+    raise exception 'non autorizzato' using errcode = 'PT401';
   end if;
   return jsonb_build_object(
     'subito', (select i.subito_visibili from public.impostazioni i),
@@ -263,36 +259,36 @@ $$;
 
 -- una decisione. Risponde: fatto · cambiata (la scheda non è più quella che hai letto: rileggila) · gia (era già decisa, o non c'è più)
 -- Dopo la decisione il codice con cui chi l'ha mandata poteva correggerla entro un'ora non vale più: una scheda approvata non cambia da sola.
-create or replace function public.revisione_decidi(chiave text, numero bigint, approva boolean, impronta text)
+create or replace function public.revisione_decidi(numero bigint, approva boolean, impronta text)
 returns text language plpgsql security definer set search_path = ''
 as $$
 declare
   r public.persone;
 begin
-  if not public.revisione_valida($1) then
-    raise exception 'link non valido' using errcode = 'PT401';
+  if not public.sono_amministratore() then
+    raise exception 'non autorizzato' using errcode = 'PT401';
   end if;
-  select * into r from public.persone p where p.n = $2 and p.letta is null and p.rifiutata is null for update;
+  select * into r from public.persone p where p.n = $1 and p.letta is null and p.rifiutata is null for update;
   if not found then return 'gia'; end if;
-  if $4 is distinct from public.revisione_impronta(r) then return 'cambiata'; end if;
+  if $3 is distinct from public.revisione_impronta(r) then return 'cambiata'; end if;
   update public.persone as p
-     set approvata = coalesce($3, false), sospetta = false, letta = now(),
-         rifiutata = case when coalesce($3, false) then null else now() end,
+     set approvata = coalesce($2, false), sospetta = false, letta = now(),
+         rifiutata = case when coalesce($2, false) then null else now() end,
          id = case when p.utente is null then gen_random_uuid() else p.id end
-   where p.n = $2;
+   where p.n = $1;
   return 'fatto';
 end;
 $$;
 
 -- tutte le sospette insieme: rifiutate. Risponde quante
-create or replace function public.revisione_sospette(chiave text)
+create or replace function public.revisione_sospette()
 returns integer language plpgsql security definer set search_path = ''
 as $$
 declare
   quante integer;
 begin
-  if not public.revisione_valida($1) then
-    raise exception 'link non valido' using errcode = 'PT401';
+  if not public.sono_amministratore() then
+    raise exception 'non autorizzato' using errcode = 'PT401';
   end if;
   update public.persone as p
      set approvata = false, letta = now(), rifiutata = now(),
@@ -303,8 +299,8 @@ begin
 end;
 $$;
 
-revoke all on function public.revisione_leggi(text), public.revisione_decidi(text, bigint, boolean, text), public.revisione_sospette(text) from public;
-grant execute on function public.revisione_leggi(text), public.revisione_decidi(text, bigint, boolean, text), public.revisione_sospette(text) to anon, authenticated;
+revoke all on function public.revisione_leggi(), public.revisione_decidi(bigint, boolean, text), public.revisione_sospette() from public, anon, authenticated;
+grant execute on function public.revisione_leggi(), public.revisione_decidi(bigint, boolean, text), public.revisione_sospette() to authenticated;   -- poi decide sono_amministratore
 
 -- ── togliere una scheda, e la pulizia delle rifiutate ────────────────────────
 -- Toglie una scheda e tutto quello che c'è su quella persona: l'utente se aveva confermato l'email, la riga, il sito, le connessioni
@@ -324,7 +320,7 @@ begin
 end;
 $$;
 
--- ogni notte: le schede rifiutate da più di trenta giorni si cancellano, e con loro le chiavi scadute.
+-- ogni notte: le schede rifiutate da più di trenta giorni si cancellano.
 -- Una scheda rifiutata e poi rimessa online a mano non si tocca.
 create or replace function public.rifiutate_pulisci()
 returns integer language plpgsql security definer set search_path = ''
@@ -337,7 +333,6 @@ begin
     perform public.scheda_togli(r.n);
     quante := quante + 1;
   end loop;
-  delete from public.revisione_chiavi k where k.scade < now();
   return quante;
 end;
 $$;
@@ -351,12 +346,13 @@ select cron.schedule('sentai-promemoria', '0 8 * * *', 'select public.avvisi_sve
 select cron.schedule('sentai-rifiutate', '35 4 * * *', 'select public.rifiutate_pulisci()');
 
 -- ── quello che serve fuori da qui ────────────────────────────────────────────
--- La funzione «avvisa» manda la mail con Resend (resend.com). Nel pannello di Supabase, Edge Functions → Secrets, vanno messi:
---   RESEND_API_KEY   la chiave di Resend
---   AVVISI_A         l'indirizzo a cui arrivano gli avvisi
---   AVVISI_DA        facoltativo: il mittente. Senza un dominio verificato su Resend resta «Sentài <onboarding@resend.dev>»,
---                    e Resend consegna solo all'indirizzo con cui è stato aperto l'account
--- Finché mancano, la funzione risponde 503 e non parte niente: le schede restano da avvisare, e la mail parte entro dieci minuti da quando ci sono.
+-- Niente: nessun servizio in più e nessuna chiave da mettere. La mail la manda Supabase, a chi sta tra gli amministratori.
+-- Con la posta di Supabase com'è nel piano gratuito:
+--   · il testo della mail è quello di Supabase, in inglese («Your Magic Link»), e non si può cambiare senza collegare un servizio di posta
+--   · ne partono poche all'ora, e solo verso indirizzi di persone che fanno parte del progetto su Supabase
+--   · il link vale un'ora (Authentication → Emails, «Email OTP Expiration») e una volta sola
+-- Se una mail non parte la funzione riprova da sola dopo dieci minuti. Sulla pagina si entra comunque con email e password.
+-- Tra i Redirect URLs del progetto deve esserci l'indirizzo della pagina: https://sentai.it/revisione.html (il 30 dicembre 2026 era accettato).
 
 -- ── per lavorarci dal pannello ───────────────────────────────────────────────
 -- Far aspettare le schede nuove finché non le approvi (true: escono subito):
@@ -375,8 +371,8 @@ select cron.schedule('sentai-rifiutate', '35 4 * * *', 'select public.rifiutate_
 --   select public.avvisi_sveglia(true);
 -- Quando è partita l'ultima, e quante oggi:
 --   select * from public.avvisi_turno;
--- Far smettere di valere tutti i link già mandati (per esempio se una mail è stata inoltrata per sbaglio):
---   delete from public.revisione_chiavi;
+-- Dare o togliere l'accesso a un'altra persona: come per le statistiche, in fondo a statistiche.sql. Chi sta tra gli amministratori
+-- riceve l'avviso, legge le schede e le decide.
 --
 -- ── quando la pagina nuova è online ──────────────────────────────────────────
 -- Da qui tutto quello che non passa dai controlli del modulo nasce sospetto, quindi nascosto: le funzioni di prima (aggiungi_scheda,

@@ -20,6 +20,7 @@
 
 -- ── Chi amministra ──────────────────────────────────────────────────────────────────────────────────────────────
 -- Una riga per ogni persona che può leggere le statistiche: il suo identificativo tra gli utenti di Supabase, non l'email.
+-- Le stesse persone ricevono l'avviso di una scheda nuova, la leggono e la decidono dalla pagina di revisione (approvazione.sql).
 -- Da fuori la tabella non si legge e non si scrive. Come si aggiunge una persona è scritto in fondo.
 create table if not exists public.amministratori (
   utente uuid primary key references auth.users (id) on delete cascade,
@@ -27,7 +28,7 @@ create table if not exists public.amministratori (
 );
 alter table public.amministratori enable row level security;   -- nessuna regola: da fuori non si legge e non si scrive
 revoke all on public.amministratori from anon, authenticated;
-comment on table public.amministratori is 'Chi può leggere le statistiche delle visite. Solo identificativi, nessuna email';
+comment on table public.amministratori is 'Chi cura l''archivio: legge le statistiche delle visite e decide le schede nuove. Solo identificativi, nessuna email';
 
 -- risponde solo «sì» o «no», e solo di chi la chiama
 create or replace function public.sono_amministratore()

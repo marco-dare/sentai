@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#35231F">
-<!-- Sentài · la pagina di revisione. Si apre dal link nella mail che avvisa di una scheda nuova (supabase/functions/avvisa).
-     Mostra le schede ancora da leggere così come si vedranno, con due pulsanti: Approva e Rifiuta (supabase/approvazione.sql).
-     La chiave sta dopo il cancelletto dell'indirizzo: il browser non la manda a chi ospita la pagina, parte solo verso il database,
-     dentro le richieste. Senza una chiave valida la pagina non mostra niente. Non carica niente da fuori e non salva niente nel dispositivo.
+<!-- Sentài · la pagina di revisione. Si apre dal magic link che Supabase manda a chi cura l'archivio quando arriva una scheda nuova
+     (supabase/functions/avvisa). Mostra le schede ancora da leggere così come si vedranno, con due pulsanti: Approva e Rifiuta
+     (supabase/approvazione.sql). Entra solo chi sta tra gli amministratori (supabase/statistiche.sql): con il link della mail, che vale
+     un'ora e una volta sola, oppure con email e password, come per le statistiche.
+     Il permesso arriva dopo il cancelletto dell'indirizzo: il browser non lo manda a chi ospita la pagina. La pagina lo toglie subito
+     dall'indirizzo e lo tiene solo in memoria: ricaricando si esce. Non carica niente da fuori e non salva niente nel dispositivo.
      Tutto quello che viene dalle schede si scrive come testo, mai come codice: lo ha scritto chiunque. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://cvhdhqjcsxaplzylhdww.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
@@ -46,6 +48,14 @@ button:hover{background:var(--accent);border-color:var(--accent);color:var(--bg)
 button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 button:disabled{opacity:.45;cursor:default}
 .tutte{display:flex}
+/* l'accesso: gli stessi campi del modulo del sito, una riga sotto e niente riquadro */
+.in{margin-top:26px;max-width:22em}
+.in label{display:block;color:var(--mute);margin-top:18px}
+.in input{display:block;width:100%;font:inherit;font-size:var(--t2);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:8px 0;outline:0}
+.in input:focus{border-bottom-color:var(--accent)}
+.in button{width:100%;margin-top:26px}
+.lk{font:inherit;font-size:var(--t1);font-weight:400;min-height:0;padding:0;border:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;flex:none}
+.lk:hover{background:none;color:var(--accent)}
 .er{margin-top:10px;color:var(--accent)}
 .fatta{border-top:1px solid var(--rule);margin-top:28px;padding-top:18px;color:var(--mute)}
 footer{border-top:1px solid var(--rule);margin-top:56px;padding-top:18px;color:var(--mute);max-width:34em}
@@ -66,26 +76,48 @@ footer p+p{margin-top:8px}
 <footer hidden>
 <p>Approvata: la scheda va sul sito. Rifiutata: resta nascosta, e dopo trenta giorni si cancella da sola.</p>
 <p>Per correggere una scheda o ripensarci su una rifiutata: pannello di Supabase, tabella persone.</p>
+<p><button type="button" class="lk" id="esci">Esci</button></p>
 </footer>
 </div>
 <script>
-/* la stessa chiave pubblica di index.html, fatta per stare in una pagina. Quella che conta è K, la chiave del link: vale sette giorni */
+/* la stessa chiave pubblica di index.html, fatta per stare in una pagina. Quello che conta è TOK, il permesso di chi ha fatto l'accesso:
+   lo dà Supabase, dura un'ora, e il database risponde solo se è di una persona tra gli amministratori */
 const SB={url:'https://cvhdhqjcsxaplzylhdww.supabase.co',key:'sb_publishable_0Ugc2v98MYUW3BIWI_VtQw_okLjWzk0'};
-const K=location.hash.slice(1);
+/* dal magic link si arriva con il permesso dopo il cancelletto (access_token), oppure con un errore se il link è scaduto o già usato.
+   Si legge e si toglie subito dall'indirizzo: non resta nella cronologia, né in un indirizzo copiato */
+const H=new URLSearchParams(location.hash.slice(1)); let TOK=H.get('access_token')||null; const LINKKO=!TOK&&!!(H.get('error')||H.get('error_code'));
+if(location.hash) history.replaceState(null,'',location.pathname+location.search);
 const $=s=>document.querySelector(s);
 /* ogni pezzo di pagina nasce da qui: il testo entra come testo */
 const el=(tag,cls,text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
 const num=n=>String(n).padStart(3,'0');
 const conta=(n,una,tante)=>n===1?una:tante.replace('%',n);
-let DA=0;   /* quante ne restano da decidere */
+let DA=0, BUSY=false;   /* quante ne restano da decidere · un accesso alla volta */
 
-async function rpc(nome,body){ const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000);
-  try{ const r=await fetch(SB.url+'/rest/v1/rpc/'+nome,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({chiave:K},body)),signal:ac.signal,cache:'no-store'});
-    if(!r.ok){ const e=new Error('HTTP '+r.status); e.status=r.status; throw e; } return await r.json(); }
+async function chiama(path,body,token){ const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000), h={apikey:SB.key,'Content-Type':'application/json'}; if(token) h.Authorization='Bearer '+token;
+  try{ const r=await fetch(SB.url+path,{method:'POST',headers:h,body:JSON.stringify(body||{}),signal:ac.signal,cache:'no-store'});
+    if(!r.ok){ const e=new Error('HTTP '+r.status); e.status=r.status; throw e; } return r.status===204?null:await r.json(); }
   finally{ clearTimeout(tm); } }
+const rpc=(nome,body)=>chiama('/rest/v1/rpc/'+nome,body,TOK);
+const fuori=x=>x.status===401||x.status===403;   /* permesso scaduto, o di una persona che non cura l'archivio */
+
+/* L'ACCESSO. Senza permesso la pagina mostra solo questo. La risposta è la stessa per una password sbagliata e per chi entra ma non cura l'archivio */
+function entra(t){ TOK=null; DA=0; $('#stato').textContent=t||'Per leggere le schede entra con l’email e la password di chi cura l’archivio.'; $('#modo').hidden=true; $('footer').hidden=true;
+  const f=el('form','in'), e=el('input'), p=el('input'), b=el('button','si','Entra'), m=el('p','er'), le=el('label',null,'Email'), lp=el('label',null,'Password');
+  e.type='email'; e.id='e'; e.autocomplete='username'; e.autocapitalize='off'; e.spellcheck=false; e.required=true; le.htmlFor='e';
+  p.type='password'; p.id='p'; p.autocomplete='current-password'; p.required=true; lp.htmlFor='p'; b.type='submit'; m.setAttribute('role','status');
+  f.append(le,e,lp,p,b,m);
+  f.onsubmit=async ev=>{ ev.preventDefault(); if(BUSY) return; BUSY=true; b.disabled=true; b.textContent='Un momento ...'; m.textContent=''; let ok=false, rete=false;
+    try{ TOK=(await chiama('/auth/v1/token?grant_type=password',{email:e.value.trim(),password:p.value})).access_token||null; ok=!!TOK&&await carica(null,true); }
+    catch(x){ rete=!x.status; }
+    BUSY=false; if(ok) return; TOK=null;
+    if(f.isConnected){ b.disabled=false; b.textContent='Entra'; p.value=''; m.textContent=rete?'Non riusciamo a collegarci. Riprova.':'Accesso non riuscito.'; } };
+  $('#lista').replaceChildren(f); e.focus(); }
+function esci(){ const t=TOK; entra(); if(t) chiama('/auth/v1/logout',{},t).catch(()=>{}); }
+$('#esci').onclick=esci;
 
 function fine(t){ $('#stato').textContent=t; $('#modo').hidden=true; $('#lista').replaceChildren(); $('footer').hidden=true; }
-const scaduto=()=>fine('Questo link non vale più. Ne arriva uno nuovo con il prossimo avviso.');
+const scaduto=()=>entra('Il permesso è scaduto. Entra di nuovo.');
 function conto(){ $('#stato').textContent=DA?conta(DA,'Una scheda da leggere.','% schede da leggere.'):'Niente da leggere.'; }
 
 /* i link scritti nella scheda: solo http e https, e si aprono in un'altra scheda senza dire da dove si arriva */
@@ -116,30 +148,34 @@ function pulsanti(c,s){ c.querySelectorAll('.b,.q,.er').forEach(e=>e.remove());
 
 async function decidi(c,s,ok){ c.querySelectorAll('button').forEach(e=>e.disabled=true); let r;
   try{ r=await rpc('revisione_decidi',{numero:s.n,approva:ok,impronta:s.impronta}); }
-  catch(x){ if(x.status===401){ scaduto(); return; } pulsanti(c,s); c.append(el('p','er','Non siamo riusciti a salvare. Riprova.')); return; }
+  catch(x){ if(fuori(x)){ scaduto(); return; } pulsanti(c,s); c.append(el('p','er','Non siamo riusciti a salvare. Riprova.')); return; }
   if(r==='cambiata'){ carica('La scheda '+num(s.n)+' è cambiata mentre la leggevi. Rileggila.'); return; }
   const f=el('p','fatta',num(s.n)+' · '+s.nome+' · '+(r!=='fatto'?'era già decisa':ok?(s.online?'letta, resta sul sito':'approvata, è sul sito'):(s.online?'nascosta':'rifiutata')));
   c.replaceWith(f); DA=Math.max(0,DA-1); conto(); }
 
-async function carica(avviso){ let j;
+/* legge le schede e le mostra. Risponde true se è andata. Con stretto (dal modulo di accesso) gli errori tornano a chi chiama, che li dice sotto il pulsante */
+async function carica(avviso,stretto){ let j;
   try{ j=await rpc('revisione_leggi',{}); }
-  catch(x){ if(x.status===401) scaduto(); else fine('Non riusciamo a collegarci. Controlla la rete e ricarica la pagina.'); return; }
+  catch(x){ if(stretto) throw x; if(fuori(x)) scaduto(); else fine('Non riusciamo a collegarci. Controlla la rete e ricarica la pagina.'); return false; }
   const tutte=j.schede||[], buone=tutte.filter(s=>!s.sospetta), sosp=tutte.filter(s=>s.sospetta), L=$('#lista'); L.replaceChildren(); DA=tutte.length; conto();
   $('#modo').hidden=false; $('#modo').textContent=j.subito?'Adesso le schede nuove vanno sul sito da sole: qui le leggi e, se serve, le nascondi.':'Adesso le schede nuove aspettano la tua approvazione: finché non le approvi sul sito non si vedono.';
   $('footer').hidden=false;
   if(avviso) L.append(el('p','er',avviso));
   buone.forEach(s=>L.append(scheda(s)));
-  if(sosp.length){ L.append(el('h2',null,conta(sosp.length,'Una sospetta','% sospette')),el('p',null,'Mandate come le manderebbe un programma, o arrivate senza passare dai controlli del modulo. Sono nascoste. Il controllo può sbagliare: se una è di una persona vera, approvala.'));
+  if(sosp.length){ L.append(el('h2',null,conta(sosp.length,'Una sospetta','% sospette')),el('p',null,'Mandate come le manderebbe un programma, o arrivate senza passare dai controlli del modulo: per esempio da chi aveva il sito aperto da giorni. Sono nascoste. Se una è di una persona vera, approvala.'));
     if(sosp.length>1){ const t=el('div','tutte'), b=el('button',null,'Rifiuta tutte le sospette'); b.type='button';
       b.onclick=()=>{ if(b.dataset.sicuro){ tutteVia(b); return; } b.dataset.sicuro='1'; b.textContent='Sì, rifiutale tutte e '+sosp.length; b.className='si'; };
       t.append(b); L.append(t); }
-    sosp.forEach(s=>L.append(scheda(s))); } }
+    sosp.forEach(s=>L.append(scheda(s))); }
+  return true; }
 
 async function tutteVia(b){ b.disabled=true;
   try{ await rpc('revisione_sospette',{}); carica(); }
-  catch(x){ if(x.status===401){ scaduto(); return; } b.disabled=false; b.after(el('p','er','Non siamo riusciti a salvare. Riprova.')); } }
+  catch(x){ if(fuori(x)){ scaduto(); return; } b.disabled=false; b.after(el('p','er','Non siamo riusciti a salvare. Riprova.')); } }
 
-if(K) carica(); else scaduto();
+/* dal link della mail si entra subito. Se il link non vale più, o si apre la pagina a mano, si entra con email e password */
+if(TOK) carica(null,true).catch(x=>{ if(fuori(x)) entra('Il link della mail non vale più. Entra con email e password.'); else fine('Non riusciamo a collegarci. Controlla la rete e ricarica la pagina.'); });
+else entra(LINKKO?'Il link della mail è scaduto o è già stato usato. Entra con email e password.':null);
 </script>
 </body>
 </html>
