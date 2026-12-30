@@ -10,7 +10,7 @@
 --      che fa mandare a Supabase un magic link a chi cura l'archivio: le persone della tabella amministratori (statistiche.sql).
 --      La mail è quella di Supabase, con il suo testo: delle schede non dice niente. Quando arriva vuol dire che c'è qualcosa da leggere.
 --   4. Il link apre revisione.html con l'accesso già fatto. La pagina mostra le schede da leggere così come si vedranno, con due pulsanti:
---      Approva e Rifiuta. Il link vale un'ora e una volta sola: dopo, sulla stessa pagina si entra con email e password.
+--      Approva e Rifiuta. Il link vale un'ora e una volta sola: dopo, la stessa pagina ne manda uno nuovo all'email che le si scrive.
 --      Legge e decide solo chi sta tra gli amministratori. Un link inoltrato fa entrare come te: non va inoltrato.
 --   5. Una scheda rifiutata resta nascosta e si cancella da sola dopo trenta giorni, come promette l'informativa.
 --
@@ -351,7 +351,10 @@ select cron.schedule('sentai-rifiutate', '35 4 * * *', 'select public.rifiutate_
 --   · il testo della mail è quello di Supabase, in inglese («Your Magic Link»), e non si può cambiare senza collegare un servizio di posta
 --   · ne partono poche all'ora, e solo verso indirizzi di persone che fanno parte del progetto su Supabase
 --   · il link vale un'ora (Authentication → Emails, «Email OTP Expiration») e una volta sola
--- Se una mail non parte la funzione riprova da sola dopo dieci minuti. Sulla pagina si entra comunque con email e password.
+-- Se una mail non parte la funzione riprova da sola dopo dieci minuti. Sulla pagina si entra comunque: scrivendo l'email ne arriva un altro, e chi ricorda la password può usarla.
+-- Il testo e l'oggetto della mail («Your sign-in link») sono quelli di Supabase. Questo progetto è nato dopo il 3 giugno 2026:
+-- con il piano gratuito e la posta di Supabase i modelli non si possono cambiare. Per cambiarli serve un servizio di posta
+-- collegato (SMTP, oppure il Send Email hook), o un piano a pagamento. Lo stesso servizio serve per scrivere a chi non è del progetto.
 -- Tra i Redirect URLs del progetto deve esserci l'indirizzo della pagina: https://sentai.it/revisione.html (il 30 dicembre 2026 era accettato).
 
 -- ── per lavorarci dal pannello ───────────────────────────────────────────────

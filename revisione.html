@@ -7,7 +7,8 @@
 <!-- Sentài · la pagina di revisione. Si apre dal magic link che Supabase manda a chi cura l'archivio quando arriva una scheda nuova
      (supabase/functions/avvisa). Mostra le schede ancora da leggere così come si vedranno, con due pulsanti: Approva e Rifiuta
      (supabase/approvazione.sql). Entra solo chi sta tra gli amministratori (supabase/statistiche.sql): con il link della mail, che vale
-     un'ora e una volta sola, oppure con email e password, come per le statistiche.
+     un'ora e una volta sola. Quando il link non vale più la pagina ne manda uno nuovo all'email che le si scrive: la password non serve.
+     Resta per le statistiche e per chi la ricorda, e chi è dentro può sceglierne una nuova.
      Il permesso arriva dopo il cancelletto dell'indirizzo: il browser non lo manda a chi ospita la pagina. La pagina lo toglie subito
      dall'indirizzo e lo tiene solo in memoria: ricaricando si esce. Non carica niente da fuori e non salva niente nel dispositivo.
      Tutto quello che viene dalle schede si scrive come testo, mai come codice: lo ha scritto chiunque. -->
@@ -54,9 +55,13 @@ button:disabled{opacity:.45;cursor:default}
 .in input{display:block;width:100%;font:inherit;font-size:var(--t2);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:8px 0;outline:0}
 .in input:focus{border-bottom-color:var(--accent)}
 .in button{width:100%;margin-top:26px}
+.in [hidden]{display:none}
+.in .lk{width:auto;margin-top:18px}
+footer .in{margin-top:8px}
 .lk{font:inherit;font-size:var(--t1);font-weight:400;min-height:0;padding:0;border:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;flex:none}
 .lk:hover{background:none;color:var(--accent)}
 .er{margin-top:10px;color:var(--accent)}
+.poi{margin-top:18px;font-size:var(--t2);max-width:30em}
 .fatta{border-top:1px solid var(--rule);margin-top:28px;padding-top:18px;color:var(--mute)}
 footer{border-top:1px solid var(--rule);margin-top:56px;padding-top:18px;color:var(--mute);max-width:34em}
 footer p+p{margin-top:8px}
@@ -76,7 +81,7 @@ footer p+p{margin-top:8px}
 <footer hidden>
 <p>Approvata: la scheda va sul sito. Rifiutata: resta nascosta, e dopo trenta giorni si cancella da sola.</p>
 <p>Per correggere una scheda o ripensarci su una rifiutata: pannello di Supabase, tabella persone.</p>
-<p><button type="button" class="lk" id="esci">Esci</button></p>
+<p><button type="button" class="lk" id="pw">Cambia password</button> · <button type="button" class="lk" id="esci">Esci</button></p>
 </footer>
 </div>
 <script>
@@ -87,6 +92,7 @@ const SB={url:'https://cvhdhqjcsxaplzylhdww.supabase.co',key:'sb_publishable_0Ug
    Si legge e si toglie subito dall'indirizzo: non resta nella cronologia, né in un indirizzo copiato */
 const H=new URLSearchParams(location.hash.slice(1)); let TOK=H.get('access_token')||null; const LINKKO=!TOK&&!!(H.get('error')||H.get('error_code'));
 if(location.hash) history.replaceState(null,'',location.pathname+location.search);
+const QUI='https://sentai.it/revisione.html';   /* dove riporta il link chiesto da qui: sta tra i Redirect URLs del progetto */
 const $=s=>document.querySelector(s);
 /* ogni pezzo di pagina nasce da qui: il testo entra come testo */
 const el=(tag,cls,text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
@@ -94,30 +100,49 @@ const num=n=>String(n).padStart(3,'0');
 const conta=(n,una,tante)=>n===1?una:tante.replace('%',n);
 let DA=0, BUSY=false;   /* quante ne restano da decidere · un accesso alla volta */
 
-async function chiama(path,body,token){ const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000), h={apikey:SB.key,'Content-Type':'application/json'}; if(token) h.Authorization='Bearer '+token;
-  try{ const r=await fetch(SB.url+path,{method:'POST',headers:h,body:JSON.stringify(body||{}),signal:ac.signal,cache:'no-store'});
+async function chiama(path,body,token,metodo){ const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000), h={apikey:SB.key,'Content-Type':'application/json'}; if(token) h.Authorization='Bearer '+token;
+  try{ const r=await fetch(SB.url+path,{method:metodo||'POST',headers:h,body:JSON.stringify(body||{}),signal:ac.signal,cache:'no-store'});
     if(!r.ok){ const e=new Error('HTTP '+r.status); e.status=r.status; throw e; } return r.status===204?null:await r.json(); }
   finally{ clearTimeout(tm); } }
 const rpc=(nome,body)=>chiama('/rest/v1/rpc/'+nome,body,TOK);
 const fuori=x=>x.status===401||x.status===403;   /* permesso scaduto, o di una persona che non cura l'archivio */
 
-/* L'ACCESSO. Senza permesso la pagina mostra solo questo. La risposta è la stessa per una password sbagliata e per chi entra ma non cura l'archivio */
-function entra(t){ TOK=null; DA=0; $('#stato').textContent=t||'Per leggere le schede entra con l’email e la password di chi cura l’archivio.'; $('#modo').hidden=true; $('footer').hidden=true;
-  const f=el('form','in'), e=el('input'), p=el('input'), b=el('button','si','Entra'), m=el('p','er'), le=el('label',null,'Email'), lp=el('label',null,'Password');
+/* L'ACCESSO. Senza permesso la pagina mostra solo questo. Si scrive l'email e arriva un link come quello dell'avviso: niente password da ricordare.
+   Chi la ricorda può usarla. La risposta è la stessa per chi cura l'archivio e per un indirizzo qualsiasi: da qui non si scopre chi può entrare.
+   Supabase manda poche mail all'ora, avvisi compresi: se sono finite lo si dice, senza far finta che sia partita */
+function entra(t){ TOK=null; DA=0; $('#stato').textContent=t||'Per leggere le schede scrivi la tua email: ti arriva un link per entrare.'; $('#modo').hidden=true; $('footer').hidden=true;
+  $('footer').querySelectorAll('form,.ok').forEach(x=>x.remove());
+  const f=el('form','in'), e=el('input'), p=el('input'), b=el('button','si'), m=el('p','er'), le=el('label',null,'Email'), lp=el('label',null,'Password'), alt=el('button','lk'); let pw=false;
   e.type='email'; e.id='e'; e.autocomplete='username'; e.autocapitalize='off'; e.spellcheck=false; e.required=true; le.htmlFor='e';
-  p.type='password'; p.id='p'; p.autocomplete='current-password'; p.required=true; lp.htmlFor='p'; b.type='submit'; m.setAttribute('role','status');
-  f.append(le,e,lp,p,b,m);
-  f.onsubmit=async ev=>{ ev.preventDefault(); if(BUSY) return; BUSY=true; b.disabled=true; b.textContent='Un momento ...'; m.textContent=''; let ok=false, rete=false;
-    try{ TOK=(await chiama('/auth/v1/token?grant_type=password',{email:e.value.trim(),password:p.value})).access_token||null; ok=!!TOK&&await carica(null,true); }
-    catch(x){ rete=!x.status; }
-    BUSY=false; if(ok) return; TOK=null;
-    if(f.isConnected){ b.disabled=false; b.textContent='Entra'; p.value=''; m.textContent=rete?'Non riusciamo a collegarci. Riprova.':'Accesso non riuscito.'; } };
+  p.type='password'; p.id='p'; p.autocomplete='current-password'; lp.htmlFor='p'; b.type='submit'; alt.type='button'; m.setAttribute('role','status');
+  const modo=()=>{ lp.hidden=p.hidden=!pw; p.required=pw; b.disabled=false; b.textContent=pw?'Entra':'Mandami il link'; alt.textContent=pw?'Entra con un link per mail':'Entra con la password'; };
+  alt.onclick=()=>{ if(BUSY) return; pw=!pw; m.textContent=''; modo(); (pw?p:e).focus(); };
+  f.append(le,e,lp,p,b,m,alt); modo();
+  f.onsubmit=async ev=>{ ev.preventDefault(); if(BUSY) return; BUSY=true; b.disabled=true; b.textContent='Un momento ...'; m.textContent=''; const conpw=pw; let ok=false, st=0;
+    try{ if(conpw){ TOK=(await chiama('/auth/v1/token?grant_type=password',{email:e.value.trim(),password:p.value})).access_token||null; ok=!!TOK&&await carica(null,true); }
+      else{ await chiama('/auth/v1/otp?redirect_to='+encodeURIComponent(QUI),{email:e.value.trim(),create_user:false}); ok=true; } }
+    catch(x){ st=x.status||-1; }
+    BUSY=false; const rete=st===-1||st>=500;
+    if(conpw){ if(ok) return; TOK=null; if(f.isConnected){ modo(); p.value=''; m.textContent=rete?'Non riusciamo a collegarci. Riprova.':'Accesso non riuscito.'; } return; }
+    if(!f.isConnected) return;
+    if(rete||st===429){ modo(); m.textContent=rete?'Non riusciamo a collegarci. Riprova.':'Per ora non possiamo mandarne altri. Guarda se in posta ce n’è già uno, oppure riprova tra un po’.'; return; }
+    /* partita, oppure l'indirizzo non è di chi cura l'archivio: si dice la stessa cosa */
+    $('#stato').textContent='Guarda la posta.';
+    $('#lista').replaceChildren(el('p','poi','Se questo indirizzo cura l’archivio, tra poco arriva una mail di Supabase con oggetto «Your sign-in link». Il link dentro vale un’ora e si usa una volta sola. Questa pagina puoi chiuderla.')); };
   $('#lista').replaceChildren(f); e.focus(); }
 function esci(){ const t=TOK; entra(); if(t) chiama('/auth/v1/logout',{},t).catch(()=>{}); }
 $('#esci').onclick=esci;
+/* la password serve per le statistiche, e a chi preferisce non aspettare la mail. Chi è dentro ne sceglie una nuova senza sapere quella di prima */
+$('#pw').onclick=()=>{ const F=$('footer'), c=F.querySelector('form'); F.querySelectorAll('.ok').forEach(x=>x.remove()); if(c){ c.remove(); return; }
+  const f=el('form','in'), l=el('label',null,'Password nuova, almeno otto caratteri'), p=el('input'), b=el('button','si','Salva'), m=el('p','er');
+  p.type='password'; p.id='np'; p.autocomplete='new-password'; p.required=true; p.minLength=8; l.htmlFor='np'; b.type='submit'; m.setAttribute('role','status');
+  f.append(l,p,b,m); F.append(f); p.focus();
+  f.onsubmit=async ev=>{ ev.preventDefault(); if(b.disabled) return; b.disabled=true; m.textContent='';
+    try{ await chiama('/auth/v1/user',{password:p.value},TOK,'PUT'); f.replaceWith(el('p','ok','Password cambiata. È la stessa che apre le statistiche.')); }
+    catch(x){ if(x.status===401||x.status===403){ scaduto(); return; } b.disabled=false; m.textContent=x.status===422?'Questa non va bene. Scegline una più lunga, e diversa da quella di prima.':'Non siamo riusciti a salvare. Riprova.'; } }; };
 
 function fine(t){ $('#stato').textContent=t; $('#modo').hidden=true; $('#lista').replaceChildren(); $('footer').hidden=true; }
-const scaduto=()=>entra('Il permesso è scaduto. Entra di nuovo.');
+const scaduto=()=>entra('Il permesso è scaduto. Scrivi la tua email: ti arriva un link nuovo.');
 function conto(){ $('#stato').textContent=DA?conta(DA,'Una scheda da leggere.','% schede da leggere.'):'Niente da leggere.'; }
 
 /* i link scritti nella scheda: solo http e https, e si aprono in un'altra scheda senza dire da dove si arriva */
@@ -173,9 +198,9 @@ async function tutteVia(b){ b.disabled=true;
   try{ await rpc('revisione_sospette',{}); carica(); }
   catch(x){ if(fuori(x)){ scaduto(); return; } b.disabled=false; b.after(el('p','er','Non siamo riusciti a salvare. Riprova.')); } }
 
-/* dal link della mail si entra subito. Se il link non vale più, o si apre la pagina a mano, si entra con email e password */
-if(TOK) carica(null,true).catch(x=>{ if(fuori(x)) entra('Il link della mail non vale più. Entra con email e password.'); else fine('Non riusciamo a collegarci. Controlla la rete e ricarica la pagina.'); });
-else entra(LINKKO?'Il link della mail è scaduto o è già stato usato. Entra con email e password.':null);
+/* dal link della mail si entra subito. Se il link non vale più, o si apre la pagina a mano, se ne chiede uno nuovo */
+if(TOK) carica(null,true).catch(x=>{ if(fuori(x)) entra('Questo link non vale più. Scrivi la tua email: te ne arriva uno nuovo.'); else fine('Non riusciamo a collegarci. Controlla la rete e ricarica la pagina.'); });
+else entra(LINKKO?'Questo link è scaduto o è già stato usato. Scrivi la tua email: te ne arriva uno nuovo.':null);
 </script>
 </body>
 </html>
