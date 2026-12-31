@@ -90,6 +90,7 @@ update public.persone set email = email where utente is not null and email is nu
 --   iscrizioni_aperte   si può aggiungere una scheda dal sito, senza conferma per email
 --   subito_visibili     la scheda compare appena mandata. Spenta: la scheda aspetta che tu metta approvata a true
 -- Valgono dal momento in cui li cambi, senza toccare la pagina. Le schede già arrivate non cambiano.
+-- Online subito_visibili è spento dal 31 dicembre 2026: le schede aspettano l'approvazione (supabase/approvazione.sql).
 -- La strada con la conferma per email non li guarda: se un giorno la riaccendi (POSTA in index.html), si chiude da Authentication,
 -- spegnendo le nuove registrazioni. Le schede che arrivano da lì aspettano sempre l'approvazione.
 create table if not exists public.impostazioni (

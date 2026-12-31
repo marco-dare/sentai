@@ -358,7 +358,8 @@ select cron.schedule('sentai-rifiutate', '35 4 * * *', 'select public.rifiutate_
 -- Tra i Redirect URLs del progetto deve esserci l'indirizzo della pagina: https://sentai.it/revisione.html (il 30 dicembre 2026 era accettato).
 
 -- ── per lavorarci dal pannello ───────────────────────────────────────────────
--- Far aspettare le schede nuove finché non le approvi (true: escono subito):
+-- Far aspettare le schede nuove finché non le approvi (true: escono subito). Dal 31 dicembre 2026 è così, per scelta di Marco:
+-- chi si iscrive legge «Scheda arrivata» e la scheda compare solo dopo «Approva».
 --   update public.impostazioni set subito_visibili = false;
 --
 -- Le schede da leggere, come le vede la pagina:
