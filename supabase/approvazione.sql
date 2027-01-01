@@ -7,8 +7,9 @@
 --   2. Una scheda così non si butta, perché il controllo può sbagliare: resta nascosta e segnata (colonna sospetta), e la decidi tu.
 --      Lo stesso vale per tutto quello che arriva senza passare da quei controlli: le funzioni di prima, o una riga scritta a mano.
 --   3. Ogni due minuti il database guarda se c'è una scheda di cui non ti ha ancora avvisato, e sveglia la funzione «avvisa» (supabase/functions/avvisa),
---      che fa mandare a Supabase un magic link a chi cura l'archivio: le persone della tabella amministratori (statistiche.sql).
---      La mail è quella di Supabase, con il suo testo: delle schede non dice niente. Quando arriva vuol dire che c'è qualcosa da leggere.
+--      che manda un magic link a chi cura l'archivio: le persone della tabella amministratori (statistiche.sql).
+--      Se la funzione ha una casella da cui spedire, la mail la scriviamo noi: dice quante schede e l'essenziale di ognuna (vedi in fondo,
+--      «la mail scritta da noi»). Se non ce l'ha, o se quella non parte, la mail è quella di Supabase, con il suo testo: delle schede non dice niente.
 --   4. Il link apre revisione.html con l'accesso già fatto. La pagina mostra le schede da leggere così come si vedranno, con due pulsanti:
 --      Approva e Rifiuta. Il link vale un'ora e una volta sola: dopo, la stessa pagina ne manda uno nuovo all'email che le si scrive.
 --      Legge e decide solo chi sta tra gli amministratori. Un link inoltrato fa entrare come te: non va inoltrato.
@@ -215,9 +216,40 @@ create or replace function public.avvisi_rimanda()
 returns void language sql security definer set search_path = ''
 as $$ update public.avvisi_turno t set ultimo = now() where t.una $$;
 
-revoke all on function public.avvisi_da_dire(boolean), public.avvisi_sveglia(boolean), public.avvisi_prendi(boolean), public.avvisi_destinatari(), public.avvisi_fatto(bigint[]), public.avvisi_rimanda()
+-- quello che la mail dice delle schede: solo ciò che è, o diventerà, pubblico, come nella pagina di revisione. Niente link, email o telefono.
+-- Serve solo quando la mail la scriviamo noi (vedi «la mail scritta da noi», più sotto). In più sito: quante schede sono sul sito.
+-- Con prova: le ultime tre schede già sul sito, per vedere com'è la mail senza aspettarne una vera.
+create or replace function public.avvisi_schede(nuove bigint[], prova boolean default false)
+returns jsonb language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object(
+    'schede', coalesce((select jsonb_agg(jsonb_build_object('n', p.n, 'nome', p.nome, 'ruolo', p.ruolo, 'citta', p.citta, 'descrizione', p.descrizione,
+                                           'edizioni', p.edizioni, 'online', p.approvata, 'sospetta', p.sospetta, 'creata', p.creata) order by p.n)
+                          from public.persone p
+                         where case when coalesce($2, false) then p.n in (select q.n from public.persone q where q.approvata order by q.n desc limit 3)
+                                    else p.n = any($1) and p.letta is null and p.rifiutata is null end), '[]'::jsonb),
+    'sito', (select count(*) from public.persone p where p.approvata))
+$$;
+
+-- una prova, a mano dal pannello. Senza niente: la funzione «avvisa» compone la mail e la restituisce, senza spedirla e senza creare link.
+-- Con true: la spedisce davvero a chi sta tra gli amministratori, con un link vero. Non tocca il turno e non segna nessuna scheda.
+-- Risponde il numero della richiesta: la risposta si legge dopo qualche secondo con
+--   select status_code, content from net._http_response where id = NUMERO;
+create or replace function public.avvisi_prova(manda boolean default false)
+returns bigint language sql security definer set search_path = ''
+as $$
+  select net.http_post(
+    url := 'https://cvhdhqjcsxaplzylhdww.supabase.co/functions/v1/avvisa',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'x-codice', (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'sentai_siti')),
+    body := jsonb_build_object('prova', case when coalesce($1, false) then 'manda' else 'anteprima' end),
+    timeout_milliseconds := 20000)
+$$;
+
+revoke all on function public.avvisi_da_dire(boolean), public.avvisi_sveglia(boolean), public.avvisi_prendi(boolean), public.avvisi_destinatari(), public.avvisi_fatto(bigint[]), public.avvisi_rimanda(),
+  public.avvisi_schede(bigint[], boolean), public.avvisi_prova(boolean)
   from public, anon, authenticated;
-grant execute on function public.avvisi_prendi(boolean), public.avvisi_destinatari(), public.avvisi_fatto(bigint[]), public.avvisi_rimanda() to service_role;   -- solo la funzione «avvisa»
+grant execute on function public.avvisi_prendi(boolean), public.avvisi_destinatari(), public.avvisi_fatto(bigint[]), public.avvisi_rimanda(), public.avvisi_schede(bigint[], boolean) to service_role;   -- solo la funzione «avvisa»
 
 -- ── la pagina di revisione ───────────────────────────────────────────────────
 -- Le tre funzioni qui sotto rispondono solo a chi ha fatto l'accesso e sta tra gli amministratori (statistiche.sql): chi cura l'archivio.
@@ -346,8 +378,23 @@ select cron.schedule('sentai-promemoria', '0 8 * * *', 'select public.avvisi_sve
 select cron.schedule('sentai-rifiutate', '35 4 * * *', 'select public.rifiutate_pulisci()');
 
 -- ── quello che serve fuori da qui ────────────────────────────────────────────
--- Niente: nessun servizio in più e nessuna chiave da mettere. La mail la manda Supabase, a chi sta tra gli amministratori.
--- Con la posta di Supabase com'è nel piano gratuito:
+-- Per funzionare, niente: senza una casella la mail la manda Supabase, a chi sta tra gli amministratori.
+--
+-- La mail scritta da noi (dal 1 gennaio 2027, scelta di Marco: un titolo che dice chi si è aggiunto, e l'essenziale di ogni scheda).
+-- Serve una casella da cui spedire: quella di sentai.it compresa nel dominio su OVH, senza servizi in più. Nei segreti delle funzioni
+-- (Edge Functions → Secrets) vanno l'indirizzo e la password della casella: POSTA_UTENTE e POSTA_PASSWORD. Li scrive chi ha la casella.
+-- Da lì in poi ogni avviso parte da quella casella; il link è lo stesso di prima, lo dà Supabase senza mandare la sua mail.
+-- Nella mail c'è solo quello che è, o diventerà, pubblico (avvisi_schede): mai link, email o telefono. L'immagine della scritta
+-- la prende dal sito (assets/sentai-mail.png). Se la nostra mail non parte, per quel destinatario parte quella di Supabase.
+-- Vedere com'è, senza spedire niente, e poi leggere la risposta:
+--   select public.avvisi_prova();
+--   select status_code, content from net._http_response order by id desc limit 1;
+-- Mandarsi una prova vera, con le ultime tre schede già sul sito:
+--   select public.avvisi_prova(true);
+-- Tornare alla mail di Supabase: togliere POSTA_PASSWORD dai segreti.
+-- La mail che la pagina di revisione manda quando il link è scaduto resta quella di Supabase.
+--
+-- Con la posta di Supabase com'è nel piano gratuito (il ripiego):
 --   · il testo della mail è quello di Supabase, in inglese («Your sign-in link»)
 --   · ne partono poche all'ora, e solo verso indirizzi di persone che fanno parte del progetto su Supabase
 --   · il link vale un'ora (Authentication → Emails, «Email OTP Expiration») e una volta sola

@@ -1,5 +1,6 @@
 # Sentài · pubblica il sito su GitHub Pages a ogni caricamento su main.
-# Online vanno SOLO i file copiati qui sotto in _site: la pagina, la pagina di errore, la pagina di revisione e le tre immagini.
+# Online vanno SOLO i file copiati qui sotto in _site: la pagina, la pagina di errore, la pagina di revisione, le tre immagini
+# e la scritta che compare nella mail di avviso (assets/sentai-mail.png).
 # In più versione.txt, che nasce qui: è l'impronta della pagina, la stessa che viene scritta dentro la pagina. Una scheda del browser
 # rimasta aperta la rilegge, si accorge di essere vecchia e si ricarica (vedi «LA PAGINA SI TIENE AGGIORNATA» in index.html).
 # Tutto il resto dell'archivio (dati inventati, server locale, schema del database, ...) non viene servito dal sito.
@@ -40,6 +41,7 @@ jobs:
           cp 404.html _site/
           cp revisione.html _site/
           cp assets/cade-*.webp _site/assets/
+          cp assets/sentai-mail.png _site/assets/
           echo "File che vanno online:"
           (cd _site && find . -type f | sort)
       - name: Imposta Pages
