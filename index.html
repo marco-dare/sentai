@@ -1790,7 +1790,7 @@ const LIVE=!PROTO&&!!(SB.url&&SB.key);
 const CHI={nome:'Sentài',titolare:'Marco Da Re',mail:'info@marcodare.com'};
 /* la versione dell'informativa (anno-mese-giorno). Viaggia con ogni iscrizione e resta nel database accanto al consenso:
    va cambiata ogni volta che cambia il testo in PRIV */
-const PRIV_V='2027-01-02';
+const PRIV_V='2027-01-03';
 async function sb(path,o={}){ const h={apikey:SB.key,'Content-Type':'application/json'}; if(o.token) h.Authorization='Bearer '+o.token; if(o.prefer) h.Prefer=o.prefer;
   /* tempo massimo (o.wait, di norma 15 secondi): una richiesta rimasta appesa finisce come un errore di rete, e si può riprovare */
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),o.wait||15000); let r, j=null;
@@ -2041,6 +2041,7 @@ function confEnd(already,approved){ const t=CONF&&CONF.token; CONF=null; adReset
    Il conteggio anonimo delle visite (supabase/statistiche.sql, e più sotto STATISTICHE) c'è dalla versione 2027-01-02: se cambia che cosa si conta, o per quanto si tiene, serve una versione nuova.
    La lettura dei siti messi nelle schede e i legami con il motivo (supabase/siti.sql) ci sono dalla versione 2026-12-30. Chi si oppone: vedi in fondo a siti.sql.
    Le persone proposte nel modulo da Claude, prima che la scheda parta (supabase/affinita.sql e la funzione «proponi»), ci sono dalla versione 2027-01-01. Con la stessa versione escono le immagini per l'incontro: la pagina «Carica» non c'è più.
+   L'avviso per email a chi cura l'archivio, scritto da noi e spedito dalla casella di sentai.it su OVHcloud (supabase/functions/avvisa), c'è dalla versione 2027-01-03: se cambia che cosa c'è nella mail, o la casella da cui parte, serve una versione nuova.
    Le domande a Claude sono già scritte: le frasi che le riguardano compaiono da sole quando DOMANDE è true, così il testo è vero
    nei due casi. Accenderle cambia l'informativa: serve una PRIV_V nuova, e chi è già in archivio va avvisato
    prima. Descrivono la funzione «chiedi» com'è oggi: se cambia cosa manda, il modello o dove gira, vanno riviste.
@@ -2085,6 +2086,7 @@ const PRIV=[
   <li>Supabase, per il database${DOMANDE?', la lettura dei siti e il passaggio delle domande e di quello che scrivi nel modulo a chi risponde':''}. Tratta i dati per nostro conto, come responsabile del trattamento. I dati stanno su server a Francoforte, in Germania.</li>
   ${DOMANDE?'<li>Anthropic, che fornisce Claude, il modello di intelligenza artificiale che risponde alle domande, riassume i siti, cerca sul web, propone le persone nel modulo e trova i legami. Riceve la domanda, che cosa fai e la descrizione che scrivi nel modulo, anche prima che tu mandi la scheda, le schede pubbliche senza email e telefoni, il testo delle pagine pubbliche dei siti, gli appunti e i legami. Per la ricerca sul web usa un motore di ricerca, a cui arrivano le parole cercate, come nome, cognome, città e mestiere. Li tratta per nostro conto e non li usa per addestrare i suoi modelli.</li>':''}
   <li>GitHub, che ospita le pagine del sito con GitHub Pages. Non riceve schede o email. Registra i dati tecnici della connessione di chi visita, come l’indirizzo IP, per la sicurezza del servizio e secondo la propria informativa.</li>
+  <li>OVHcloud, in Francia, per la casella di posta di Sentài: da lì parte, a chi organizza, l’avviso di ogni scheda nuova con nome, che cosa fai, dove vivi, anni e inizio della descrizione.</li>
   <li>Il servizio di posta con cui Sentài riceve le tue mail e manda gli inviti.</li></ul>`],
  ['Fuori dall’Unione Europea',`<p>Schede, email e telefoni stanno su server nell’Unione Europea. Supabase e GitHub sono società degli Stati Uniti e possono trattare lì alcuni dati, soprattutto tecnici.${DOMANDE?' Anche Anthropic è una società degli Stati Uniti: le domande, quello che scrivi di te nel modulo, le schede pubbliche e i testi dei siti vengono trattati negli Stati Uniti e possono esserlo in altri paesi fuori dall’Unione.':''} In questi casi il trasferimento avviene con le garanzie degli articoli 45 e 46 del GDPR: l’adesione del fornitore al Data Privacy Framework tra Unione Europea e Stati Uniti, oppure le clausole contrattuali standard della Commissione europea. Puoi chiederci una copia di queste garanzie.</p>`],
  ['Per quanto tempo',`<ul>
